@@ -112,7 +112,7 @@ This is V1.3, released as `v1.3.0` on 2026-11-28 (see the [V1.3 release notes](d
 
 ## How to cite
 
-The technical report and this repository are archived together on Zenodo, in one record that Zenodo lists as software under the title "ResearchOS Public Starter". Please cite them with the DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799), which always resolves to the latest archived version; the version DOI of v1.2.1 is [10.5281/zenodo.24161105](https://doi.org/10.5281/zenodo.24161105), and of v1.2.0 [10.5281/zenodo.24156065](https://doi.org/10.5281/zenodo.24156065) (v1.1.0 was not archived separately).
+The technical report and this repository are archived together on Zenodo, in one record that Zenodo lists as software under the title "ResearchOS Public Starter". Please cite them with the DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799), which always resolves to the latest archived version; the version DOI of v1.3.0 is [10.5281/zenodo.24629419](https://doi.org/10.5281/zenodo.24629419), of v1.2.1 [10.5281/zenodo.24161105](https://doi.org/10.5281/zenodo.24161105), and of v1.2.0 [10.5281/zenodo.24156065](https://doi.org/10.5281/zenodo.24156065) (v1.1.0 was not archived separately).
 
 > Hu, S. (2026). *ReSearchOS: Handing Research Judgments Back When Their Sources Change* (Technical report, version 1.3.0). Zenodo. https://doi.org/10.5281/zenodo.23769799
 
