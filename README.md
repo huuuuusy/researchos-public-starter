@@ -108,7 +108,7 @@ The technical report ([English source](docs/technical-report.en.md) · [English 
 
 ## Status
 
-This is V1.3, release candidate `v1.3.0-rc.1` (see the [V1.3 release notes](docs/releases/v1.3.0.md) and the [changelog](CHANGELOG.md)); the last release is `v1.2.1`, 2026-11-12. The 1.x series is the first stage of ResearchOS: one researcher, local files, decisions at the terminal.
+This is V1.3, released as `v1.3.0` on 2026-11-28 (see the [V1.3 release notes](docs/releases/v1.3.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ResearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 
