@@ -49,9 +49,9 @@
 
 事实可以直接写：卡片的正文、状态和证据，以及承诺的 `current_stage`、`last_verified` 和 `next_step`。判断不能直接写：判断块，以及承诺的 `question`、`judgments`、`responsibility`、`state` 和 `priority`。一次会话最多起草三条判断，每条用 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target <卡片或 commitment:id>` 登记；用户在自己的终端确认之后它才算数，做法同上面第 7、8 步和手册第 3 节「第一次来源变化」。风格卡、启发式卡和研究身份摘要写的是用户怎么做研究：先起草、给用户看，用户同意后再写。
 
-用户纠正你某件事该怎么写、怎么审或怎么讲时，把这次纠正起草成这类任务风格卡（`personal_vault/03_cognition/style/<任务>.md`）里的一条：规则、为什么、怎么用、出处（例如今天的日期和改了什么），先给用户看，用户同意后才加进去；风格卡就是这样长起来的。对外的任务，比如回复外部请求、写申请、做报告、审稿或导出，动手前先读 `personal_vault/00_identity/boundaries.md`（有的话），照它办；这些路线的 `plan_context` 会把它排在最前。正式写作和申请到了 evidence 档，会再加成果与使用边界（`01_knowledge/papers/outputs-index.md`）和论文作者角色（`01_knowledge/papers/author-roles.md`）两张索引：用到的每个说法都要确认可以对外讲，写到的每项贡献都要有出处。作者角色索引是 sensitive 的卡，只能按上面说的办法交给你。
+用户纠正你某件事该怎么写、怎么审或怎么讲时，把这次纠正起草进这类任务的风格卡（`personal_vault/03_cognition/style/<任务>.md`）：第一次出现，记在「出现过一次的纠正」里，带一句自查问句和今天的日期；这张卡或别的风格卡里已经记过同一个纠正，就把它升成一条做法（规则、为什么、怎么用、出处），写到它适用的每一类任务的风格卡上。先给用户看，用户同意后才加进去；风格卡就是这样长起来的。交这类任务的稿子之前，拿成稿对照卡里用得上的几条（不超过五条，包括出现过一次的纠正）逐条查；改稿类的，建议用户开一个新会话盲查，只给它成稿和这几条。对外的任务，比如回复外部请求、写申请、做报告、审稿或导出，动手前先读 `personal_vault/00_identity/boundaries.md`（有的话），照它办；回应外部请求和导出检查时，`plan_context` 把它排在最前，写申请、做报告和审稿则在 standard 档加上它。正式写作和申请到了 evidence 档，会再加成果与使用边界（`01_knowledge/papers/outputs-index.md`）和论文作者角色（`01_knowledge/papers/author-roles.md`）两张索引：用到的每个说法都要确认可以对外讲，写到的每项贡献都要有出处。作者角色索引是 sensitive 的卡，只能按上面说的办法交给你。
 
-结束时运行 `python3 scripts/ros.py --root personal_vault close`（开头用了 `--for` 的，这里也加同样的 `--for`），再用一句话告诉用户还有哪些事没了结。
+结束时运行 `python3 scripts/ros.py --root personal_vault close`（开头用了 `--for` 的，这里也加同样的 `--for`），再用一句话告诉用户还有哪些事没了结，再用一句话说这次会话里你被纠正了什么、记到了哪张卡。`close` 会把改过的风格卡列在判断类改动里；用户已经同意了那份草稿的，不用再做别的，`propose judgment` 只用于判断块和承诺字段。一件事收尾或交给另一个会话时，按 `05_workflows/research_work/retrospective.zh.md` 的「跨项目带出」做；清理过程文件按 `05_workflows/research_management/cleanup-workflow.zh.md`（只进废纸篓，不删）。
 
 ## 核心理解
 

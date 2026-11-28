@@ -3,7 +3,7 @@ type: technical_report_supplement
 title: "ReSearchOS 技术报告配套补充材料"
 author_email: "shiyu.hu@ntu.edu.sg"
 author_affiliation: "新加坡南洋理工大学物理与数学科学学院"
-updated: 2026-11-10
+updated: 2026-11-28
 sensitivity: public
 landscape_checked: 2026-10-29
 include_in_pdf: false

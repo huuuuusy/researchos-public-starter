@@ -21,5 +21,6 @@ Blank skeletons for the cards a vault needs. Each one has a short "How to fill i
 | [review.md](review.md) | Your comments on a manuscript you review | `personal_vault/06_active_context/reviews/` |
 | [grant.md](grant.md) | One grant application | `personal_vault/06_active_context/grants/` |
 | [message.md](message.md) | A draft academic email or message | `personal_vault/06_active_context/messages/` |
+| [weekly-review.md](weekly-review.md) | Optional weekly review across projects: carry-overs with their boundaries and status | `personal_vault/06_active_context/weekly-review.md` |
 
 Keep the frontmatter values on one line each, without trailing `#` comments: a comment after a value is read as part of it. The full templates one level up (`../paper-template.md`, `../person-template.md`, `../project-template.md`, `../talk-template.md`) are the same cards with optional later sections for when a card is used across projects; start from these.

@@ -33,6 +33,9 @@ ResearchOS does not need to copy every raw file. It needs a traceable record of 
 | Submitted or under-review manuscript | Use locally; do not export. |
 | User oral note | Treat as user-provided candidate until confirmed. |
 | Dashboard upload/file name | Do not assume the file is readable until a real path exists. |
+| Original in a temporary place (Downloads, a chat attachment, a temp folder) | Copy it into `personal_vault/corpus/<kind>/` (for example `corpus/papers/`) the first time it is read, and point the card's `source` there. Temporary places get cleaned out; the vault is git-ignored, so the copy stays on this computer. |
+
+When a paper, protocol or dataset you already hold gets a new version, first decide whether it is the same work or a new one. Same question and same authors with revised results: keep the card, update its `version` and `source`, and let the judgments that rest on it come back for review. A different question, a merged or split paper, or a new author team taking it elsewhere: start a new card and link the old one.
 
 ## Step 2: Classify Sensitivity
 

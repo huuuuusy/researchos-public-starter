@@ -32,8 +32,8 @@ Run `python3 scripts/plan_context.py meeting_follow_up --vault personal_vault` t
 1. Separate what was said and decided from impressions about it. Attribute a remark to a person only when a decision depends on it.
 2. List each decision with what it replaces, if anything.
 3. List action items with an owner, a deliverable and a date. An item with no owner becomes a question for you.
-4. Update the affected cards: the project's current stage and next step, new dates, and pointers to new materials.
-5. If you ask for one, draft a short follow-up message that lists decisions and actions in plain terms. You read it and send it yourself.
+4. Update the affected cards: the project's current stage, new dates, and pointers to new materials. Your own action items are written back to the commitment's single `next_step` in `personal_vault/06_active_context/research-portfolio.md`, not into a separate task list; if a meeting yields several, the nearest one goes there and the rest stay on the meeting card.
+5. If you ask for one, draft a short follow-up message that lists decisions and actions in plain terms. You read it and send it yourself. Once it is sent, add one line to that person's card under "Interactions": what was sent, by which channel, and which version of any attached file.
 6. End with the open questions and anything only you can confirm.
 
 ## What you get

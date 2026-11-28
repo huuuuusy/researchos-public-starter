@@ -3,7 +3,7 @@ type: technical_report_supplement
 title: "ReSearchOS Technical Report: Supplementary Material"
 author_email: "shiyu.hu@ntu.edu.sg"
 author_affiliation: "School of Physical and Mathematical Sciences, Nanyang Technological University, Singapore"
-updated: 2026-11-10
+updated: 2026-11-28
 sensitivity: public
 landscape_checked: 2026-10-29
 include_in_pdf: false

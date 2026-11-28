@@ -14,6 +14,9 @@ VAULT_CHECK_TEXT = {
         "stale": "{card}: last checked {checked}, but {source} changed on {updated}; check the summary again",
         "original": "{card}: the original at {path} was not found on this computer (a reminder only)",
         "duplicate": "attention schedule: {key} has more than one entry; only the first counts, so keep one",
+        "promote": "{card}: the correction {entry!r} has been seen {n} times; it can move up as a rule (a reminder only)",
+        "state": "{card}: more than one current state, or a dated state section; keep one current state and move past rounds to History (a reminder only)",
+        "carry": "{card}: carry-over {cid} has been {status} since {day}; ask once whether to drop it (a reminder only)",
     },
     "zh-CN": {
         "counts": "你的库：读到 {records} 张卡，其中 {assets} 张会在 Dashboard 里显示。",
@@ -28,5 +31,8 @@ VAULT_CHECK_TEXT = {
         "stale": "{card}：上次核对是 {checked}，但 {source} 在 {updated} 改过；请重新核对这份摘要",
         "original": "{card}：本机找不到原件 {path}（只是提醒）",
         "duplicate": "注意力安排：{key} 有不止一段条目，只有第一段算数，请只留一段",
+        "promote": "{card}：纠正 {entry!r} 已经出现 {n} 次，可以升成一条做法（只是提醒）",
+        "state": "{card}：有不止一个当前状态，或者有带日期的状态段；只留一个当前状态，过去几轮压进「经过」（只是提醒）",
+        "carry": "{card}：带出 {cid} 从 {day} 起一直是「{status}」；问一次要不要放弃（只是提醒）",
     },
 }

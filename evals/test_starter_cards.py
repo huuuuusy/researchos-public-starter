@@ -30,7 +30,8 @@ LEVELS = {
     "group_level": re.compile(r"^G[0-2](?:_|$)"),
 }
 SKELETONS = {"research-identity", "boundaries", "capsule", "project", "paper", "outputs-index", "decision", "style",
-             "heuristic", "mental-model", "person", "author-roles", "feedback", "meeting", "review", "grant", "message"}
+             "heuristic", "mental-model", "person", "author-roles", "feedback", "meeting", "review", "grant", "message",
+             "weekly-review"}
 STYLE_TASKS = {"writing", "review", "proposal", "figures-talks", "mentoring"}
 LINK = re.compile(r"\]\(([^)#\s]+\.md)\)")
 # Each point of a working-style card has the rule, why, how to apply and its source.
@@ -64,7 +65,7 @@ class StarterCardsTest(unittest.TestCase):
         en = {path.relative_to(EXAMPLES / "en") for path in self.cards("en")}
         zh = {path.relative_to(EXAMPLES / "zh-CN") for path in self.cards("zh-CN")}
         self.assertEqual(en, zh)
-        self.assertEqual(len(en), 12)
+        self.assertEqual(len(en), 14)
         skeletons = {path.name for path in BASIC.glob("*.md") if not path.name.startswith("README")}
         self.assertEqual({name.removesuffix(".md") for name in skeletons if not name.endswith(".zh.md")}, SKELETONS)
         self.assertEqual({name for name in skeletons if not name.endswith(".zh.md")},

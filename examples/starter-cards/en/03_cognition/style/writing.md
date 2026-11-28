@@ -13,7 +13,7 @@ updated: 2026-09-22
 
 ## Agent Summary
 
-How this researcher writes a paper, drawn from the draft of the occlusion tracking paper, two earlier comments on their writing and one correction of an assistant's draft. The points that matter most: a paragraph opens with its claim, every number names its split and protocol version, and a caption states the one thing to see. Read this card before drafting or revising any part of that paper; the assistant's additions below are not rules. The card is fictional and only shows how a working-style card is written.
+How this researcher writes a paper, drawn from the draft of the occlusion tracking paper, two earlier comments on their writing and their corrections of an assistant's drafts: one came back and became a point, one has been seen once. The points that matter most: a paragraph opens with its claim, every number names its split and protocol version, and a caption states the one thing to see. Read this card before drafting or revising any part of that paper, and check the draft against the points that apply before handing it over; the assistant's additions below are not rules. The card is fictional and only shows how a working-style card is written.
 
 ## What I do (with source)
 
@@ -36,7 +36,7 @@ How this researcher writes a paper, drawn from the draft of the occlusion tracki
 - Give the two numbers, not a size word such as "by a large margin".
   - Why: a size word cannot be checked; this came from correcting an assistant's draft.
   - How to apply: results paragraphs and the abstract. In a talk, saying "about three points" aloud is fine.
-  - Source: 2026-09-21, my correction of an assistant's draft of the results paragraph (comment in the draft).
+  - Source: 2026-09-21, my correction of an assistant's draft of the results paragraph (comment in the draft); it came back on 2026-09-22 in the assistant's draft of the benchmark meeting notes ("A is clearly ahead") and moved up from the corrections seen once.
 
 ## What I cut or avoid (with source)
 
@@ -53,9 +53,31 @@ How this researcher writes a paper, drawn from the draft of the occlusion tracki
   - How to apply: this paper. In other papers, name what the method is robust to.
   - Source: 2026-09-20, my own edits to the draft.
 
+## Corrections seen once (not yet a rule)
+
+- Keep a result's limit next to the result, not in a list of limitations at the end of a section.
+  - Check: is any limit stated far from the result it limits?
+  - Seen: 2026-09-22, the assistant's draft of the discussion section gathered the limits into a closing list (my comment in the draft).
+
+## When I say… (what I mean, what to change)
+
+| What I said | The actual problem | How to change it | Source (date) |
+| --- | --- | --- | --- |
+| "This reads like a list." | Each sentence of the paragraph starts a new topic, so none leans on the one before | Open each sentence with what the previous one ended on, and put the new point at the end | 2026-09-21, my comment on the assistant's draft of the results paragraph |
+
+## Tried and rejected (do not offer again)
+
+- A related-work section ordered by year.
+  - Why rejected: it hides which work leaves the occlusion question open; the section is grouped by what each line of work assumes instead.
+  - Rejected: 2026-09-21, the assistant's outline of the related-work section (my comment in the outline).
+
 ## Examples from my own text
 
-- Introduction, paragraph 2 of the draft: "Method A beats method B on the standard split (71.2 vs 68.4, protocol version 1). Whether it still does under heavy occlusion, where most failures happen, we have not yet measured." It works because the claim comes first, the numbers carry their protocol, and the open question is stated as open.
+- Where: introduction of the draft, paragraph 2.
+  - Status: draft.
+  - What makes it good: the claim comes first, the numbers carry their protocol, and the open question is stated as open.
+  - Illustrates: the first three points under "What I do".
+  - First sentence: "Method A beats method B on the standard split (71.2 vs 68.4, protocol version 1)." It goes on: "Whether it still does under heavy occlusion, where most failures happen, we have not yet measured."
 
 ## Assistant's additions (not confirmed by me)
 

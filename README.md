@@ -52,7 +52,7 @@ Only have ChatGPT or Claude in a browser, with no terminal? [Without a terminal]
 
 1. Run the demo on fictional data: `python3 scripts/ros_demo.py`.
 2. Walk through the same session yourself, one command at a time ([User Manual, Section 3](docs/user-manual.en.md#3-step-3-the-first-source-change)).
-3. Start your own: `python3 scripts/ros_demo.py --init personal_vault`.
+3. Start your own: `python3 scripts/ros_demo.py --init personal_vault`, then replace its two fictional commitments with one of your own before the first `today`.
 
 The [first-run guide](08_exports/public_starter/onboarding-step-by-step.md) takes you through all three and says what you should see at each step.
 
@@ -108,19 +108,19 @@ The technical report ([English source](docs/technical-report.en.md) · [English 
 
 ## Status
 
-This is V1.2.1, released as `v1.2.1` on 2026-11-12 (see the [V1.2.1 release notes](docs/releases/v1.2.1.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ResearchOS: one researcher, local files, decisions at the terminal.
+This is V1.3, release candidate `v1.3.0-rc.1` (see the [V1.3 release notes](docs/releases/v1.3.0.md) and the [changelog](CHANGELOG.md)); the last release is `v1.2.1`, 2026-11-12. The 1.x series is the first stage of ResearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 
 The technical report and this repository are archived together on Zenodo, in one record that Zenodo lists as software under the title "ResearchOS Public Starter". Please cite them with the DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799), which always resolves to the latest archived version; the version DOI of v1.2.1 is [10.5281/zenodo.24161105](https://doi.org/10.5281/zenodo.24161105), and of v1.2.0 [10.5281/zenodo.24156065](https://doi.org/10.5281/zenodo.24156065) (v1.1.0 was not archived separately).
 
-> Hu, S. (2026). *ReSearchOS: A Reference Architecture for Sustained Human–AI Research* (Technical report, version 1.1.0). Zenodo. https://doi.org/10.5281/zenodo.23769799
+> Hu, S. (2026). *ReSearchOS: Handing Research Judgments Back When Their Sources Change* (Technical report, version 1.3.0). Zenodo. https://doi.org/10.5281/zenodo.23769799
 
 ```bibtex
 @misc{hu2026researchos,
   author       = {Hu, Shiyu},
-  title        = {{ReSearchOS}: A Reference Architecture for Sustained Human--{AI} Research},
-  howpublished = {Technical report (not peer reviewed), version 1.1.0, Zenodo},
+  title        = {{ReSearchOS}: Handing Research Judgments Back When Their Sources Change},
+  howpublished = {Technical report (not peer reviewed), version 1.3.0, Zenodo},
   year         = {2026},
   doi          = {10.5281/zenodo.23769799},
   url          = {https://github.com/huuuuusy/researchos-public-starter}

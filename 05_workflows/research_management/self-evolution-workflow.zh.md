@@ -67,3 +67,13 @@ exportable_to:
 - 修改身份叙事或稳定长期记忆；
 - 导出 private/local-only 内容；
 - 从在投、未公开或私人材料中生成公开主张。
+
+## 你自己的库：每月一次
+
+上面的诊断维度，以及 `scripts/plan_evolution.py` 排出的维护步骤，照管的是本仓库的代码和文档。你自己的库靠每月一次的简短例行保持整齐，助手只提建议，由你决定：
+
+1. 运行库体检 `python3 scripts/build_public_starter_data.py --personal-vault`，处理它列出的问题，提醒也算在内。
+2. `06_active_context/` 里的卡和项目卡，状态有变化的，改写「当前状态」，把过去几轮压成「经过」里的一行一轮（见 `docs/reference/WHERE_TO_PUT_NEW_MATERIALS.zh.md` 的「更新一件正在推进的事」）。
+3. 被取代的交接、方案和草稿移到 `personal_vault/07_archive/`，原处留一行指向。记了决定的卡，注明谁还依赖它、下次什么时候用得上、什么时候可以退役。
+4. 过一遍每张风格卡的「出现过一次的纠正」：又出现了的升上去，不再成立的标出来。
+5. 按[清理流程](cleanup-workflow.zh.md)清掉过程文件。

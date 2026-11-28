@@ -300,7 +300,7 @@ ResearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    - **C，以后再定。** 比如你想等协议文本定稿再说：
 
      ```bash
-     python3 scripts/ros.py --root personal_vault decide b5d4e33c7c defer --until 2026-12-01
+     python3 scripts/ros.py --root personal_vault decide b5d4e33c7c defer --until 2027-06-30
      ```
 
      它会问一句，你回答 `y`，之后这条复核不再列出，过了那一天再出现在 `today` 里。这一步也要你本人在终端里做：由助手代为运行时它不提问，只打印「未生效」并记为代理转述，这条复核在 `today` 和 `close` 里照常列出、仍算待办，同时给出要你在自己的终端里运行的那一行。
@@ -565,7 +565,7 @@ ResearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    cp 09_templates/basic/style.zh.md personal_vault/03_cognition/style/writing.md
    ```
 
-   每一条写规则、为什么、怎么用和出处；你纠正助手时，它把这次纠正起草成一条，你同意后才加进去（[示例](../examples/starter-cards/zh-CN/03_cognition/style/writing.md)）。
+   每一条写规则、为什么、怎么用和出处。你纠正助手时，它先把这次纠正记在「出现过一次的纠正」里；同一个纠正再出现，就把它升成一条做法，每次都要你同意才加进去。交稿之前，助手拿成稿对照用得上的几条查一遍（[示例](../examples/starter-cards/zh-CN/03_cognition/style/writing.md)）。
 
 2. **写启发式卡。** 启发式卡记你做研究的一条习惯：规则、什么时候用、什么时候不用。用 `heuristic.zh.md`，放在 `personal_vault/03_cognition/heuristics/`（目录不存在时先 `mkdir -p personal_vault/03_cognition/heuristics`）。它和风格卡一样写的是你的做法，助手起草后先给你看，你同意才写。
 
@@ -597,7 +597,7 @@ ResearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    python3 scripts/ros.py --root personal_vault attend thesis-ch2 today
    ```
 
-   `thesis-ch2` 换成你自己的承诺 id；`today` 可以换成 `tomorrow`、`date 2026-11-20`、`park`（搁置）或 `complete-step`（这一步做完）。它给出要写进注意力安排的条目和放在哪里，自己不写入；你自己贴，或你同意后让助手贴。注意力安排是库里的 `06_active_context/work_state/attention-schedule.md`，文件不存在时，从它打印出完整路径的模板建立（本仓库里是 `09_templates/attention-schedule.zh.md`）。哪件事什么时候做，始终由你定。
+   `thesis-ch2` 换成你自己的承诺 id；`today` 可以换成 `tomorrow`、`date 2027-06-30`、`park`（搁置）或 `complete-step`（这一步做完）。它给出要写进注意力安排的条目和放在哪里，自己不写入；你自己贴，或你同意后让助手贴。注意力安排是库里的 `06_active_context/work_state/attention-schedule.md`，文件不存在时，从它打印出完整路径的模板建立（本仓库里是 `09_templates/attention-schedule.zh.md`）。哪件事什么时候做，始终由你定。
 
 ### 你应该看到什么
 

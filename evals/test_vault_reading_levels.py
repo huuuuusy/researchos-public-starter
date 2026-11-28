@@ -185,6 +185,34 @@ class VaultReadingLevelsTest(unittest.TestCase):
         schedule.write_text("### research_portfolio:x\n\n- item_id: x\n\n### research_portfolio:x\n\n- item_id: x\n", encoding="utf-8")
         self.assertIn("research_portfolio:x has more than one entry", "\n".join(build_public_starter_data.vault_check(self.vault)))
 
+    def test_vault_check_reminds_of_the_maintenance_habits(self) -> None:
+        style = self.vault / "03_cognition" / "style" / "writing.md"
+        text = style.read_text(encoding="utf-8")
+        assert "## Corrections seen once" in text
+        style.write_text(text.replace("## Corrections seen once (not yet a rule)\n",
+                                      "## Corrections seen once (not yet a rule)\n\n- Say what was not measured.\n"
+                                      "  - Check: is anything unmeasured hedged?\n  - Seen: 2026-09-10; 2026-09-20.\n", 1), encoding="utf-8")
+        project = self.vault / "01_knowledge" / "projects" / "occlusion-tracking.md"
+        project.write_text(project.read_text(encoding="utf-8") + "\n## Current state (2026-09-25)\n\n- Later.\n", encoding="utf-8")
+        review = self.vault / "06_active_context" / "weekly-review.md"
+        review.write_text(review.read_text(encoding="utf-8").replace(" | landed |", " | adopted |", 1), encoding="utf-8")
+        problems = "\n".join(build_public_starter_data.vault_check(self.vault))
+        self.assertIn("'Say what was not measured.' has been seen 2 times", problems)
+        self.assertIn("occlusion-tracking.md: more than one current state", problems)
+        self.assertIn("carry-over CR-2026-09-22-01 has been adopted since 2026-09-22", problems)
+        for phrase in ("can move up as a rule", "keep one current state", "ask once whether to drop it"):
+            self.assertEqual(problems.count(phrase), 1, phrase)
+
+    def test_vault_check_reads_percent_encoded_links(self) -> None:
+        folder = self.vault / "01_knowledge" / "papers" / "with space"
+        folder.mkdir()
+        (folder / "b.md").write_text("# b\n", encoding="utf-8")
+        paper = self.vault / "01_knowledge" / "papers" / "example-benchmark.md"
+        paper.write_text(paper.read_text(encoding="utf-8") + "\nSee [b](with%20space/b.md) and [c](with%20space/c.md).\n", encoding="utf-8")
+        problems = "\n".join(build_public_starter_data.vault_check(self.vault))
+        self.assertNotIn("with%20space/b.md", problems)
+        self.assertIn("with%20space/c.md, which does not exist", problems)
+
 
 class AgendaQueryTest(unittest.TestCase):
     def test_chinese_summary_line(self) -> None:

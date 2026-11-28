@@ -28,7 +28,7 @@ Your own cards live in `personal_vault/`, a folder inside your clone that Git ig
 
 ## One-Line Rule
 
-Raw material stays where it is, in a local source folder outside the repository, and a card records its path; `corpus/` in this repository stays empty. Derived knowledge goes to `01_knowledge/`; decisions to `02_decisions/`; reusable judgment patterns to `03_cognition/`; people context to `04_people/`; workflows to `05_workflows/`; current state to `06_active_context/`; exports to `08_exports/` only after safe-export review; templates to `09_templates/`.
+Raw material stays where it is, in a local source folder outside the repository, and a card records its path; `corpus/` in this repository stays empty. An original that sits in a temporary place (Downloads, a chat attachment, a temporary folder) is copied into `personal_vault/corpus/` the first time it is read, because the temporary place gets cleared. Derived knowledge goes to `01_knowledge/`; decisions to `02_decisions/`; reusable judgment patterns to `03_cognition/`; people context to `04_people/`; workflows to `05_workflows/`; current state to `06_active_context/`; exports to `08_exports/` only after safe-export review; templates to `09_templates/`.
 
 ## Placement Table
 
@@ -55,6 +55,17 @@ Raw material stays where it is, in a local source folder outside the repository,
 ResearchOS can process private, submitted, under-review, and unpublished material in `personal_vault/`. Mark derived cards as `local_only` or `not_exportable` unless explicitly cleared. Do not commit those real materials to this repository.
 
 For bounded work products, follow the [Derived Work Artifact Lifecycle](../../05_workflows/research_management/derived-work-artifact-lifecycle.md). Moving a file into an archive never changes its sensitivity or grants public permission.
+
+## Project Folders Shared with Others
+
+Overleaf projects, GitHub repositories and shared drives sync outward. Today only you may see them, later co-authors, students or reviewers may, and a deleted file stays in their history. So place material by who may see it later, not by who sees it now. A project folder holds what builds the deliverable: sources, figures, scripts, source tables, checklists and the final files. Notes about people, collaboration plans, funding and unpublished ideas go into `personal_vault/`, even when the work started inside the project folder; the project's README keeps one line pointing to its card. When a file says it is private, or judges other people, do not commit or push it to a shared project: point that out and ask first.
+
+## Updating an Ongoing Task: One Card, One Current State
+
+1. One task has one card, and the card has one "Current state": where it stands, which decisions still hold, and what comes next. When things move, rewrite that section, the `updated` date and any sentence of the Agent Summary that states the old status; do not append dated sections such as "State on 2 November".
+2. Each past round becomes one line under "History": the date, what was done and what was decided. The details stay in the project's own files and history.
+3. A person card holds facts about the person and one line pointing to the task card; it does not repeat the task's status.
+4. Trimming removes only repetition, such as a summary that restates the sections below it or a handoff that a later one replaced. Facts, decisions and anything a judgment block cites stay; a card cited by a judgment keeps its name and place.
 
 ## When a New Material Becomes a New Category
 

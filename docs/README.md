@@ -29,6 +29,9 @@ The documents are listed in the order a newcomer needs them. Read the one that a
 ## Background
 
 - [Technical report](technical-report.en.md) ([English PDF](technical-report.en.pdf) · [Chinese PDF](technical-report.zh.pdf)): read it when you want to know why the architecture looks this way and what evidence supports it. It has Sections 1–8 and Appendices A–B, and [Supplementary Notes 1–6](technical-report-supplement.en.md) are kept outside the PDFs. The report describes the prototype and has not been peer reviewed; current contracts, the guides and the release gates govern actual behavior.
+- [V1.3 release notes](releases/v1.3.0.md): working style that grows from your corrections, craft in the workflows, carrying lessons across projects, cleanup, and technical report V13.
+- [V1.2.1 release notes](releases/v1.2.1.md): the User Manual reordered into five steps, and two fixes found by walking it.
+- [V1.2 release notes](releases/v1.2.0.md): reading your own cards level by level, example cards and skeletons, working-style and boundary cards, research workflows, the vault check and the attention schedule.
 - [V1.1 release notes](releases/v1.1.0.md): no new features; what the first stage includes and does not include, and the corrections from the post-release code review.
 - [V1.0.4 release notes](releases/v1.0.4.md): the first run rewritten for researchers new to terminals and AI assistants.
 - [V1.0.3 release notes](releases/v1.0.3.md): corrections to technical report V11 after three independent checks.

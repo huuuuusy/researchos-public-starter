@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+from datetime import date
 import re
 import shutil
 import sys
@@ -102,6 +103,10 @@ class RosDemoTest(unittest.TestCase):
             self.assertNotIn("[!judgment]", portfolio)
             self.assertNotIn("- judgments:", portfolio)
             self.assertNotIn("\n\n\n", portfolio)
+            # The fictional commitments are dated around today, so a new vault opens with nothing overdue.
+            due = [line.split(": ", 1)[1] for line in portfolio.splitlines() if line.startswith("- target_date: ")]
+            self.assertEqual(len(due), 2)
+            self.assertTrue(all(day > date.today().isoformat() for day in due), due)
             self.assertIn(f"python3 scripts/ros.py --root {vault.as_posix()} today", buffer.getvalue())
             self.assertIn("09_templates/", buffer.getvalue())
             today = ros_demo.run(vault, "today")

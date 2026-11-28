@@ -27,6 +27,7 @@ import shutil
 import sys
 import tempfile
 from contextlib import redirect_stdout
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -151,6 +152,11 @@ def init(folder: str, say: dict, lang: str = "en") -> int:
     text = re.sub(r"^- judgments:.*\n", "", text, flags=re.MULTILINE)
     text = re.sub(r"\n> \[!judgment\][^\n]*\n(?:>[^\n]*\n)*", "", text)
     text = text.replace(say["demo.title"], say["init.title"])
+    # The fictional dates are set around the demo's day; move them by the same distance to today, so that a new
+    # vault does not open with overdue commitments.
+    shift = date.today() - date.fromisoformat(TODAY)
+    text = re.sub(r"^(- (?:last_verified|target_date): )(\d{4}-\d{2}-\d{2})$",
+                  lambda m: m.group(1) + (date.fromisoformat(m.group(2)) + shift).isoformat(), text, flags=re.MULTILINE)
     config = target / "config" / "ros.json"
     settings = json.loads(config.read_text(encoding="utf-8"))
     settings["language"] = lang

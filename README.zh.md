@@ -52,7 +52,7 @@
 
 1. 在虚构数据上跑一遍演示：`python3 scripts/ros_demo.py --lang zh-CN`。
 2. 自己逐条命令走一遍同样的会话（[用户手册第 3 节](docs/user-manual.zh.md#3-第-3-步第一次来源变化)）。
-3. 开始自己的库：`python3 scripts/ros_demo.py --init personal_vault --lang zh-CN`。
+3. 开始自己的库：`python3 scripts/ros_demo.py --init personal_vault --lang zh-CN`；第一次运行 `today` 之前，先把里面两项虚构承诺换成你自己的一项。
 
 [首次上手说明](08_exports/public_starter/onboarding-step-by-step.zh.md)带你走完这三步，并写明每一步应该看到什么。
 
@@ -108,19 +108,19 @@ python3 scripts/ros_demo.py --init personal_vault --lang zh-CN
 
 ## 状态
 
-本仓库是 V1.2.1，已于 2026-11-12 以 `v1.2.1` 发布（见 [V1.2.1 发布说明](docs/releases/v1.2.1.zh.md)与[更新记录](CHANGELOG.md)）。1.x 系列是 ResearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
+本仓库是 V1.3，候选版 `v1.3.0-rc.1`（见 [V1.3 发布说明](docs/releases/v1.3.0.zh.md)与[更新记录](CHANGELOG.md)）；上一个正式版本是 2026-11-12 的 `v1.2.1`。1.x 系列是 ResearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
 
 ## 如何引用
 
 技术报告和本仓库一起存档在 Zenodo 的同一条记录里，Zenodo 把这条记录列为软件，标题是「ResearchOS Public Starter」。引用时请用 DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799)，它始终指向最新的存档版本；v1.2.1 的版本 DOI 是 [10.5281/zenodo.24161105](https://doi.org/10.5281/zenodo.24161105)，v1.2.0 的是 [10.5281/zenodo.24156065](https://doi.org/10.5281/zenodo.24156065)（v1.1.0 没有单独存档）。
 
-> Hu, S. (2026). *ReSearchOS: A Reference Architecture for Sustained Human–AI Research* (Technical report, version 1.1.0). Zenodo. https://doi.org/10.5281/zenodo.23769799
+> Hu, S. (2026). *ReSearchOS: Handing Research Judgments Back When Their Sources Change* (Technical report, version 1.3.0). Zenodo. https://doi.org/10.5281/zenodo.23769799
 
 ```bibtex
 @misc{hu2026researchos,
   author       = {Hu, Shiyu},
-  title        = {{ReSearchOS}: A Reference Architecture for Sustained Human--{AI} Research},
-  howpublished = {Technical report (not peer reviewed), version 1.1.0, Zenodo},
+  title        = {{ReSearchOS}: Handing Research Judgments Back When Their Sources Change},
+  howpublished = {Technical report (not peer reviewed), version 1.3.0, Zenodo},
   year         = {2026},
   doi          = {10.5281/zenodo.23769799},
   url          = {https://github.com/huuuuusy/researchos-public-starter}

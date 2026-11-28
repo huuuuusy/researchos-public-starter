@@ -14,4 +14,5 @@
 - `group-composition-lifecycle-standard.md`：G0/G1/G2 卡片组合和关系卡片规范。
 - `new-project-intake-workflow.md`：早期想法进入项目接收台的流程。
 - `research-expression-engine-playbook.md`：论文、报告、proposal、图表和公开叙事的表达工作流。
-- `self-evolution-workflow.md`：ResearchOS 自我审计和候选优化流程。
+- `self-evolution-workflow.md`：ResearchOS 自我审计和候选优化流程，以及你自己的库每月一次的例行。
+- `cleanup-workflow.zh.md`：清理库和项目文件夹里的过程文件：留什么、问到哪一步、四项核实、只进废纸篓。

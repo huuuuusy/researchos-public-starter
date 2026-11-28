@@ -28,9 +28,9 @@ One or two sentences that stand on their own: what this is and where it stands; 
 
 The research question in one sentence.
 
-## Current state (YYYY-MM-DD)
+## Current state
 
-- What is done and where it is stuck. For anything on hold, give the reason and link the decision card.
+- Where it stands, which decisions still hold, and what comes next. For anything on hold, give the reason and link the decision card.
 
 ## Results so far (fact)
 
@@ -43,6 +43,19 @@ The research question in one sentence.
 ## To verify
 
 - Questions the current results cannot settle.
+
+## History
+
+- YYYY-MM-DD: what was done and what was decided, one line per round.
+
+## Versions (optional)
+
+- Current file: the one path you edit and send from, for example `~/Papers/my-paper/main.tex`.
+- Frozen versions: one line each, with what it was frozen for (a submission, a collaborator review).
+
+| Date / round | Venue | Version role | Outcome |
+| --- | --- | --- | --- |
+| YYYY-MM-DD, first submission | Venue name | Frozen copy sent | Under review / rejected / accepted |
 
 ## Evidence boundary
 

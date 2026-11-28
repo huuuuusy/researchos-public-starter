@@ -38,6 +38,7 @@ One or two sentences that stand on their own: who this is and where things stand
 ## Interactions
 
 - Date: what happened, linked to the meeting card.
+- Date: sent the meeting follow-up by email, with the draft as version 2 (`draft-v2.pdf`).
 
 ## To verify
 

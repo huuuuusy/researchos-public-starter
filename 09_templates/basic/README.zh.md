@@ -21,5 +21,6 @@
 | [review.zh.md](review.zh.md) | 你审一篇稿件的意见 | `personal_vault/06_active_context/reviews/` |
 | [grant.zh.md](grant.zh.md) | 一份基金申请 | `personal_vault/06_active_context/grants/` |
 | [message.zh.md](message.zh.md) | 一封学术邮件或消息的草稿 | `personal_vault/06_active_context/messages/` |
+| [weekly-review.zh.md](weekly-review.zh.md) | 可选的跨项目周复盘：每条带出写明边界和状态 | `personal_vault/06_active_context/weekly-review.md` |
 
 frontmatter 每个值写在一行里，后面不要加 `#` 注释：值后面的注释会被当成值的一部分读进去。上一层的四份完整模板（`../paper-template.md`、`../person-template.md`、`../project-template.md`、`../talk-template.md`）是同样的卡，只是多了几节可选的后期小节，等卡片跨项目使用时再加；先从这里的骨架开始。

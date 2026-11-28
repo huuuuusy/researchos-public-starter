@@ -35,7 +35,7 @@ A tracking benchmark split into light, medium and heavy occlusion, used here at 
 
 ## My view
 
-Its occlusion levels make it suited to asking whether a method still works under occlusion. Scenes are mostly street views, so indoor results do not carry over directly.
+Its occlusion levels make it suited to asking whether a method still works under occlusion. Scenes are mostly street views, so indoor results do not carry over directly. Its weakest point is the level boundaries themselves: occlusion ratios are hand-labelled and the borderline samples are disputed, so a gap between two methods that comes mostly from those samples says little.
 
 ## Relation to my project
 

@@ -39,6 +39,15 @@ One or two sentences that stand on their own: what this is and where it stands; 
 
 - What it is suited to answer, what it is not, and the limits you see.
 
+## Strongest evidence and weakest point (optional)
+
+- Strongest: the one result the main claim rests on, with its table or figure.
+- Weakest: where the argument would break first.
+
+## What I can transfer (optional)
+
+- What the authors claim as their contribution, and apart from it what you can take: a method, a metric, a figure form.
+
 ## Relation to my project
 
 - Which project and which result it is used for.

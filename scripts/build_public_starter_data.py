@@ -16,11 +16,13 @@ import re
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from researchos_data.plugins import load_plugin_registry
 from researchos_data.public_conversation_catalog import public_tasks_for_language
 from researchos_data.repository_layout import PERSONAL_VAULT_LAYER_DIRS
 from researchos_data.vault_check_text import VAULT_CHECK_TEXT
+from researchos_data.vault_reminders import vault_reminders
 
 from research_agenda_projection import personal_research_agenda, public_research_agenda
 
@@ -405,7 +407,8 @@ def vault_check(vault: Path, language: str = "en") -> list[str]:
             if target.endswith(".md") and not (vault / target).is_file():
                 problems.append(say["link"].format(card=relative, target=target))
         for target in VAULT_LINK.findall(text):
-            if "://" not in target and not (path.parent / target).resolve().is_file() and not (ROOT / target).is_file():
+            local = unquote(target)  # `with%20space/b.md` names the folder `with space`
+            if "://" not in target and not (path.parent / local).resolve().is_file() and not (ROOT / local).is_file():
                 problems.append(say["link"].format(card=relative, target=target))
         checked = str(meta.get("last_verified", "")).strip()
         if str(meta.get("type", "")).strip() == "capsule" and checked:
@@ -416,6 +419,8 @@ def vault_check(vault: Path, language: str = "en") -> list[str]:
         original = re.split(r"[\s（(]", str(meta.get("source", "")).strip(), maxsplit=1)[0]
         if original.startswith(("~/", "/")) and not Path(original).expanduser().exists():
             problems.append(say["original"].format(card=relative, path=original))
+        for key, values in vault_reminders(text, str(meta.get("type", "")).strip(), date.today()):
+            problems.append(say[key].format(card=relative, **values))
     schedule = vault / "06_active_context" / "work_state" / "attention-schedule.md"
     keys = re.findall(r"^### (\S+)", schedule.read_text(encoding="utf-8"), flags=re.M) if schedule.is_file() else []
     problems.extend(say["duplicate"].format(key=key) for key in sorted({key for key in keys if keys.count(key) > 1}))

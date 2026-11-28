@@ -22,7 +22,7 @@ Compares methods A and B for tracking under occlusion, aiming at a paper. On the
 
 Does method A still beat method B under heavy occlusion?
 
-## Current state (2026-09-22)
+## Current state
 
 - The standard-split comparison is done.
 - The heavy-occlusion comparison is on hold until version 2 of the benchmark; the reason is in the [decision card](../../02_decisions/2026-09-22-wait-for-benchmark-v2.md).
@@ -40,6 +40,11 @@ Does method A still beat method B under heavy occlusion?
 ## To verify
 
 - Does A's advantage come from how it handles occlusion or from better initialisation? The current results cannot tell these apart.
+
+## History
+
+- 2026-09-15: standard-split comparison finished; A beats B (run-0915).
+- 2026-09-22: at the benchmark sync, decided with Lin Ke to wait for version 2 before the heavy-occlusion runs ([decision card](../../02_decisions/2026-09-22-wait-for-benchmark-v2.md)).
 
 ## Evidence boundary
 

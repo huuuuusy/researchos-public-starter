@@ -6,6 +6,27 @@ The format follows the spirit of [Keep a Changelog](https://keepachangelog.com/e
 
 The 1.x series is the first stage of ResearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
 
+## [Unreleased]
+
+Candidate `v1.3.0-rc.1`. The rules for judgments and admission are unchanged. See the [V1.3 release notes](docs/releases/v1.3.0.md).
+
+### Added
+
+- Working-style cards grow from corrections: a correction is recorded under "Corrections seen once" and moves up as a rule with its source when it comes back; the skeleton also has "When I say…" (what a remark means and what to change), "Tried and rejected", and examples in a fixed format that move to `03_cognition/style/examples/<task>/` once there are many. Before handing over a draft the assistant checks it against the rules that apply. A second example card covers figures and talks.
+- The figures-and-talks workflow is split into figures and talks, each with steps, a checklist and published sources; the paper-writing workflow starts from the main line in four sentences tested on a cold reader, freezes the current version before a substantial revision, and adds a genre table, a checklist and sources.
+- Reading a paper starts with a three-line quick read and asks for the weakest point and for what you can transfer; the paper skeleton has optional sections for both.
+- Material intake copies originals from temporary places into `personal_vault/corpus/` on first read and decides whether a new version is the same work; new-project intake has countable upgrade signals; the project skeleton has an optional versions section with a submission history; meeting follow-up writes actions back to the commitment's `next_step` and logs what was sent on the person card.
+- One task, one card, one current state: the project skeleton and example card keep one current state and one history line per round; the guide to where materials go adds this rule and a section on project folders shared with others.
+- Across projects: the retrospective asks what this round settled that another project can use; an optional weekly review card (skeleton and example) holds carry-overs with their boundaries and status. A cleanup workflow lists what to keep, how much to ask, four checks and Trash-only moves; the self-evolution workflow adds a monthly routine for your own vault.
+- The vault check prints three read-only reminders: a correction seen twice, a card with more than one current state, and a carry-over still proposed or adopted two weeks after it was raised.
+
+### Changed
+
+- Technical report V13 (34 English and 28 Chinese PDF pages) is rewritten around one chain of argument, and its title now names the idea: *ReSearchOS: Handing Research Judgments Back When Their Sources Change*. A new passage in Section 2, "Beyond the session", shows the same principle in everyday practice: reading cards by level, practice that grows from corrections, carrying lessons across projects. The design, the definitions, the prototype's scope and the comparison with neighboring systems are unchanged. The citation title in `CITATION.cff`, the README and `.zenodo.json` follows it.
+- `ros_demo.py --init` dates the fictional commitments around today, so a new vault does not open with overdue items; the manual's example dates move to 2027. The README's do-it-yourself steps say to replace the fictional commitments before the first `today`.
+- The vault check reads percent-encoded links such as `with%20space/b.md`.
+- The documentation index lists the V1.2 and V1.2.1 release notes.
+
 ## [1.2.1] - 2026-11-12
 
 Tagged `v1.2.1`. The rules for judgments and admission are unchanged. See the [V1.2.1 release notes](docs/releases/v1.2.1.md).

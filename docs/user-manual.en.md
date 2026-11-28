@@ -300,7 +300,7 @@ The story below comes from the example: the Example Occlusion Benchmark publishe
    - **C, decide later.** For example, you want to wait until the protocol text is final:
 
      ```bash
-     python3 scripts/ros.py --root personal_vault decide b5d4e33c7c defer --until 2026-12-01
+     python3 scripts/ros.py --root personal_vault decide b5d4e33c7c defer --until 2027-06-30
      ```
 
      It asks one question, and you answer `y`; the recheck is then no longer listed, and after that date it appears in `today` again. This step is also yours to do at the terminal: when an assistant runs it for you, it asks nothing, prints "Not in effect" and records the call only as asserted, `today` and `close` keep listing the recheck as work to do, and it gives the line for you to run in your own terminal.
@@ -565,7 +565,7 @@ After about a month the vault holds enough material, and three things are worth 
    cp 09_templates/basic/style.md personal_vault/03_cognition/style/writing.md
    ```
 
-   Each point gives the rule, why, how to apply it and its source; when you correct the assistant, it drafts the correction as one point and adds it only after you agree ([example](../examples/starter-cards/en/03_cognition/style/writing.md)).
+   Each point gives the rule, why, how to apply it and its source. When you correct the assistant, it records the correction under "Corrections seen once"; when the same correction comes back, it moves it up as a point, each time only after you agree. Before handing over a draft, the assistant checks it against the points that apply ([example](../examples/starter-cards/en/03_cognition/style/writing.md)).
 
 2. **Write heuristic cards.** A heuristic card records one of your research habits: the rule, when to use it and when not to. Start from `heuristic.md` and put it in `personal_vault/03_cognition/heuristics/` (when the folder does not exist, run `mkdir -p personal_vault/03_cognition/heuristics` first). Like a working-style card it describes how you work, so the assistant drafts it, shows it to you and writes it only after you agree.
 
@@ -597,7 +597,7 @@ After about a month the vault holds enough material, and three things are worth 
    python3 scripts/ros.py --root personal_vault attend thesis-ch2 today
    ```
 
-   Replace `thesis-ch2` with your own commitment id. In place of `today` you can write `tomorrow`, `date 2026-11-20`, `park` (set it aside) or `complete-step` (this step is done). The command prints the entry for the attention schedule and where it goes, and writes nothing itself; you paste it, or the assistant does once you agree. The attention schedule is the vault's `06_active_context/work_state/attention-schedule.md`; when the file does not exist, it starts from the template whose full path the command prints (`09_templates/attention-schedule.md` in this repository). What gets done when is always your decision.
+   Replace `thesis-ch2` with your own commitment id. In place of `today` you can write `tomorrow`, `date 2027-06-30`, `park` (set it aside) or `complete-step` (this step is done). The command prints the entry for the attention schedule and where it goes, and writes nothing itself; you paste it, or the assistant does once you agree. The attention schedule is the vault's `06_active_context/work_state/attention-schedule.md`; when the file does not exist, it starts from the template whose full path the command prints (`09_templates/attention-schedule.md` in this repository). What gets done when is always your decision.
 
 ### What you should see
 
