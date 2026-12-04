@@ -632,6 +632,97 @@ class RosKernelTest(unittest.TestCase):
         ledger = self.ledger()
         self.assertEqual(ledger.derive_states(), ledger.derive_states(ledger.trajectory()))
 
+    # -- basis re-checks: kept text, section pins, reconfirm by source (12-01) ------------------------
+    SECTIONED = "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\n\n## Scope\n\nOcclusion only.\n\n## Log\n\n{log}\n"
+
+    def confirmed_judgment(self, judgment_id: str, basis: str, card: str = "01_knowledge/papers/j.md") -> None:
+        refs = []
+        for ref in basis.split(" · "):
+            refs.append(f"{ref}@{self.boundary().snapshot.resolve(ref)[1][:8]}")
+        old = (self.tmp / card).read_text(encoding="utf-8") if (self.tmp / card).exists() else "---\ntitle: Notes\n---\n# Notes\n"
+        self.write(card, old + f"\n> [!judgment] {judgment_id}\n> 结论：Keep {judgment_id}\n> 依据：{' · '.join(refs)}\n"
+                   "> 承诺：alpha\n> 确认：2026-09-19\n")
+        self.ros("admit", "--confirm", judgment_id, answer="y")
+
+    def test_section_pin_ignores_edits_elsewhere_in_the_card(self) -> None:
+        self.write("01_knowledge/projects/alpha.md", self.SECTIONED.format(log="day one"))
+        self.confirmed_judgment("j-scope", "01_knowledge/projects/alpha.md#Scope")
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()))
+        self.write("01_knowledge/projects/alpha.md", self.SECTIONED.format(log="day two"))
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()), "只改了别的节，按节绑定的判断不重开")
+        self.write("01_knowledge/projects/alpha.md", self.SECTIONED.format(log="day two").replace("Occlusion only.", "All conditions."))
+        self.assertIn("basis_recheck", self.open_rules(self.boundary()), "所绑的那一节变了才重开")
+        self.assertEqual(self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md#No such heading"), ("", ""))
+
+    def test_recheck_shows_what_changed_since_the_kept_text(self) -> None:
+        self.confirmed_judgment("j-alpha-scope", "01_knowledge/projects/alpha.md")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+        view = self.ros("recheck")
+        self.assertEqual(view["judgments"], 1)
+        group = view["groups"][0]
+        self.assertEqual((group["source"], group["diff_from"]), ("01_knowledge/projects/alpha.md", "kept"))
+        self.assertIn("-Evidence v1", group["changed_lines"])
+        self.assertIn("+Evidence v2", group["changed_lines"])
+        self.assertEqual(self.ros("today")["basis_groups"], {"groups": 1, "judgments": 1})
+        issue = self.open_rules(self.boundary())["basis_recheck"][0]
+        self.ros("decide", issue[:10], "cancel", "--reason", "kept as history", answer="y")
+        self.assertEqual(self.ros("recheck")["judgments"], 0, "撤掉复核的判断只作历史，不再列出")
+        self.assertEqual(self.ros("today")["basis_groups"], {"groups": 0, "judgments": 0})
+
+    def test_reconfirm_by_source_leaves_judgments_with_another_changed_basis(self) -> None:
+        self.confirmed_judgment("j-one", "01_knowledge/projects/alpha.md")
+        self.confirmed_judgment("j-two", "01_knowledge/projects/alpha.md · 01_knowledge/projects/beta.md")
+        self.confirmed_judgment("j-three", "01_knowledge/projects/alpha.md")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+        self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta\n---\n# Beta\nchanged\n")
+        done = self.ros("admit", "--reconfirm-source", "01_knowledge/projects/alpha.md", "--except", "j-three")
+        self.assertEqual(done["reconfirmed"], ["j-one"])
+        self.assertEqual(sorted(done["skipped"]), ["j-three", "j-two"], "另一依据也变了的、被排除的都不动")
+        left = {group["source"]: [j["id"] for j in group["judgments"]] for group in self.ros("recheck")["groups"]}
+        self.assertEqual(sorted(left["01_knowledge/projects/alpha.md"]), ["j-three", "j-two"])
+        self.assertNotIn("j-one", [i for ids in left.values() for i in ids])
+        both = self.ros("admit", "--reconfirm-source", "01_knowledge/projects/alpha.md,01_knowledge/projects/beta.md",
+                        "--except", "j-three")
+        self.assertEqual(both["reconfirmed"], ["j-two"], "两个变了的来源都列上，才一起确认")
+        self.assertEqual(both["skipped"], ["j-three"])
+
+    def test_review_card_lists_changes_and_runs_ticked_items_after_one_answer(self) -> None:
+        self.confirmed_judgment("j-keep", "01_knowledge/projects/alpha.md")
+        self.confirmed_judgment("j-old", "01_knowledge/projects/beta.md")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v1\n\n")
+        self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta\n---\n# Beta\nrewritten\n")
+        card = self.tmp / "card.md"
+        self.run_ros("recheck", "--card", str(card), lang="zh-CN")  # card words checked in Chinese in both editions
+        text = card.read_text(encoding="utf-8")
+        self.assertIn("- [x] 重新确认 `j-keep`", text, "只差空行的预先勾上")
+        self.assertIn("- [ ] 重新确认 `j-old`", text, "内容变了的不预先勾")
+        self.assertIn("+rewritten", text, "卡上写明改了什么")
+        card.write_text(text.replace("- [ ] 重新确认 `j-old`", "- [x] 作历史 `j-old`"), encoding="utf-8")
+        self.run_ros("admit", "--card", str(card), answer="y", lang="zh-CN")  # a second question would read no answer and stop
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()), "一次回答：一条重新确认、一条作历史")
+        self.assertIn("a review card runs only from your own terminal", self.refusal("admit", "--card", str(card)))
+        self.assertIn("> 状态：历史（2026-09-20）", (self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8"))
+        self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta\n---\n# Beta\nrewritten again\n")
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()), "定为历史的判断，依据再改也不重开")
+        self.assertEqual(self.ros("recheck")["judgments"], 0)
+        self.assertIn("ros admit --history", self.run_ros("admit", "--history", "j-keep", expect=1, json_out=False)[1],
+                      "代理转述不能把判断定为历史")
+
+    def test_public_recheck_names_the_one_judgment_reconfirm_and_refuses_the_card(self) -> None:
+        self.confirmed_judgment("j-pub", "01_knowledge/projects/alpha.md")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+        card = self.tmp / "card.md"
+        self.run_ros("recheck", "--card", str(card), lang="en")
+        self.assertIn("reconfirm `j-pub`: Keep j-pub", card.read_text(encoding="utf-8"), "an English card has no fullwidth colon")
+        self.edit_config(runtime_scope="public_starter")
+        text = self.run_ros("recheck", json_out=False, lang="en")[1]
+        self.assertIn("ros admit --reconfirm <judgment id>", text)
+        self.assertNotIn("--reconfirm-source", text, "the copy-only starter refuses reconfirm by source")
+        self.assertNotIn("--card", self.run_ros("today", json_out=False, lang="en")[1], "today names no refused card")
+        self.assertIn("copy-only", self.refusal("recheck", "--card", str(card)))
+        self.assertIn("copy-only", self.refusal("admit", "--card", str(card), answer="y"),
+                      "one answer would otherwise report items done while each paste text was hidden")
+
     def test_hj11_trigger_disappearance_is_not_a_check(self) -> None:
         """Soul §3：触发条件消失不是检查。要求只在声明的检查对其主体成立时关闭。"""
         self.add_alpha_judgment()
@@ -1287,10 +1378,40 @@ class RosKernelTest(unittest.TestCase):
         pending = [row for row in closed["completion"]["unfinished"]
                    if self.binding(row["issue_id"]).startswith("field:")]
         self.assertEqual(len(pending), 4)
+        from researchos_adapters.change_view import render_close
+        ids = sorted(row["issue_id"][:10] for row in pending)
+        batch = next(line for line in render_close("en", closed, "", True).splitlines() if "together" in line)
+        self.assertEqual(sorted(batch.split("ros decide ")[1].split(" confirm")[0].split()), ids,
+                         "close gives one line that confirms every field change with one answer")
         for row in pending:
             self.ros("decide", row["short_id"], "confirm", answer="y")
         self.assertFalse([row for row in self.ros("today")["completion"]["unfinished"]
                           if self.binding(row["issue_id"]).startswith("field:")])
+
+    def test_decide_confirms_several_field_changes_after_one_answer(self) -> None:
+        self.ros("today")
+        text = (self.tmp / "06_active_context/research-portfolio.md").read_text(encoding="utf-8")
+        text = text.replace("- state: mainline", "- state: paused").replace("- priority: P0", "- priority: P1")
+        self.write("06_active_context/research-portfolio.md", text)
+        closed = self.ros("close")
+        ids = [row["short_id"] for row in closed["completion"]["unfinished"]
+               if self.binding(row["issue_id"]).startswith("field:")]
+        self.assertEqual(len(ids), 2)
+        # relayed (no terminal): refused before anything moves
+        self.assertIn("own terminal", self.refusal("decide", *ids, "confirm"))
+        # several ids are only for confirm
+        self.assertIn("only for confirm", self.refusal("decide", *ids, "reopen"))
+        self.assertEqual(len([row for row in self.ros("today")["completion"]["unfinished"]
+                              if self.binding(row["issue_id"]).startswith("field:")]), 2)
+        out = self.ros("decide", *ids, "confirm", answer="y")  # one answer for both
+        self.assertEqual(len(out["done"]), 2)
+        self.assertFalse(out["failed"])
+        self.assertFalse([row for row in self.ros("today")["completion"]["unfinished"]
+                          if self.binding(row["issue_id"]).startswith("field:")])
+        confirmed = [r["payload"] for r in self.ledger().records()
+                     if r.get("kind") == "decision" and r["payload"].get("detail", {}).get("action") == "field_confirmed"]
+        self.assertEqual(len(confirmed), 2)  # each item recorded on its own
+        self.assertTrue(all(r["permission_state"] == "researcher_decision" for r in confirmed))
 
     def test_bl1_rolled_back_admission_cannot_cover_a_manually_restored_field(self) -> None:
         self.ros("today")
@@ -1581,6 +1702,15 @@ class RosKernelTest(unittest.TestCase):
         problems = []
         parse_portfolio(PORTFOLIO.replace("- id: gamma", "- id: gamma\n- id: delta"), problems)
         self.assertTrue(any("declares id more than once" in p for p in problems), "一块两个 id 也要报告")
+        # A portfolio field is prose: "#1234" is a submission number, not a comment (frontmatter keeps comments).
+        numbered = PORTFOLIO.replace("- next_step: Run the occlusion comparison", "- next_step: Answer ICASSP 2027 #1234 reviews")
+        self.assertEqual(parse_portfolio(numbered)["alpha"].get("next_step"), "Answer ICASSP 2027 #1234 reviews")
+        problems = []
+        parse_portfolio(PORTFOLIO.replace("- id: gamma\n", ""), problems)
+        self.assertTrue(any("has no id" in p for p in problems), "承诺清单里缺 id 的块不能悄悄掉出计数")
+        problems = []
+        parse_portfolio(PORTFOLIO + "\n## Update Rule\n\n### Example\n\n- state: closed\n", problems)
+        self.assertFalse(any("has no id" in p for p in problems), "清单外的示例不算")
 
     def test_cc5_admission_writes_into_the_block_the_reader_read(self) -> None:
         template = "## Template\n\n### Example\n\n- id: alpha\n- state: closed\n\n"
@@ -2844,7 +2974,7 @@ class RosKernelTest(unittest.TestCase):
         view = self.ros("today")
         self.assertEqual(set(view) - {"session_id", "kernel_version", "changed", "transitions", "stale_sessions",
                                       "spec", "spec_proposed", "spec_changes_pending", "budget", "change_details",
-                                  "portfolio_problems"},
+                                  "portfolio_problems", "basis_groups"},
                          {"today", "decision", "later", "questions", "waiting_on_trigger", "proposals", "needs_review", "network",
                           "total_open", "completion"},
                          "分流不再自持今日、本周、积压")

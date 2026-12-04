@@ -217,7 +217,7 @@ C2/C3 必须记录 user job、现有 owner、替换或合并决定、依赖方�
 
 ## 代码地图
 
-`scripts/ros.py` → `scripts/researchos_kernel/` + `scripts/researchos_adapters/` → 带版本的记录与回执。内核拥有状态转移规则与纯协议合同（准入状态、候选信封、上下文与交接回执、任务信封、结果与规则演化）；适配器提供来源快照、暂存写入（`filesystem_staging.py`）、运行状态（`run_state.py`）、上下文包（`context_pack.py`）、provider 派发（`dispatch.py`），以及派发与 Dashboard runner 共用的启动边界（provider 登记、配置与 profile，执行端口及其本地 CLI 适配器，权限配置与 Policy Gateway）；`ros.py` 是二者之上的命令行客户端。依赖只向内：内核不引用自身以外的模块，适配器不引用 `researchos_server/`，由 `scripts/validate_agent_architecture.py` 校验。可选 Dashboard 沿 `scripts/serve_dashboard.py` → `dashboard/src/services/` → 视图运行。生成数据是投影，视图或 provider 不成为来源权威。
+`scripts/ros.py` → `scripts/researchos_kernel/` + `scripts/researchos_adapters/` → 带版本的记录与回执。内核拥有状态转移规则与纯协议合同（准入状态、候选信封、上下文与交接回执、任务信封、结果与规则演化）；适配器提供来源快照、暂存写入（`filesystem_staging.py`）、运行状态（`run_state.py`）、上下文包（`context_pack.py`）、provider 派发（`dispatch.py`）、依据复核时列出改动的视图（`change_view.py`），以及派发与 Dashboard runner 共用的启动边界（provider 登记、配置与 profile，执行端口及其本地 CLI 适配器，权限配置与 Policy Gateway）；`ros.py` 是二者之上的命令行客户端。依赖只向内：内核不引用自身以外的模块，适配器不引用 `researchos_server/`，由 `scripts/validate_agent_architecture.py` 校验。可选 Dashboard 沿 `scripts/serve_dashboard.py` → `dashboard/src/services/` → 视图运行。生成数据是投影，视图或 provider 不成为来源权威。
 
 修改代码时，先通过公开入口复现问题，从下表选出 owner，只读该 owner 和它的直接协作者，把生成数据、provider 输出、Dashboard 状态与 Markdown 权威分开，先跑最小相关测试；改动跨越公开边界时再跑发布门禁。默认代码阅读深度为 L1：本地图、入口和一个 owner 模块。需要直接协作者时升到 L2；只有明确的架构审计或发布审计才做 L3 广泛读取。
 

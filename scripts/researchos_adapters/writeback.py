@@ -122,6 +122,25 @@ def plan_reconfirm(root: Path, snapshot, judgment_id: str, today: date, lang: st
     return judgment.path, text.replace(raw, block, 1), hashlib.sha256(before).hexdigest()
 
 
+def plan_history(root: Path, snapshot, judgment_id: str, today: date, lang: str = "zh-CN") -> tuple:
+    """Return (path, new text, preimage digest) marking a judgment as history: the block gains
+    ``状态：历史（date）`` and keeps its basis pins and confirmation date, so it says what it rested on."""
+    judgment = snapshot.judgments.get(judgment_id)
+    if not judgment:
+        raise WritebackError(f"judgment not found: {judgment_id}")
+    path = root / judgment.path
+    before = path.read_bytes()
+    text = before.decode("utf-8")
+    english = bool(re.search(r"^>\s*conclusion\s*[:：]", judgment.raw, re.MULTILINE | re.IGNORECASE))
+    fields = dict(judgment.fields, status=f"history ({today.isoformat()})" if english else f"历史（{today.isoformat()}）")
+    block = render_judgment(judgment_id, fields, judgment.basis, "en" if english else "zh-CN")
+    raw = judgment.raw if judgment.raw in text else judgment.raw.replace("\n", "\r\n")
+    if text.count(raw) != 1:
+        raise WritebackError(f"judgment block changed on disk; run ros today first: {judgment_id}")
+    return judgment.path, text.replace(raw, block.replace("\n", "\r\n") if "\r\n" in raw else block, 1), \
+        hashlib.sha256(before).hexdigest()
+
+
 def paste_plan(lang: str, relative: str, before: str, after: str, judgment_id: str) -> tuple:
     """(steps, text): what to paste where so that ``relative`` ends as the plan does (blank lines aside): the
     whole judgment block, and the judgments: line when it changes. Line numbers are those of the file as it

@@ -88,8 +88,16 @@ class Snapshot:
     ambiguous_commitments: frozenset = frozenset()  # ids declared more than once: identity unknown
 
     def resolve(self, ref: str) -> tuple:
-        """Return (canonical_ref, version) or ("", "") when unresolved or ambiguous."""
+        """Return (canonical_ref, version) or ("", "") when unresolved or ambiguous.
+
+        ``path#heading`` pins one section of a card: its version is that section's text, so an edit
+        elsewhere in a living card does not reopen a judgment that rests on this part only."""
         ref = ref.strip()
+        if "#" in ref and not ref.startswith("commitment:"):
+            base, _, key = ref.partition("#")
+            canonical, _ = self.resolve(base)
+            text = self.text_of(f"{canonical}#{key}") if canonical and not canonical.startswith("commitment:") else None
+            return (f"{canonical}#{heading_key(key)}", sha256_text(text)) if text is not None else ("", "")
         if ref.startswith("commitment:"):
             commitment = self.commitments.get(ref.split(":", 1)[1])
             return (f"commitment:{commitment.id}", commitment.version) if commitment else ("", "")
@@ -100,6 +108,26 @@ class Snapshot:
         if len(matches) == 1:
             return matches[0].ref, matches[0].version
         return "", ""
+
+    def text_of(self, ref: str):
+        """The exact text a basis version hashes, read from disk now, or None when it cannot be read.
+        Shown to the researcher as what changed since a pin; never written anywhere but the pin store."""
+        ref = ref.strip()
+        try:
+            if ref.startswith("commitment:"):
+                commitment = self.commitments.get(ref.split(":", 1)[1])
+                if not commitment:
+                    return None
+                start, end = commitment.span
+                block = (self.root / self.portfolio_path).read_text(encoding="utf-8")[start:end]
+                return re.sub(r"^- judgments:.*\n?", "", strip_judgments(block), flags=re.MULTILINE).strip()
+            path, _, key = ref.partition("#")
+            if path not in self.nodes:
+                return None
+            text = (self.root / path).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return None
+        return section_text(text, key) if key else _strip_relations(strip_judgments(text))
 
     def title_of(self, ref: str) -> str:
         if ref.startswith("commitment:"):
@@ -194,8 +222,10 @@ def split_frontmatter(text: str) -> tuple:
     return scalars, relations, body
 
 
-def _scalar(value: str) -> str:
-    value = value.split(" #", 1)[0].strip()
+def _scalar(value: str, comments: bool = True) -> str:
+    """A frontmatter scalar may end in a `` #`` comment; a portfolio field is prose (``ICASSP 2027 #1234``)
+    and is read whole (comments=False)."""
+    value = (value.split(" #", 1)[0] if comments else value).strip()
     if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
         value = value[1:-1]
     return value
@@ -220,14 +250,14 @@ PORTFOLIO_SECTION = "Responsibility Items"
 
 
 def _items_section(text: str) -> tuple:
-    """(offset, text) of the commitment list: the ``## Responsibility Items`` section when present.
+    """(offset, text, found) of the commitment list: the ``## Responsibility Items`` section when present.
     Examples and templates elsewhere in the file are not commitments."""
     heading = re.search(rf"^## {re.escape(PORTFOLIO_SECTION)}\s*$", text, re.MULTILINE)
     if not heading:
-        return 0, text
+        return 0, text, False
     rest = re.search(r"^## ", text[heading.end():], re.MULTILINE)
     end = heading.end() + rest.start() if rest else len(text)
-    return heading.start(), text[heading.start():end]
+    return heading.start(), text[heading.start():end], True
 
 
 def ambiguous_ids(text: str) -> frozenset:
@@ -248,7 +278,7 @@ def _parse_portfolio(text: str, problems: list) -> tuple:
     until one is removed. Each case is reported in ``problems``."""
     commitments, seen = {}, {}
     text_all = text
-    offset, text = _items_section(text_all)
+    offset, text, scoped = _items_section(text_all)
     positions = [m for m in re.finditer(r"^### (.+)$", text, re.MULTILINE)]
     for index, match in enumerate(positions):
         end = positions[index + 1].start() if index + 1 < len(positions) else len(text)
@@ -261,7 +291,7 @@ def _parse_portfolio(text: str, problems: list) -> tuple:
         for m in ITEM_FIELD.finditer(block):
             if m.group(1) in fields:
                 repeated.append(m.group(1))
-            fields[m.group(1)] = _scalar(m.group(2))
+            fields[m.group(1)] = _scalar(m.group(2), comments=False)
         commitment_id = fields.get("id", "").strip()
         if "id" in repeated:
             ids = sorted({m.group(2).strip() for m in ITEM_FIELD.finditer(block) if m.group(1) == "id"})
@@ -271,6 +301,8 @@ def _parse_portfolio(text: str, problems: list) -> tuple:
                 seen.setdefault(each, []).append(line)  # its ids are ambiguous wherever else they appear
             continue
         if not commitment_id:
+            if scoped:  # inside the commitment list a block without an id would drop out of every count unseen
+                problems.append(f"portfolio:{line}: block \"{match.group(1).strip()}\" has no id; it is not read until it has one")
             continue
         for key in sorted(set(repeated)):
             fields[key] = ""
@@ -400,6 +432,34 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
     for entry in files.values():
         entry["portfolio_text"] = None
     return snapshot, {"schema_id": CACHE_SCHEMA, "files": files}
+
+
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+
+
+def heading_key(heading: str) -> str:
+    """A heading as a basis may name it: spaces and the separators a basis list splits on removed."""
+    return re.sub(r"[\s·、，,；;:：@#`'\"“”()（）.。]", "", heading)
+
+
+def section_text(text: str, key: str):
+    """The section whose heading matches ``key`` (see ``heading_key``), up to the next heading of the
+    same or a higher level, with judgment blocks removed; None when no heading or more than one matches."""
+    lines, in_fence, found = text.splitlines(), False, []
+    headings = []
+    for index, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+        match = None if in_fence else HEADING.match(line)
+        if match:
+            headings.append((index, len(match.group(1)), heading_key(match.group(2))))
+    want = heading_key(key)
+    found = [h for h in headings if h[2] == want]
+    if len(found) != 1:
+        return None
+    start, level, _ = found[0]
+    end = next((index for index, lvl, _ in headings if index > start and lvl <= level), len(lines))
+    return strip_judgments("\n".join(lines[start:end])).strip()
 
 
 def _strip_relations(text: str) -> str:

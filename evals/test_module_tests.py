@@ -31,6 +31,7 @@ EXEMPT = {
     "researchos_kernel/rules.py": "covered by test_ros_kernel.py, including a JSON-only second rule of an existing kind",
     "researchos_kernel/scope.py": "covered by test_scope_axis.py and test_ros_kernel.py",
     "researchos_kernel/triage.py": "covered by test_ros_kernel.py (`ros today` triage)",
+    "researchos_adapters/change_view.py": "covered by test_ros_kernel.py (`ros today` change details, `ros recheck`, reconfirm by source)",
     "researchos_adapters/command_runner.py": "covered by test_command_runner_security.py",
     "researchos_adapters/context_pack.py": "covered by test_ros_kernel.py (`ros context` and `ros run`)",
     "researchos_adapters/dispatch.py": "covered by test_provider_registry.py and test_ros_kernel.py (`ros run`)",

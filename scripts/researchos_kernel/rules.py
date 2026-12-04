@@ -275,6 +275,19 @@ def _basis_rows(snapshot, judgment) -> list:
     return rows
 
 
+def basis_groups(snapshot) -> dict:
+    """source ref -> [(judgment, every changed source of that judgment)] for each judgment whose basis
+    changed or was never pinned, largest group first; a judgment with two changed sources is in both.
+    One question per source instead of one per judgment (12-01: 80 of 152 open items were these)."""
+    groups: dict = {}
+    for judgment in sorted((j for j in snapshot.judgments.values() if not j.historical), key=lambda j: j.id):
+        stale = tuple(dict.fromkeys(ref for _, ref, _, state in _basis_rows(snapshot, judgment)
+                                    if state in {"changed", "unpinned"}))
+        for ref in stale:
+            groups.setdefault(ref, []).append((judgment, stale))
+    return dict(sorted(groups.items(), key=lambda item: (-len(item[1]), item[0])))
+
+
 def _edge_sides(node, relation: dict, target_version: str) -> dict:
     """side -> whether it still matches the version it was confirmed at, for each side the edge declares."""
     confirmed = relation.get("confirmed_versions") or {}
@@ -288,6 +301,8 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
         judgment = snapshot.judgments.get(rest)
         if not judgment:
             return UNKNOWN, "subject_absent", "subject_absent"
+        if judgment.historical:
+            return MET, "judgment kept as history: its basis is not re-checked", ""
         if not judgment.basis:
             return UNKNOWN, "judgment has no basis to be current", "no_basis"
         for basis, ref, _, state in _basis_rows(snapshot, judgment):
@@ -316,7 +331,7 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
     findings, lang = [], _lang(config)
     for judgment in snapshot.judgments.values():
         # A judgment without a basis has nothing to re-check: its check stays unknown, but it is not raised here.
-        if not judgment.basis or _check_basis(snapshot, config, rule, f"judgment:{judgment.id}", ledger_state,
+        if judgment.historical or not judgment.basis or _check_basis(snapshot, config, rule, f"judgment:{judgment.id}", ledger_state,
                                               today)[0] == MET:
             continue
         commitment_id = snapshot.commitment_for_judgment(judgment)
@@ -325,7 +340,7 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
         read_set = {f"judgment:{judgment.id}": judgment.block_hash}
         read_set.update({ref: version for _, ref, version, state in rows if state != "unresolved"})
         details = [t(lang, "basis.changed" if state == "changed" else "basis.unpinned",
-                     title=snapshot.title_of(ref), ref=ref) for _, ref, _, state in rows if state in {"changed", "unpinned"}]
+                     title=snapshot.title_of(ref.partition("#")[0]), ref=ref) for _, ref, _, state in rows if state in {"changed", "unpinned"}]
         details += [t(lang, "basis.unresolved", ref=basis.ref) for basis, _, _, state in rows if state == "unresolved"]
         findings.append(Finding(
             rule_id=rule["id"], rule_version=rule["version"], binding_key=f"judgment:{judgment.id}",

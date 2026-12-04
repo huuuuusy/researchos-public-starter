@@ -95,11 +95,41 @@ class Ledger:
         self.records_path = self.path.with_name(f"{stem}.coordination.jsonl")
         self.cache_path = self.path.with_name(f"{stem}.snapshot-cache.json")
         self.candidates_path = self.path.with_name(f"{stem}.candidates.jsonl")
+        # The text each basis version was pinned against, so a later change can be shown, not just
+        # announced (12-01: 45 of 104 changed pins matched no commit and could only be re-confirmed blind).
+        self.basis_texts_path = self.path.with_name(f"{stem}.basis-texts.jsonl")
         self.lock_path = lock_path_for(self.path)
 
     def family(self) -> set:
         """Every file the kernel may create; used by the no-second-store check."""
-        return {self.path, self.records_path, self.cache_path, self.candidates_path, self.lock_path}
+        return {self.path, self.records_path, self.cache_path, self.candidates_path, self.basis_texts_path,
+                self.lock_path}
+
+    def basis_texts(self) -> dict:
+        """version (full sha256) -> {"ref", "text"} for every basis text kept so far."""
+        found = {}
+        try:
+            lines = self.basis_texts_path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return found
+        for line in lines:
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # a torn last line loses one text, never the store
+            found[row.get("version", "")] = row
+        return found
+
+    def keep_basis_texts(self, texts: dict) -> int:
+        """Append ``{version: (ref, text)}`` rows not kept yet; returns how many were new."""
+        known = self.basis_texts()
+        rows = [json.dumps({"version": version, "ref": ref, "text": text}, ensure_ascii=False, sort_keys=True)
+                for version, (ref, text) in sorted(texts.items()) if version not in known]
+        if rows:
+            self.basis_texts_path.parent.mkdir(parents=True, exist_ok=True)
+            self._drop_torn_tail(self.basis_texts_path)
+            append_text(self.basis_texts_path, "\n".join(rows) + "\n")
+        return len(rows)
 
     def lock(self):
         """Exclusive lock on the sibling lock file the context-impact store also takes (fails closed

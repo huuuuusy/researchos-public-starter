@@ -6,12 +6,14 @@
     ros propose judgment --file F --target T [--session <id>]
     ros propose episode-close --target <episode.md> --reason R
     ros propose rule --file <revision.json> [--reason R]   a rule revision, admitted only at the terminal
-    ros admit <candidate> | --confirm <judgment> | --reconfirm <judgment> [--commit]
+    ros admit <candidate> | --confirm <j> | --reconfirm <j> | --history <j> | --reconfirm-source <sources> | --card <file>
+    ros recheck [--card <file>]  changed bases grouped by source, with what changed; --card writes a card to tick
+        (recheck --card, admit --card and admit --reconfirm-source need runtime_scope private)
     ros admit --rollback <transaction>  undo one admitted write
     ros receipt <closure receipt id>  look up one episode closure receipt
     ros attend <commitment> today|tomorrow|date YYYY-MM-DD|park [--review D]|complete-step|undo
     ros answer <question> satisfied|unsatisfied|narrow|cancel --reason R|defer --until D|--trigger E
-    ros decide <requirement> defer --until YYYY-MM-DD | cancel --reason R | reopen | confirm
+    ros decide <requirement> defer --until YYYY-MM-DD | cancel --reason R | reopen | confirm   (several ids: confirm)
     ros run judgment --target T --executor provider:<id>|copy_packet [--instruction I] [--session <id>]
     ros collect <run> --file <answer> | --abandon --reason R
     ros state <commitment>           Q E J B N of one commitment
@@ -28,6 +30,7 @@ a rule revision's source_episodes name them) and an episode card in Markdown, wh
 from __future__ import annotations
 
 import argparse
+import io
 import hashlib
 import json
 import re
@@ -35,18 +38,22 @@ import subprocess
 import sys
 import uuid
 from datetime import date, datetime
+from contextlib import redirect_stdout
 from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
+                                             card_items, change_rows as _change_rows, keep_texts, recheck_card, render_close, reconfirm_by_source, recheck_view,
+                                             render_changes as _render_changes)
 from researchos_adapters.context_pack import build_context_pack, excluded_notes  # noqa: E402
 from researchos_adapters.dispatch import (launched_nothing, provider_for, run_ledger, run_lifecycle,  # noqa: E402
                                           run_record)
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
 from researchos_adapters.writeback import (WritebackError, closed_episode, episode_state_of,  # noqa: E402
-                                          landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_reconfirm)
+                                          landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm)
 from researchos_kernel import KERNEL_VERSION  # noqa: E402
 from researchos_kernel.boundary import (BUDGET_COMPONENTS, budget_problems, budget_spent,  # noqa: E402
                                        completion, declared_budget, exhausted, frozen_budget, ledger_for,
@@ -129,42 +136,6 @@ def session_snapshot(result, scope=None) -> dict:
         "open_requirements": {issue: state["generation"] for issue, state in result.states["issues"].items()
                               if state["status"] in OPEN_STATUSES},
     }
-
-
-def _change_rows(changed: dict, snapshot) -> list:
-    """Describe observed membership/version changes, not a body diff or an approval."""
-    return [{"ref": ref, "title": snapshot.title_of(ref), "change": change}
-            for change in ("added", "modified", "removed") for ref in sorted(changed[change])]
-
-
-def _boundary_change_details(result) -> dict:
-    rows = _change_rows(result.changed, result.snapshot)
-    source_commitments = {}
-    for cid, commitment in result.snapshot.commitments.items():
-        ref, _ = result.snapshot.resolve(commitment.get("source_path"))
-        if ref:
-            source_commitments.setdefault(ref, set()).add(cid)
-    for row in rows:
-        # Current related requirements are not necessarily CAUSED by this boundary's change.
-        row["related_requirements"] = [
-            {"issue_id": issue, "summary": finding.summary, "status": state["status"]}
-            for issue, finding in sorted(result.findings.items())
-            if (row["ref"] in finding.read_set or
-                row["ref"] == f"commitment:{finding.commitment_id}" or
-                finding.commitment_id in source_commitments.get(row["ref"], set()))
-            and (state := result.states["issues"].get(issue, {})).get("status") in OPEN_STATUSES]
-    return {"baseline": "previous_boundary", "scope": "observed_graph", "items": rows}
-
-
-def _render_changes(lang: str, rows: list, related: bool = True) -> list:
-    lines = []
-    for row in rows:
-        label = row["ref"] if row["title"] == row["ref"] else (row["title"] + ("（{}）", " ({})")[lang == "en"].format(row["ref"]))
-        lines.append("  · " + t(lang, "change.row", change=t(lang, 'change.' + row['change']), label=label))
-        lines += ["      " + t(lang, "change.related", id=req["issue_id"][:10],
-                              status=req["status"], summary=req["summary"])
-                  for req in (row.get("related_requirements", []) if related else [])]
-    return lines
 
 
 def _episode_spec(ctx: "Context", result, intent: str, scope_detail: dict) -> dict:
@@ -437,7 +408,8 @@ def cmd_today(ctx: Context, args) -> int:
                        "problems": budget_problems(ctx.config)},
             "spec": frozen_spec or None, "spec_proposed": spec,
             "spec_changes_pending": spec_changes if continuing else [],
-            "portfolio_problems": portfolio_problems(ctx.root, ctx.config, result.snapshot.commitments), **view}
+            "portfolio_problems": portfolio_problems(ctx.root, ctx.config, result.snapshot.commitments),
+            "basis_groups": basis_counts(result, ctx.ledger), **view}
     shown = frozen_spec.get("scope_declaration") and start.get("scope") or scope_detail
     return emit(args, data, _render_today(ctx, data, shown=shown, coverage=coverage, continuing=continuing,
                                           problems=len(result.problems), show_all=args.all))
@@ -535,6 +507,7 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
         lines += [t(L, "today.elsewhere.count", n=elsewhere, where=name_list(L, [g["commitment_title"] for g in hidden if g["items"]]))] * bool(elsewhere)
     if problems:
         lines.append(t(L, "today.problems", n=problems))
+    lines += [t(L, "today.basis_groups" + "_copy" * copy_only, n=data["basis_groups"]["judgments"], groups=data["basis_groups"]["groups"])] * bool(data["basis_groups"]["groups"])
     if data["stale_sessions"]:
         lines.append(t(L, "today.stale_sessions", n=len(data["stale_sessions"]), ids=", ".join(data["stale_sessions"][-3:])))
     return "\n".join(lines)
@@ -844,85 +817,9 @@ def cmd_close(ctx: Context, args) -> int:
             "scope": scope_detail, "coverage": coverage, "fact_files": fact_files, "fact_fields": fact_fields,
             "judgment_changes": judgment_changes, "judgment_fields": field_changes, "judgment_paths": judgment_paths,
             "declined_candidates": declined, "pending_candidates": pending, "confirmed_candidates": by_hand}
-    return emit(args, data, _render_close(ctx, data, _budget_line(ctx.lang, session_budget, spent, spent_out), args.all))
+    return emit(args, data, render_close(ctx.lang, data, _budget_line(ctx.lang, session_budget, spent, spent_out), args.all))
 
 
-def _render_close(ctx: Context, data: dict, budget_line: str, show_all: bool) -> str:
-    """The text of `close`, from the same data its --json prints."""
-    L = ctx.lang
-    report, scope, coverage, details = data["completion"], data["scope"], data["coverage"], data["change_details"]
-    listed, asked_held = report["unfinished"] + data["held"], {row["trigger"][7:] for row in data["held"] if row["trigger"].startswith("answer:")}
-    lines = [t(L, "close.header", session=data["session_id"]), "",
-             t(L, "close.outcome", outcome=data["outcome"], label=t(L, "outcome." + data["outcome"]), unfinished=len(report["unfinished"]),
-               held=len(data["held"]), listed=t(L, "close.outcome.listed") if listed else "")]
-    # The scope line is for checking the report: with --all, or when something in it is not zero; --json always has it.
-    if show_all or scope.get("cross_scope_keys") or coverage.get("coverage_unknown_in_scope") or coverage.get("coverage_unknown_unowned") \
-            or coverage.get("evaluated_match_count") != coverage.get("in_scope_match_count") or report["out_of_scope_open"] or report["unowned_open"]:
-        lines.append(t(L, "close.scope", node=scope.get("scope_node", "?"), members=scope.get("scope_member_count", "?"),
-                       cross=len(scope.get("cross_scope_keys", [])), uncovered=coverage.get("coverage_unknown_in_scope", 0),
-                       unowned=coverage.get("coverage_unknown_unowned", 0), evaluated=coverage.get("evaluated_match_count", 0),
-                       domain=coverage.get("in_scope_match_count", 0), outside=report["out_of_scope_open"], undefined=report["unowned_open"]))
-    lines += [unknowns_line(L, report)] * any(report.get("unknown_kinds", {}).values()) + [budget_line] * bool(data.get("budget_exhausted"))
-    if data["note"]:
-        lines.append("  ! " + data["note"])
-    if report.get("next_episode"):
-        lines.append("  » " + t(L, "close.next_episode", n=len(report["next_episode"])))
-    lines += [f"  ⏸ [{row['short_id']}] {row['summary']} — " + (t(L, "trigger.date", date=row["trigger"][5:]) if row["trigger"].startswith("date:") else t(
-        L, "close.held_question", id=row["trigger"][7:17]) if row["trigger"].startswith("answer:") else row["trigger"]) for row in data["held"]]
-    lines += [f"  ? [{row['ask_id']}] {row['summary']} — {t(L, 'close.pending_question')}" for row in data["pending_questions"]
-              if row["trigger"][7:] not in asked_held]  # a held question is listed once, above
-    # Kernel §2.1: ending the session does not end its runs; each keeps its own tracking.
-    lines += ["  ↻ " + t(L, "unknowns.run", run=run_id) for run_id in data["open_runs"]]
-    lines += [f"  ○ [{row['short_id']}] {row['summary']}" for row in report["unfinished"][:10]]
-    lines += ["  " + t(L, "close.more", n=len(report["unfinished"]) - 10)] * (len(report["unfinished"]) > 10)
-    lines += ["", t(L, "close.changes")]
-    if not details["baseline_available"]:
-        lines.append("  ! " + data["note"])  # the note is why there is no baseline
-    else:
-        lines += _render_changes(L, details["files"])
-        lines += ["  · " + t(L, "close.commitment_removed", id=cid) for cid in details["removed_commitments"]]
-        if not details["files"] and not details["removed_commitments"]:
-            lines.append("  " + t(L, "none"))
-    lines += ["", t(L, "close.facts", files=len(data["fact_files"]), fields=len(data["fact_fields"]))]
-    for row in data["fact_fields"]:
-        lines.append("  · " + t(L, "close.field", id=row["commitment_id"], field=row["field"],
-                                 before=row["before"] if row["before"] != "" else t(L, "empty"),
-                                 after=row["after"] if row["after"] != "" else t(L, "empty")))
-    lines += ["", t(L, "close.judgments")]
-    if not (data["judgment_changes"] or data["judgment_fields"] or data["judgment_paths"]):
-        lines.append("  " + t(L, "none"))
-    for row in data["judgment_changes"]:
-        if row.get("admitted"):
-            hint = t(L, "close.admitted")
-        elif row.get("confirmed_post_hoc"):
-            hint = t(L, "close.confirmed_post_hoc")
-        elif row["change"] == "removed":
-            hint = t(L, "close.removed")
-        else:
-            hint = f"ros admit --confirm {row['judgment_id']}"
-        lines.append("  · " + t(L, "close.block", id=row["judgment_id"], change=t(L, f"change.{row['change']}"),
-                                 conclusion=row.get("conclusion") and row["conclusion"] + " " or "", hint=hint))
-    for row in data["judgment_fields"]:  # HJ-12: its own confirmation, by the id _register_field_confirmations gave it
-        lines.append("  · " + t(L, "close.field.confirm", id=row["commitment_id"], field=row["field"],
-                                 before=row["before"] or t(L, "empty"), after=row["after"] or t(L, "empty"),
-                                 issue=digest([f"field:{row['commitment_id']}#{row['field']}", PURPOSE_VERSION])[:10]))
-    for ref in data["judgment_paths"]:
-        lines.append("  · " + t(L, "close.path", path=ref))
-    if data["declined_candidates"]:
-        lines += ["", t(L, "close.declined")]
-        lines += ["  · " + t(L, "close.declined_row", candidate=row["candidate_id"], how=row["how"], object=row["object_id"])
-                  for row in data["declined_candidates"]]
-    if data["pending_candidates"]:
-        lines += ["", t(L, "close.pending")]
-        lines += ["  · " + t(L, "close.pending_row", candidate=row["candidate_id"], target=row["target"])
-                  for row in data["pending_candidates"]]
-    if data["confirmed_candidates"]:
-        lines += ["", t(L, "close.confirmed_by_hand")] + ["  · " + t(L, "close.confirmed_row", candidate=row["candidate_id"], judgment=row["judgment_id"]) for row in data["confirmed_candidates"]]
-    lines += ["", t(L, "close.template")]
-    return "\n".join(lines)
-
-
-# -- propose / admit / decide ------------------------------------------------------------------
 def cmd_propose(ctx: Context, args) -> int:
     if args.kind == "rule":
         return _propose_rule(ctx, args)
@@ -1354,6 +1251,8 @@ def _decision_channel(lang: str, how: str, object_id: str, declinable: bool = Fa
     stops the command, except where a candidate awaits her answer (``declinable``): there the
     refusal is her decision too, returned as `terminal_declined` for the caller to record."""
     import os
+    if _CARD_CONFIRMED:  # one terminal answer for every ticked item of a review card (`ros admit --card`)
+        return "researcher_decision", _CARD_CONFIRMED
     if sys.stdin.isatty() and sys.stderr.isatty():
         kind, _, action = how.partition(":")  # answer:<option> and decide:<action> share one question each
         sys.stderr.write(t(lang, f"prompt.{kind}", id=object_id, action=action) + t(lang, "prompt.yes_no"))
@@ -1448,7 +1347,7 @@ def _decline_candidate(ctx: Context, args, candidate_id: str, how: str, object_i
                 t(ctx.lang, "admit.declined", candidate=candidate_id, how=how, object=object_id))
 
 
-POST_HOC = frozenset({"confirm_existing_block", "reconfirm_confirmed"})  # break-glass lineage (HJ-8)
+POST_HOC = frozenset({"confirm_existing_block", "reconfirm_confirmed", "mark_history_confirmed"})  # break-glass lineage (HJ-8)
 
 
 def _record_admission(ctx: Context, judgment_id: str, landed: dict, how: str, *,
@@ -1564,9 +1463,73 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
     return judgment.id, landed, receipt, admission
 
 
+def cmd_recheck(ctx: Context, args) -> int:
+    result = ctx.boundary()
+    kept_new = keep_texts(ctx.ledger, result.snapshot, result.snapshot.judgments.values())
+    if args.card:
+        card = ctx.runtime_dir / f"recheck-card-{ctx.today.isoformat()}.md" if args.card == "auto" else Path(args.card)
+        atomic_write_text(card, recheck_card(ctx.root, result, ctx.ledger, ctx.lang, ctx.today.isoformat()))
+        return emit(args, {"card": str(card), "kept_new": kept_new}, str(card))
+    data, text = recheck_view(ctx.root, result, ctx.ledger, ctx.lang, copy_only=ctx.runtime_scope != "private")
+    return emit(args, dict(data, kept_new=kept_new), text)
+
+
+def _admit_by_source(ctx: Context, args) -> int:
+    def one(judgment_id: str) -> None:
+        with redirect_stdout(io.StringIO()):
+            cmd_admit(ctx, argparse.Namespace(**{**vars(args), "reconfirm_source": "", "reconfirm": judgment_id, "json": True}))
+    data, text = reconfirm_by_source(ctx.boundary(), ctx.ledger, args.reconfirm_source, args.except_ids, one, ctx.lang)
+    return emit(args, data, text) if data["reconfirmed"] else emit(args, data, text) + 1
+
+
+_CARD_CONFIRMED = ""
+
+
+def _admit_card(ctx: Context, args) -> int:
+    """Run every ticked item of a review card after one answer at this terminal (tick on a card,
+    confirm once, instead of one bare-id question per judgment). Each item is still recorded on its own."""
+    global _CARD_CONFIRMED
+    items, snapshot = card_items(Path(args.card).read_text(encoding="utf-8")), ctx.boundary().snapshot
+    for number, (action, ident) in enumerate(items, 1):
+        print(f"  {number}. {action} {ident}  {(snapshot.judgments[ident].conclusion[:50] if ident in snapshot.judgments else '')}", file=sys.stderr)
+    channel = _decision_channel(ctx.lang, f"card:{len(items)}", str(len(items)))
+    if channel[0] != "researcher_decision":
+        raise SystemExit("a review card runs only from your own terminal, where it asks once")
+    done, failed, base = [], [], {**vars(args), "card": "", "candidate": None, "confirm": None, "reconfirm": None,
+                                  "history": None}
+    _CARD_CONFIRMED = f"{channel[1]}:card:{digest([args.card, items])[:10]}"
+    try:
+        for action, ident in items:
+            try:
+                with redirect_stdout(io.StringIO()):
+                    if action == "history":
+                        cmd_admit(ctx, argparse.Namespace(**{**base, "history": ident}))
+                    elif action == "admit":
+                        cmd_admit(ctx, argparse.Namespace(**{**base, "candidate": ident}))
+                    else:
+                        try:
+                            cmd_admit(ctx, argparse.Namespace(**{**base, "reconfirm": ident}))
+                        except SystemExit as refusal:
+                            if "never admitted or confirmed" not in str(refusal):
+                                raise
+                            cmd_admit(ctx, argparse.Namespace(**{**base, "confirm": ident}))
+                            cmd_admit(ctx, argparse.Namespace(**{**base, "reconfirm": ident}))
+                done.append(ident)
+            except SystemExit as error:
+                failed.append(f"{ident}（{str(error)[:80]}）")
+    finally:
+        _CARD_CONFIRMED = ""
+    text = t(ctx.lang, "card.done", n=len(done)) + ("\n" + t(ctx.lang, "card.failed", rows=("; " if ctx.lang == "en" else "；").join(failed)) if failed else "")
+    return emit(args, {"done": done, "failed": failed}, text)
+
+
 def cmd_admit(ctx: Context, args) -> int:
     if getattr(args, "rollback", ""):
         return _cmd_rollback(ctx, args)
+    if getattr(args, "card", ""):
+        return _admit_card(ctx, args)
+    if getattr(args, "reconfirm_source", ""):
+        return _admit_by_source(ctx, args)
     result = ctx.boundary()
     snapshot = result.snapshot
     receipt: dict = {}
@@ -1583,8 +1546,8 @@ def cmd_admit(ctx: Context, args) -> int:
         how = "admit_candidate"
     else:
         how = "confirm_existing_block" if args.confirm else "reconfirm_basis"
-        judgment_id = args.confirm or args.reconfirm
-        if args.reconfirm:
+        judgment_id = args.confirm or args.reconfirm or args.history
+        if args.reconfirm or args.history:
             # A reconfirm re-pins the basis of what was already accepted; it cannot promote a block.
             # An admitted judgment stays admitted; one only confirmed after the fact stays that; one
             # never confirmed has nothing to reconfirm (HJ-8).
@@ -1593,9 +1556,9 @@ def cmd_admit(ctx: Context, args) -> int:
             current = snapshot.judgments.get(judgment_id)
             block = current.block_hash if current else ""
             if block in result.states["admitted_judgments"].get(judgment_id, set()):
-                how = "reconfirm_basis"
-            elif block in result.states.get("confirmed_judgments", {}).get(judgment_id, set()):
-                how = "reconfirm_confirmed"
+                how = "mark_history" if args.history else "reconfirm_basis"
+            elif args.history or block in result.states.get("confirmed_judgments", {}).get(judgment_id, set()):
+                how = "mark_history_confirmed" if args.history else "reconfirm_confirmed"
             else:
                 raise SystemExit(f"this version of {judgment_id} was never admitted or confirmed (it may have been "
                                  f"edited since): confirm it first (ros admit --confirm {judgment_id}) or propose it")
@@ -1609,22 +1572,23 @@ def cmd_admit(ctx: Context, args) -> int:
                     raise SystemExit(f"this version of {judgment.id} is already confirmed or admitted")
                 landed = {"path": judgment.path, "block_hash": judgment.block_hash, "line": judgment.line}
             else:
-                relative, new_text, before_sha = plan_reconfirm(ctx.root, snapshot, judgment_id, ctx.today, lang=ctx.lang)
+                relative, new_text, before_sha = (plan_history if args.history else plan_reconfirm)(
+                    ctx.root, snapshot, judgment_id, ctx.today, lang=ctx.lang)
         except WritebackError as error:
             raise SystemExit(str(error))  # nothing decided: the target is not there or cannot be written
-        if args.reconfirm:
+        if args.reconfirm or args.history:
             fallback = _copy_fallback(ctx, args, how, relative, new_text, judgment_id)
             if fallback is not None:
                 return fallback
         channel = _decision_channel(ctx.lang, how, judgment_id)
-        if args.confirm and channel[0] != "researcher_decision":
+        if (args.confirm or args.history) and channel[0] != "researcher_decision":
             # Confirming a block written without admission closes a requirement, which is the researcher's
             # alone, as with ros decide confirm: relayed, it is recorded as asserted and stays open.
             with ctx.ledger.lock():
                 _record_decision(ctx, how, judgment_id, channel, operation="retain_if_consistent",
                                  action="confirm_not_applied")
             emit(args, {"judgment_id": judgment_id, "applied": False, "permission_state": channel[0]},
-                 t(ctx.lang, "admit.confirm_needs_terminal", id=judgment_id))
+                 t(ctx.lang, "admit.history_needs_terminal" if args.history else "admit.confirm_needs_terminal", id=judgment_id))
             return 1
         post_hoc = how in POST_HOC
         with ctx.ledger.lock():
@@ -1648,8 +1612,9 @@ def cmd_admit(ctx: Context, args) -> int:
                 receipt, landed = _land(ctx, decision, relative, new_text, before_sha, record,
                                         what=f"reconfirmation of {judgment_id}")
     commit = _commit(ctx, landed["path"], f"ros admit: {judgment_id}") if args.commit and how != "confirm_existing_block" else ""
-    ctx.refresh()  # local boundary: chained effects are recorded in the same round
-    text = t(ctx.lang, "admit.confirmed" if how in POST_HOC else "admit.done",
+    refreshed = ctx.refresh()  # local boundary: chained effects are recorded in the same round
+    keep_texts(ctx.ledger, refreshed.snapshot, [j for j in [refreshed.snapshot.judgments.get(judgment_id)] if j])
+    text = t(ctx.lang, "admit.history" if how.startswith("mark_history") else "admit.confirmed" if how in POST_HOC else "admit.done",
              id=judgment_id, path=landed["path"], line=landed["line"]) + \
         (t(ctx.lang, "admit.commit", commit=commit) if commit else "")
     if receipt:
@@ -1702,8 +1667,35 @@ def _cmd_rollback(ctx: Context, args) -> int:
                 t(ctx.lang, "admit.rolled_back", transaction=args.rollback))
 
 
+def _decide_batch(ctx: Context, args) -> int:
+    """Confirm several field changes after one terminal answer, each recorded on its own."""
+    global _CARD_CONFIRMED
+    states, registry = ctx.boundary().states["issues"], ctx.boundary().requirements
+    ids = list(dict.fromkeys(find_issue(ctx, prefix) for prefix in args.requirement))
+    for issue_id in ids:
+        if args.action != "confirm" or states[issue_id]["status"] not in OPEN_STATUSES or not str(registry.get(issue_id, {}).get("binding", "")).startswith("field:"):
+            raise SystemExit(f"several ids are only for confirm of open judgment-class field changes ({issue_id[:10]}); nothing moved")
+        print(f"  {issue_id[:10]}  {states[issue_id].get('summary', '')[:70]}", file=sys.stderr)
+    if (channel := _decision_channel(ctx.lang, "decide_batch:confirm", str(len(ids))))[0] != "researcher_decision":
+        raise SystemExit("confirming several items runs only from your own terminal, where it asks once")
+    done, failed, _CARD_CONFIRMED = [], [], f"{channel[1]}:decide:{digest(ids)[:10]}"
+    try:
+        for issue_id in ids:
+            try:
+                with redirect_stdout(io.StringIO()):
+                    done.append(cmd_decide(ctx, argparse.Namespace(**{**vars(args), "requirement": [issue_id]})) or issue_id[:10])
+            except SystemExit as error:
+                failed.append(f"{issue_id[:10]}（{str(error)[:80]}）")
+    finally:
+        _CARD_CONFIRMED = ""
+    return emit(args, {"done": done, "failed": failed}, t(ctx.lang, "decide_batch.done", n=len(done))
+                + ("\n" + t(ctx.lang, "card.failed", rows=("; " if ctx.lang == "en" else "；").join(failed)) if failed else "")) + bool(failed)
+
+
 def cmd_decide(ctx: Context, args) -> int:
-    issue_id = find_issue(ctx, args.requirement)
+    if len(args.requirement) > 1:  # several ids: confirm only, asked once
+        return _decide_batch(ctx, args)
+    issue_id = find_issue(ctx, args.requirement[0])
     state = ctx.boundary().states["issues"][issue_id]
     payload = {"action": args.action, "reason": args.reason or ""}
     until = ""
@@ -2052,10 +2044,14 @@ def main(argv=None) -> int:
     group.add_argument("candidate", nargs="?")
     group.add_argument("--confirm")
     group.add_argument("--reconfirm")
+    group.add_argument("--reconfirm-source", dest="reconfirm_source", metavar="SOURCE[,SOURCE]")
+    group.add_argument("--history", metavar="JUDGMENT", help="keep a judgment only as history: its basis is no longer re-checked")
+    group.add_argument("--card", help="run the ticked items of a review card (ros recheck --card) after one answer")
+    p.add_argument("--except", dest="except_ids", default="", help="with --reconfirm-source: judgment ids to leave")
     p.add_argument("--commit", action="store_true", help="make one small Git commit of the written file")
     group.add_argument("--rollback", metavar="TRANSACTION", help="undo one admitted write by its staging transaction")
     p = command("decide")
-    p.add_argument("requirement")
+    p.add_argument("requirement", nargs="+", help="one id; several ids only with confirm, asked once")
     p.add_argument("action", choices=["defer", "cancel", "reopen", "confirm"])
     p.add_argument("--until")
     p.add_argument("--reason")
@@ -2064,6 +2060,8 @@ def main(argv=None) -> int:
     p = command("context")
     p.add_argument("target")
     p.add_argument("--service", default="", help="the service the session Agent runs on (recorded as egress)")
+    command("recheck").add_argument("--card", nargs="?", const="auto", default="",
+                                    help="write a Markdown review card to tick (default: the runtime directory)")
     p = command("rules")
     p.add_argument("--check", action="store_true")
     p = command("receipt")
@@ -2089,10 +2087,12 @@ def main(argv=None) -> int:
         print(t(lang, "root.missing", root=root) + hint, file=sys.stderr)
         return 2
     ctx = Context(root, args.today or date.today(), args.lang)
+    if ctx.runtime_scope != "private" and (getattr(args, "card", "") or getattr(args, "reconfirm_source", "")):
+        raise SystemExit("the public starter is copy-only: reconfirm each judgment with ros admit --reconfirm <id>")
     handler = {"today": cmd_today, "close": cmd_close, "propose": cmd_propose, "admit": cmd_admit,
                "decide": cmd_decide, "state": cmd_state, "context": cmd_context, "rules": cmd_rules,
                "run": cmd_run, "collect": cmd_collect,
-               "receipt": cmd_receipt, "attend": cmd_attend, "answer": cmd_answer}[args.command]
+               "receipt": cmd_receipt, "attend": cmd_attend, "answer": cmd_answer, "recheck": cmd_recheck}[args.command]
     return handler(ctx, args)
 
 

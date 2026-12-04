@@ -332,9 +332,9 @@ The first line of `close` is the outcome of the session. When something is still
 
 ### How it knows
 
-The "Basis" line of a judgment records a version after each card path, for example `example-benchmark.md@4088b7e7`. The version is computed from the card's content, so it changes whenever the content changes. Each `today` compares the versions recorded in the basis with the cards' current versions and hands the judgment back to you when they differ. So keep the card accurate: write on the card whatever the paper changed. The clearer the card, the less work your recheck takes.
+The "Basis" line of a judgment records a version after each card path, for example `example-benchmark.md@4088b7e7`. The version is computed from the card's content, so it changes whenever the content changes. Each `today` compares the versions recorded in the basis with the cards' current versions and hands the judgment back to you when they differ. So keep the card accurate: write on the card whatever the paper changed. The clearer the card, the less work your recheck takes. When several judgments come back at once, `ros recheck` groups them by the card that changed and shows the lines that changed since the recorded version, when ResearchOS kept that text or the vault's Git history has it.
 
-For the same reason, base a judgment on the cards it rests on, not on its commitment: the commitment's version includes its dates and next step, so a judgment based on it would come back each time you update them.
+For the same reason, base a judgment on the cards it rests on, not on its commitment: the commitment's version includes its dates and next step, so a judgment based on it would come back each time you update them. If a judgment rests on one section of a card that you keep editing, write the basis in the draft as `card.md#Heading`: `admit` fills in that section's version as it does for a whole card, and edits elsewhere in the card no longer bring the judgment back. For a judgment you already have, write the new block as in Appendix B.
 
 ### Asking an assistant to draft: context, run, collect
 
@@ -764,23 +764,25 @@ Under the shipped `runtime_scope: public_starter`:
 
 - Every `ros` command writes its packets, candidates and session records only under the git-ignored `06_active_context/work_state/` of the `--root`. No command writes a durable source.
 - `run` accepts only `--executor copy_packet` and refuses every provider. Personal-vault mode (Section 6) does not change this.
-- `admit <candidate>` and `admit --reconfirm` show the planned difference through copy fallback without asking first, followed by the text to paste into the file and where it goes, so nothing is admitted into the durable sources.
+- `admit <candidate>`, `admit --reconfirm` and `admit --history` show the planned difference through copy fallback without asking first, followed by the text to paste into the file and where it goes, so nothing is admitted into the durable sources.
 - `admit --confirm` records an after-the-fact confirmation in the git-ignored local ledger only when you answer at your own terminal. Relayed by an agent, it is recorded as asserted and the confirmation request stays open. Either way it writes no source and is not an admission.
 - `close` lists the candidates returned or proposed since the session started that are still undecided. Here they stay undecided, because `admit` neither admits nor records a refusal; one you applied by hand and whose judgment you confirmed is listed apart, as needing nothing more.
+- `recheck --card`, `admit --card` and `admit --reconfirm-source` record several judgments with one answer in the prototype. Here they stop with a message: reconfirm each judgment with `admit --reconfirm <id>`.
 
 The admission and dispatch code ships but stays off. Only a `config/ros.json` that sets `runtime_scope: "private"` explicitly turns it on; a missing key, a misspelling or any other value runs as copy-only. `runtime_scope: "private"` is the setting of the prototype in the technical report, which runs with admission and dispatch on; it is not supported in this repository, and `ros attend`, for one, then stops with a message and writes nothing. A vault copied from the demo vault keeps its `config/ros.json`, so it runs copy-only as well.
 
-All 13 subcommands exist in this repository. Most commands first run one boundary, recorded in the same git-ignored ledger; `receipt`, `propose rule`, `admit --rollback`, `collect --abandon` and `attend` do not. None writes a durable source:
+All 14 subcommands exist in this repository. Most commands first run one boundary, recorded in the same git-ignored ledger; `receipt`, `propose rule`, `admit --rollback`, `collect --abandon` and `attend` do not. None writes a durable source:
 
 | Command | In this repository |
 | --- | --- |
 | `today` | Copy only: lists changes and open requests and opens a session; Today lists the commitments in your attention schedule once the vault has one (`06_active_context/work_state/attention-schedule.md`), otherwise every commitment reads as unscheduled; commitments moved to a later day or parked are named on one `Not in Today` line |
 | `close` | Same as the prototype in the report; the listed candidates stay undecided, except one you applied by hand and confirmed; the scope line is printed when something in it is not zero, or with `--all` |
 | `propose judgment`, `episode-close`, `rule` | Same: registers a candidate |
-| `admit` | Shows the planned change only: `<candidate>` and `--reconfirm` show the planned difference, then the text to paste and where it goes; `--confirm` records a confirmation without writing, and applies only when you answer at your own terminal; `--rollback` is refused, because this repository writes no source and rolls none back |
-| `decide` | Same: records the decision; `cancel` and `confirm` apply only when you answer at your own terminal; a `defer` relayed by an assistant is only recorded as asserted, the item stays listed, and the line for you to run in your own terminal is printed |
+| `admit` | Shows the planned change only: `<candidate>` and `--reconfirm` show the planned difference, then the text to paste and where it goes; `--history` shows the line that keeps a judgment only as history, so its basis is no longer rechecked; `--confirm` records a confirmation without writing, and applies only when you answer at your own terminal; `--reconfirm-source` and `--card` are refused; `--rollback` is refused, because this repository writes no source and rolls none back |
+| `decide` | Same: records the decision; `cancel` and `confirm` apply only when you answer at your own terminal, and `confirm` takes several ids and asks once; a `defer` relayed by an assistant is only recorded as asserted, the item stays listed, and the line for you to run in your own terminal is printed |
 | `answer` | Same: records the answer; `satisfied` and `cancel` close the request, so they apply only when you answer at your own terminal; `satisfied` is offered only where a check's basis is the researcher's judgment, which none of the shipped rules declares |
 | `state`, `context`, `rules`, `receipt` | Same; they only read |
+| `recheck` | Lists the judgments whose basis changed, grouped by the source that changed, with the lines changed since the recorded version when the kept text or Git history has it; under each group, the judgment ids and the `admit --reconfirm <judgment id>` line to run for each that still holds; `--card` is refused |
 | `run` | Copy only: `--executor copy_packet` only; every provider is refused |
 | `collect` | Same, except that no run-state ledger is kept |
 | `attend` | Prints the entry for your attention schedule (today, tomorrow, a date, park, step done) and where it goes; writes nothing. Paste it, or let the assistant paste it once you agree, and `today` lists it; start the file from the template whose full path it prints (`09_templates/attention-schedule.md` in this repository). When the entry replaces a block, the block it replaces is printed first, so you can keep it to undo; `undo` says how to revert by hand |
