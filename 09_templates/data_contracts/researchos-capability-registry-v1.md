@@ -1,6 +1,6 @@
 ---
 type: data_contract
-title: "ResearchOS Capability Registry v1"
+title: "ReSearchOS Capability Registry v1"
 status: ready
 created: 2026-06-27
 updated: 2026-08-25
@@ -12,7 +12,7 @@ exportable_to:
   - public_template
 ---
 
-# ResearchOS Capability Registry v1
+# ReSearchOS Capability Registry v1
 
 ## Agent Summary
 

@@ -6,7 +6,7 @@
 
 - [ ] 在获准重建后运行 `python3 scripts/build_public_starter_data.py --check`；文件 hash 一致不能单独证明生成物与来源一致。
 - [ ] 确认公开仓库是独立的 Git 项目。
-- [ ] 确认根目录采用自定义 `ResearchOS Source-Available Research License`，而不是 PolyForm 许可证。
+- [ ] 确认根目录采用自定义 `ReSearchOS Source-Available Research License`，而不是 PolyForm 许可证。
 - [ ] 确认 `docs/reference/COMMERCIAL_USE.zh.md` 给出有意设置的公开书面授权联系路线。
 - [ ] 确认 `corpus/` 为空，或只包含公开安全说明。
 - [ ] 确认所有示例材料都是虚构、已清洗或明确授权公开的内容。

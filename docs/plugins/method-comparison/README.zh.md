@@ -19,11 +19,11 @@ updated: 2026-09-11
 | --- | --- | --- |
 | [完整描述符](../../../config/extensions/method-comparison.example.json) | 任务标识、版本、范围、读取计划、结果与生命周期 | 重复任务及其接口 |
 | [源 skill](researchos-method-comparison/SKILL.md) | 比较与修订的方法，可由兼容宿主独立使用 | 方法正文及版本 |
-| [适配生成脚本](build_adapter.py) | 将本例已审阅的 skill 投影为 ResearchOS Markdown | 本地格式映射需要变化时 |
+| [适配生成脚本](build_adapter.py) | 将本例已审阅的 skill 投影为 ReSearchOS Markdown | 本地格式映射需要变化时 |
 | [生成的适配文件](skill-adapter.md) | 读取计划消费的方法及源文件哈希 | 重新生成，不直接编辑 |
 | [集成检查](../../../evals/test_method_comparison_example.py) | 重建一致性、加载、生命周期和失败处理 | 修改后的可观察要求 |
 
-源文件采用 [Agent Skills 格式](https://agentskills.io/specification)。ResearchOS 的公开读取合同需要顶层 sensitivity 字段，这不是标准 skill 字段；薄适配层保留方法正文并补充 ResearchOS 元数据。方法只维护一份，另一份是可重建投影。管理器注册读取入口，不会把 skill 安装到另一应用的目录，也不会执行它。
+源文件采用 [Agent Skills 格式](https://agentskills.io/specification)。ReSearchOS 的公开读取合同需要顶层 sensitivity 字段，这不是标准 skill 字段；薄适配层保留方法正文并补充 ReSearchOS 元数据。方法只维护一份，另一份是可重建投影。管理器注册读取入口，不会把 skill 安装到另一应用的目录，也不会执行它。
 
 ## 可用范围与依赖
 

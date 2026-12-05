@@ -1,7 +1,7 @@
 {
-  "title": "ResearchOS Public Starter",
+  "title": "ReSearchOS Public Starter",
   "upload_type": "software",
-  "description": "Source-available, file-based reference tool for individual researchers using repository-aware agents, with the bilingual technical report ReSearchOS: Handing Research Judgments Back When Their Sources Change. Not peer reviewed. Licensed under the ResearchOS Source-Available Research License (LICENSE.md): non-commercial, not an OSI-approved open source license.",
+  "description": "Source-available, file-based reference tool for individual researchers using repository-aware agents, with the bilingual technical report ReSearchOS: Handing Research Judgments Back When Their Sources Change. Not peer reviewed. Licensed under the ReSearchOS Source-Available Research License (LICENSE.md): non-commercial, not an OSI-approved open source license.",
   "creators": [
     {
       "name": "Hu, Shiyu",

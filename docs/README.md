@@ -8,7 +8,7 @@ The documents are listed in the order a newcomer needs them. Read the one that a
 
 ## Start here
 
-- [README](../README.md): what ResearchOS is and what you can do in ten minutes. Read it first.
+- [README](../README.md): what ReSearchOS is and what you can do in ten minutes. Read it first.
 - [First-run guide](../08_exports/public_starter/onboarding-step-by-step.md): the step-by-step path from the demo to your own vault, with what you should see at each step. Follow it the first time you run anything.
 
 ## Use it

@@ -10,7 +10,7 @@ status: active
 
 ## 用途
 
-把来源概览、资产图、预览和有界的来源导航投影到共享的 ResearchOS 界面。
+把来源概览、资产图、预览和有界的来源导航投影到共享的 ReSearchOS 界面。
 
 ## 使用与非目标
 
@@ -26,7 +26,7 @@ status: active
 
 ## 生命周期
 
-内嵌基础能力，通过 ResearchOS release 维护。
+内嵌基础能力，通过 ReSearchOS release 维护。
 
 ## 数据、权限与导出
 

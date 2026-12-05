@@ -1,12 +1,12 @@
 ---
-title: ResearchOS 插件文档合同
+title: ReSearchOS 插件文档合同
 sensitivity: public_safe
 status: active
 ---
 
 <p align="right"><a href="README.md">English</a> | <strong>中文</strong></p>
 
-# ResearchOS 插件 README 合同
+# ReSearchOS 插件 README 合同
 
 ## 数学形态与既有插件
 
@@ -55,7 +55,7 @@ skill 控制关系 $\eta_{\mathsf S}(H_t^a,L_t,e_t^a,\kappa)$ 规定允许的下
 
 README 是插件合同，不是宣传页。它必须说明：插件负责什么任务、明确不做什么、可用性与一致性、依赖、安装和退役、数据与权限、验证、失败恢复，以及相对替代方案的价值。英文 `README.md` 须逐字使用以下二级标题：`Purpose`、`Use and non-goals`、`Availability and parity`、`Dependencies`、`Lifecycle`、`Data, permissions, and export`、`Verification`、`Failure recovery`、`Value and alternatives`、`Retirement`。
 
-foundation 与随发布附带的 capability 只通过经过审查的 ResearchOS 发布改变。`local_installable` 只通过 `scripts/manage_plugins.py` 把仓库随附且已审计的 manifest 复制到 Git 忽略目录；不下载代码、不联网、不写 canonical memory。若依赖 MCP/provider，必须按 [Thread Handoff](codex-thread-handoff/README.zh.md#可用性与一致性) 定义的就绪状态分别报告，不能把安装 manifest 等同于已经接通。
+foundation 与随发布附带的 capability 只通过经过审查的 ReSearchOS 发布改变。`local_installable` 只通过 `scripts/manage_plugins.py` 把仓库随附且已审计的 manifest 复制到 Git 忽略目录；不下载代码、不联网、不写 canonical memory。若依赖 MCP/provider，必须按 [Thread Handoff](codex-thread-handoff/README.zh.md#可用性与一致性) 定义的就绪状态分别报告，不能把安装 manifest 等同于已经接通。
 
 ## 过程与实现
 

@@ -17,7 +17,7 @@ exportable_to:
 
 ## Agent Summary
 
-This matrix routes common ResearchOS tasks to the smallest useful context. Each cell is a candidate pool, not a preload list: start with one primary task file or exact target, add only the workflow/template that closes a named gap, and escalate to exact evidence files only for a verification question.
+This matrix routes common ReSearchOS tasks to the smallest useful context. Each cell is a candidate pool, not a preload list: start with one primary task file or exact target, add only the workflow/template that closes a named gap, and escalate to exact evidence files only for a verification question.
 
 ## Matrix
 

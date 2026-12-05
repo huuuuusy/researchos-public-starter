@@ -26,7 +26,7 @@ status: active
 
 ## 生命周期
 
-内嵌基础能力，随 ResearchOS release 变化，不由可选插件管理器安装或移除。
+内嵌基础能力，随 ReSearchOS release 变化，不由可选插件管理器安装或移除。
 
 ## 数据、权限与导出
 

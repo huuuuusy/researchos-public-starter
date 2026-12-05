@@ -6,7 +6,7 @@
 
 - [ ] Run `python3 scripts/build_public_starter_data.py --check` after the approved rebuild; do not accept hashes alone as source-freshness evidence.
 - [ ] Confirm that the public repository is a separate git project.
-- [ ] Confirm the root license is the custom `ResearchOS Source-Available Research License`, not a PolyForm license.
+- [ ] Confirm the root license is the custom `ReSearchOS Source-Available Research License`, not a PolyForm license.
 - [ ] Confirm `docs/reference/COMMERCIAL_USE.md` names an intentional public contact route for written permission.
 - [ ] Confirm that `corpus/` is empty or contains only public-safe notes.
 - [ ] Confirm that all demo materials are fictional, sanitized, or explicitly approved for public release.

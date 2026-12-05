@@ -20,7 +20,7 @@ exportable_to:
 
 ## Agent Summary
 
-本指南说明 ResearchOS 新材料应该放在哪里。核心规则是：原始材料、派生知识、决策、认知模型、人物、工作流、当前上下文、导出和模板是不同层级，不要混用。你自己的材料放进 clone 里被 Git 忽略的 `personal_vault/`，它用同样的分层目录。私人、在投、未公开或敏感材料可以在那里分析，但不能放进本仓库 受跟踪的文件。
+本指南说明 ReSearchOS 新材料应该放在哪里。核心规则是：原始材料、派生知识、决策、认知模型、人物、工作流、当前上下文、导出和模板是不同层级，不要混用。你自己的材料放进 clone 里被 Git 忽略的 `personal_vault/`，它用同样的分层目录。私人、在投、未公开或敏感材料可以在那里分析，但不能放进本仓库 受跟踪的文件。
 
 ## 自己的材料放进 `personal_vault/`
 
@@ -52,7 +52,7 @@ exportable_to:
 
 ## 私人和在投材料
 
-ResearchOS 可以在 `personal_vault/` 里处理私人、在投、审稿中和未公开材料。由这些材料生成的卡片默认标为 `local_only` 或 `not_exportable`，除非用户明确解锁公开边界。不要把真实材料提交到本仓库。
+ReSearchOS 可以在 `personal_vault/` 里处理私人、在投、审稿中和未公开材料。由这些材料生成的卡片默认标为 `local_only` 或 `not_exportable`，除非用户明确解锁公开边界。不要把真实材料提交到本仓库。
 
 一次性工作产物应遵循[阶段性派生工作产物生命周期](../../05_workflows/research_management/derived-work-artifact-lifecycle.zh.md)。把文件移入 archive 不会改变其敏感级别，也不构成公开许可。
 

@@ -8,7 +8,7 @@ status: instrumented
 
 # Thread Handoff（`codex_thread_handoff`）
 
-该可选插件定义如何在 ChatGPT 或其他 MCP 客户端续接一个 Agent 客户端任务。文档目录把 id 写成连字符形式（`codex-thread-handoff/`）。插件 id 沿用它最初实现时的客户端 Codex；交接包本身不限定客户端。它把两个控制面分开：ResearchOS 只安装声明式任务合同；用户另行配置能访问本地 Codex session 的只读 MCP 连接器。安装插件不会暴露电脑、创建 tunnel 或自动使连接器就绪。
+该可选插件定义如何在 ChatGPT 或其他 MCP 客户端续接一个 Agent 客户端任务。文档目录把 id 写成连字符形式（`codex-thread-handoff/`）。插件 id 沿用它最初实现时的客户端 Codex；交接包本身不限定客户端。它把两个控制面分开：ReSearchOS 只安装声明式任务合同；用户另行配置能访问本地 Codex session 的只读 MCP 连接器。安装插件不会暴露电脑、创建 tunnel 或自动使连接器就绪。
 
 ## 用途
 
@@ -33,7 +33,7 @@ ChatGPT 的工具可用性还受会话运行时约束。连接器 schema 更新�
 
 ## 依赖
 
-需要 ResearchOS 核心，以及一个独立运行、按 [BRIDGE_CONTRACT.zh.md](BRIDGE_CONTRACT.zh.md) 提供 `list_codex_threads` 与 `read_codex_thread` 的 MCP 连接器。连接器可以是用户已有的私有 bridge，也可以是另一个符合合同的本地实现。读取 thread 不得依赖定位或启动 Codex CLI 可执行文件。
+需要 ReSearchOS 核心，以及一个独立运行、按 [BRIDGE_CONTRACT.zh.md](BRIDGE_CONTRACT.zh.md) 提供 `list_codex_threads` 与 `read_codex_thread` 的 MCP 连接器。连接器可以是用户已有的私有 bridge，也可以是另一个符合合同的本地实现。读取 thread 不得依赖定位或启动 Codex CLI 可执行文件。
 
 ## 生命周期
 
@@ -47,7 +47,7 @@ python3 scripts/manage_plugins.py install codex_thread_handoff
 
 ## 数据、权限与导出
 
-ResearchOS 插件是声明式的，不请求网络、命令或 canonical-write 权限。外部连接器负责本地 session 访问，必须使用固定的存储 allowlist、严格的 UUID 解析、有界分页、角色裁剪、脱敏和回执。thread 派生内容默认 `local_only`，从不进入自动导出；公开复用需要用户另行审阅。
+ReSearchOS 插件是声明式的，不请求网络、命令或 canonical-write 权限。外部连接器负责本地 session 访问，必须使用固定的存储 allowlist、严格的 UUID 解析、有界分页、角色裁剪、脱敏和回执。thread 派生内容默认 `local_only`，从不进入自动导出；公开复用需要用户另行审阅。
 
 ## 验证
 

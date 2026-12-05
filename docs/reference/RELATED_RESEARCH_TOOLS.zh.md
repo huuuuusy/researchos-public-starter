@@ -4,7 +4,7 @@
 
 # 相关科研工具与资源清单
 
-ResearchOS 只是整个科研工具生态中的一个选择。它可能适合希望用本地文件和明确权威协议管理长期 AI 协作的科研人员，但不会适合所有人、所有任务。对有些用户来说，文献管理器、notebook、电子实验室笔记本、可复现平台、科研 Agent，或几个小工具的组合会更合适。
+ReSearchOS 只是整个科研工具生态中的一个选择。它可能适合希望用本地文件和明确权威协议管理长期 AI 协作的科研人员，但不会适合所有人、所有任务。对有些用户来说，文献管理器、notebook、电子实验室笔记本、可复现平台、科研 Agent，或几个小工具的组合会更合适。
 
 本页把这些选择公开出来，而不是回避相邻项目。
 
@@ -12,7 +12,7 @@ ResearchOS 只是整个科研工具生态中的一个选择。它可能适合希
 
 ## 先根据你真正的问题选择
 
-| 主要需求 | 先看哪一类 | ResearchOS 可能增加的价值 |
+| 主要需求 | 先看哪一类 | ReSearchOS 可能增加的价值 |
 | --- | --- | --- |
 | 自动搜索、实验、分析或写报告 | 科研 Agent 与执行 runtime | 提供外部审阅和长期写回边界 |
 | 对论文或网页做带引用问答 | 文献与来源工作台 | 把经过审阅的判断带到后续项目 |
@@ -43,7 +43,7 @@ ResearchOS 只是整个科研工具生态中的一个选择。它可能适合希
 
 ## Agent Memory 与本地知识基础设施
 
-这些项目大多是可组合组件或通用工作空间，不是 ResearchOS 的一对一替代品。
+这些项目大多是可组合组件或通用工作空间，不是 ReSearchOS 的一对一替代品。
 
 | 项目 | 当前主要重点 | 适合什么时候看 | 采用前核对 |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ ResearchOS 只是整个科研工具生态中的一个选择。它可能适合希
 | [RO-Crate](https://github.com/ResearchObject/ro-crate) | 用 JSON-LD 打包研究数据、代码、文档与上下文 | 需要机器可读、可交换的研究工件包 | profile、术语映射、验证和仓库支持 |
 | [W3C PROV-O](https://www.w3.org/TR/prov-o/) | 用 entity、activity 和 agent 表达 provenance 的 W3C Recommendation | 需要跨系统 provenance 语义 | 是否需要完整 ontology，还是较小的映射子集 |
 
-ResearchOS 不把自己的 provenance 字段表述为新标准。如果未来需要跨系统交换，优先显式映射成熟标准，而不是发明一套孤立 vocabulary。
+ReSearchOS 不把自己的 provenance 字段表述为新标准。如果未来需要跨系统交换，优先显式映射成熟标准，而不是发明一套孤立 vocabulary。
 
 ## 更广的 Curated Lists
 
@@ -81,11 +81,11 @@ ResearchOS 不把自己的 provenance 字段表述为新标准。如果未来需
 | [Awesome-AI-Scientists](https://github.com/tsinghua-fib-lab/Awesome-AI-Scientists) | 结合综述组织 AI Scientist 的角色、人机协作、领域和更广影响 |
 | [Awesome AI for Science](https://github.com/ai4s-research/awesome-ai-for-science) | 跨学科 AI-for-science 工具、论文、数据集、框架和应用 |
 
-这些清单更适合浏览广而变化快的生态。ResearchOS 保留这份较小的页面，是为了公开替代选择、解释类别并帮助读者找到入口，而不是复制一个持续维护的大型 Awesome 仓库。
+这些清单更适合浏览广而变化快的生态。ReSearchOS 保留这份较小的页面，是为了公开替代选择、解释类别并帮助读者找到入口，而不是复制一个持续维护的大型 Awesome 仓库。
 
-## 为什么 ResearchOS 仍然保持窄定位
+## 为什么 ReSearchOS 仍然保持窄定位
 
-只有当下面这份合同重要时，ResearchOS 才真正增加价值：
+只有当下面这份合同重要时，ReSearchOS 才真正增加价值：
 
 ```text
 有边界的来源和本地 Markdown
@@ -96,8 +96,8 @@ ResearchOS 不把自己的 provenance 字段表述为新标准。如果未来需
   -> 长期科研记忆
 ```
 
-ResearchOS 只治理长期研究状态：谁拥有判断、什么可以变化、什么证据支持变化，以及中断后如何接续。它不与 ResearchClaw 这类广义科研 runtime 竞争覆盖面；与 SwarmVault 这类本地 Markdown/图谱工作台功能重叠很强，但把治理对象收窄为长期科研判断和写回权；不扩张成 PilotDeck 那样的通用 Agent 平台；也不像 Mira 那样提供领域实验栈。可以成立的主张是这套组合起来的权威契约：文件感知 Agent 可以读取和提出候选，只有经研究者明确批准并验证的状态变化才成为长期研究记忆。这是工程设计主张，不是效率更优的证据。
+ReSearchOS 只治理长期研究状态：谁拥有判断、什么可以变化、什么证据支持变化，以及中断后如何接续。它不与 ResearchClaw 这类广义科研 runtime 竞争覆盖面；与 SwarmVault 这类本地 Markdown/图谱工作台功能重叠很强，但把治理对象收窄为长期科研判断和写回权；不扩张成 PilotDeck 那样的通用 Agent 平台；也不像 Mira 那样提供领域实验栈。可以成立的主张是这套组合起来的权威契约：文件感知 Agent 可以读取和提出候选，只有经研究者明确批准并验证的状态变化才成为长期研究记忆。这是工程设计主张，不是效率更优的证据。
 
-如果上面的成熟工具已经解决了你的实际问题，就直接使用它，或把它与其他工具组合。ResearchOS 不要求替代它们。它更窄的角色是：在长期 AI 协作中保留研究者对判断的所有权，并显式区分候选、证据、权威、隐私和写回边界。
+如果上面的成熟工具已经解决了你的实际问题，就直接使用它，或把它与其他工具组合。ReSearchOS 不要求替代它们。它更窄的角色是：在长期 AI 协作中保留研究者对判断的所有权，并显式区分候选、证据、权威、隐私和写回边界。
 
 欢迎通过 issue 或 pull request 提交纠错和补充。建议新增条目时，请说明类别、官方入口、主要用途，以及科研人员采用前最应该核对的边界。

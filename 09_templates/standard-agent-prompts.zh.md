@@ -1,6 +1,6 @@
 ---
 type: prompt_template
-title: "ResearchOS 标准 Agent 提示词"
+title: "ReSearchOS 标准 Agent 提示词"
 status: ready
 created: 2026-06-27
 updated: 2026-07-01
@@ -18,9 +18,9 @@ exportable_to:
   <a href="standard-agent-prompts.en.md">English</a> | <strong>中文</strong>
 </p>
 
-# ResearchOS 标准 Agent 提示词
+# ReSearchOS 标准 Agent 提示词
 
-这是 ResearchOS Public Starter 的标准提示词模板。它们不是临时实验 prompt，而是一套可复用的工作协议。
+这是 ReSearchOS Public Starter 的标准提示词模板。它们不是临时实验 prompt，而是一套可复用的工作协议。
 
 当你用 Codex 命令行、Codex 图形界面、其他本地助手或 API 模型提供方运行本仓库时，都可以使用这些模板。无论使用哪个提供方，都遵守同一条治理规则：材料可以在你的本地工作区中是私有的，但对外输出必须有明确的公开边界。
 
@@ -43,7 +43,7 @@ exportable_to:
 ```
 
 ```text
-我刚下载 ResearchOS Public Starter。请先只读 AGENTS.md，再判断是否需要读 docs/user-manual.zh.md 第 4 节的「在 Agent 客户端里走一个闭环」，然后带我完成最小安全第一步。
+我刚下载 ReSearchOS Public Starter。请先只读 AGENTS.md，再判断是否需要读 docs/user-manual.zh.md 第 4 节的「在 Agent 客户端里走一个闭环」，然后带我完成最小安全第一步。
 
 暂时不要写文件。请先告诉我：
 1. 我应该走哪条路线：学习 demo、启动仪表盘、替换示例材料、创建卡片、处理 Inbox，还是检查发布状态。
@@ -55,10 +55,10 @@ exportable_to:
 
 ## 核心操作协议
 
-任何 ResearchOS 任务都可以先加上这一段。
+任何 ReSearchOS 任务都可以先加上这一段。
 
 ```text
-请把 ResearchOS 当作一个小型文件化科研工具；长期研究 authority 始终属于研究者。
+请把 ReSearchOS 当作一个小型文件化科研工具；长期研究 authority 始终属于研究者。
 
 请按这个顺序处理：
 0. 先判断这个任务是否真的需要仓库上下文。
@@ -225,7 +225,7 @@ exportable_to:
 把卡片写入稳定状态前使用。
 
 ```text
-请按照 ResearchOS 成熟度规则复查这些卡片。
+请按照 ReSearchOS 成熟度规则复查这些卡片。
 
 逐张判断：
 - Level 1：种子卡片，有用但不完整。
@@ -270,7 +270,7 @@ exportable_to:
 仪表盘或用户产生一批待处理候选项时使用。
 
 ```text
-请处理 ResearchOS 收件箱或交接队列。
+请处理 ReSearchOS 收件箱或交接队列。
 
 先逐条概览所有待处理项：
 - 类型
@@ -308,12 +308,12 @@ exportable_to:
 ```text
 我收到这个外部请求：[粘贴请求]。
 
-请用 ResearchOS 帮我判断应该怎么回应。请读 AGENTS.md、docs/reference/AGENT_PROTOCOL.zh.md 和 05_workflows/research_management/external-demand-response-workflow.zh.md。
+请用 ReSearchOS 帮我判断应该怎么回应。请读 AGENTS.md、docs/reference/AGENT_PROTOCOL.zh.md 和 05_workflows/research_management/external-demand-response-workflow.zh.md。
 
 请输出：
 1. 请求类型。
 2. 请求中的来源事实。
-3. 相关 ResearchOS 资产。
+3. 相关 ReSearchOS 资产。
 4. 适配判断。
 5. 缺失信息和风险。
 6. 隐私/导出边界。
@@ -348,7 +348,7 @@ exportable_to:
 
 ## 私人和在投材料的边界规则
 
-ResearchOS 可以帮助你在自己的本地/私人工作区处理私有、在投、审稿中或未公开材料。这和把材料提交到公开仓库、或生成公开表述不是一回事。
+ReSearchOS 可以帮助你在自己的本地/私人工作区处理私有、在投、审稿中或未公开材料。这和把材料提交到公开仓库、或生成公开表述不是一回事。
 
 默认规则如下：
 
@@ -365,4 +365,4 @@ ResearchOS 可以帮助你在自己的本地/私人工作区处理私有、在�
 
 ## Agent Summary
 
-ResearchOS 公开安全标准提示词模板，覆盖个人资料接入、论文卡片、合作者抽取、第二篇论文对比、报告卡片、关系卡片、成熟度复查、计划卡片、收件箱/交接处理、外部请求路由和关系机会路由。
+ReSearchOS 公开安全标准提示词模板，覆盖个人资料接入、论文卡片、合作者抽取、第二篇论文对比、报告卡片、关系卡片、成熟度复查、计划卡片、收件箱/交接处理、外部请求路由和关系机会路由。

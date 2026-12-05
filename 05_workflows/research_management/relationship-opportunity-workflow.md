@@ -52,7 +52,7 @@ Read templates, task matrix rows, or source cards only when the user gives a con
    - institution or group
 2. List confirmed public facts.
 3. List local-only or sensitive context, if any.
-4. Search for related ResearchOS assets.
+4. Search for related ReSearchOS assets.
 5. Propose opportunity routes:
    - read more
    - create candidate person card

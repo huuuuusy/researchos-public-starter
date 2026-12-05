@@ -16,13 +16,13 @@ exportable_to:
 
 ## Agent Summary
 
-This workflow explains how new material enters ResearchOS. Raw material is not memory. First identify the source, sensitivity, intended use, target layer, and M1 registration. Only after evidence review should the material become a refined card or a cross-card relation.
+This workflow explains how new material enters ReSearchOS. Raw material is not memory. First identify the source, sensitivity, intended use, target layer, and M1 registration. Only after evidence review should the material become a refined card or a cross-card relation.
 
 If the derived output is a bounded presentation, meeting, application, analysis, or revision workbench rather than durable material knowledge, also use the [Derived Work Artifact Lifecycle](derived-work-artifact-lifecycle.md). Keep it current only while it has a consumer and next action; at closeout, distill before archiving.
 
 ## Intake Principle
 
-ResearchOS does not need to copy every raw file. It needs a traceable record of source, boundary, interpretation, and next action.
+ReSearchOS does not need to copy every raw file. It needs a traceable record of source, boundary, interpretation, and next action.
 
 ## Step 1: Identify Source
 

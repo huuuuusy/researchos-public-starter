@@ -699,7 +699,7 @@ def build_dashboard_projection(public_data: dict[str, Any]) -> dict[str, Any]:
         "boundary": "fictional_public_demo_only",
         "language_freeze": language_freeze,
         "config": {
-            "project_name": "ResearchOS Public Starter",
+            "project_name": "ReSearchOS Public Starter",
             "language": language,
             "content_language": language,
             "language_freeze": language_freeze,
@@ -827,9 +827,9 @@ def build_personal_dashboard_projection(personal_data: dict[str, Any], root: Pat
             "boundary": "local_private_material",
         }
     )
-    projection["config"]["project_name"] = "Personal ResearchOS Vault"
+    projection["config"]["project_name"] = "Personal ReSearchOS Vault"
     projection["source_overview"] = {
-        "summary": "Local projection generated from the user's own ResearchOS Markdown layers.",
+        "summary": "Local projection generated from the user's own ReSearchOS Markdown layers.",
         "materials": {
             "reading_notes": len(papers),
             "analysis_state_counts": {

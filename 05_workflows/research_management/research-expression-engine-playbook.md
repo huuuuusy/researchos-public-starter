@@ -18,7 +18,7 @@ exportable_to:
 
 ## Agent Summary
 
-This playbook explains how ResearchOS supports writing, talks, proposals, figures, and public profiles. It should diagnose the research judgment before polishing language. Expression tasks should preserve evidence boundaries and separate candidate wording from confirmed claims.
+This playbook explains how ReSearchOS supports writing, talks, proposals, figures, and public profiles. It should diagnose the research judgment before polishing language. Expression tasks should preserve evidence boundaries and separate candidate wording from confirmed claims.
 
 ## Expression Chain
 

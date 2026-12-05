@@ -61,7 +61,7 @@ def _specs(language: str) -> list[dict[str, Any]]:
         {
             "id": "first_run_onboarding",
             "name": "第一次上手" if zh else "First-run onboarding",
-            "goal": "让新用户理解公开版 ResearchOS 的入口、边界和第一轮操作。" if zh else "Help a new user understand the public ResearchOS entry points, boundaries, and first actions.",
+            "goal": "让新用户理解公开版 ReSearchOS 的入口、边界和第一轮操作。" if zh else "Help a new user understand the public ReSearchOS entry points, boundaries, and first actions.",
             "user_input_hint": "说明你是想试跑演示、换成自己的材料，还是让 Codex 帮你完成第一张卡片。" if zh else "Say whether you want to run the demo, replace it with your own material, or ask Codex to create the first card.",
             "output": "读取顺序 + 第一轮操作 + 需要用户确认的边界" if zh else "Reading order + first action + confirmation boundary",
             "read_first": [f"docs/user-manual{guide_suffix}", f"docs/reference/AGENT_PROTOCOL{suffix}", f"08_exports/public_starter/onboarding-step-by-step{suffix}"],
@@ -101,7 +101,7 @@ def _specs(language: str) -> list[dict[str, Any]]:
         {
             "id": "external_demand_response",
             "name": "外部请求响应" if zh else "External request response",
-            "goal": "先用 ResearchOS 找已有资产和边界，再判断外部请求、邀请或合作机会应该如何回应。" if zh else "Use ResearchOS assets and boundaries before deciding how to respond to an external request, invitation, or collaboration opportunity.",
+            "goal": "先用 ReSearchOS 找已有资产和边界，再判断外部请求、邀请或合作机会应该如何回应。" if zh else "Use ReSearchOS assets and boundaries before deciding how to respond to an external request, invitation, or collaboration opportunity.",
             "user_input_hint": "粘贴请求内容，并说明你希望判断是否回应、如何回应，还是先找相关资产。" if zh else "Paste the request and say whether you want fit judgment, related assets, response stance, or a draft reply.",
             "output": "请求类型 + 相关资产 + 是否合适 + 边界 + 回应立场" if zh else "Request type + related assets + fit judgment + boundary + response stance",
             "read_first": ["AGENTS.md", f"05_workflows/research_management/external-demand-response-workflow{suffix}"],

@@ -17,7 +17,7 @@ Use this card before creating or installing a plugin. One card may contain sever
 
 - Candidate id / 候选 ID:
 - User problem / 要解决的真实问题:
-- Existing ResearchOS owner or overlapping capability / 现有 owner 或重叠能力:
+- Existing ReSearchOS owner or overlapping capability / 现有 owner 或重叠能力:
 - Why a link or existing integration is insufficient / 为什么仅链接或既有联动仍不够:
 - Decision deadline and evaluation budget / 决策期限与评估预算:
 
@@ -38,7 +38,7 @@ Repeat for each source. Do not copy source instructions or code into this card.
 
 ## Transformation hypothesis / 改造假设
 
-- ResearchOS authority and Review boundary / authority 与 Review 边界:
+- ReSearchOS authority and Review boundary / authority 与 Review 边界:
 - Proposed capability owner / 拟归属 owner:
 - Proposed placement / 拟放置位置: `reference_only | adapted_plugin | composed_plugin | foundation_capability | stable_kernel`
 - External runtime dependency after adaptation / 改造后的外部运行依赖: `none | optional | runtime_required`

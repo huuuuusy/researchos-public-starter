@@ -17,7 +17,7 @@ exportable_to:
 
 ## Agent Summary
 
-This standard explains how ResearchOS turns isolated cards into groups, relations, projects, and directions. A group is not a collection folder. It must answer a concrete question and preserve evidence boundaries for every card it uses.
+This standard explains how ReSearchOS turns isolated cards into groups, relations, projects, and directions. A group is not a collection folder. It must answer a concrete question and preserve evidence boundaries for every card it uses.
 
 ## Levels
 

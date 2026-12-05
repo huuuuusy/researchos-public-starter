@@ -1,6 +1,6 @@
 ---
 type: data_contract
-title: "ResearchOS Relation Semantics Contract v1"
+title: "ReSearchOS Relation Semantics Contract v1"
 status: ready
 created: 2026-06-27
 updated: 2026-06-27
@@ -12,11 +12,11 @@ exportable_to:
   - public_template
 ---
 
-# ResearchOS Relation Semantics Contract v1
+# ReSearchOS Relation Semantics Contract v1
 
 ## Agent Summary
 
-This contract defines relation labels for ResearchOS cards. Relations must distinguish confirmed evidence from candidate interpretation and must not infer private people relationships from weak signals.
+This contract defines relation labels for ReSearchOS cards. Relations must distinguish confirmed evidence from candidate interpretation and must not infer private people relationships from weak signals.
 
 ## Relation States
 

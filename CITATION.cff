@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use ResearchOS Public Starter in academic work, teaching, or public research discussion, please cite it as below."
-title: "ResearchOS Public Starter"
+message: "If you use ReSearchOS Public Starter in academic work, teaching, or public research discussion, please cite it as below."
+title: "ReSearchOS Public Starter"
 type: software
 authors:
   - family-names: "Hu"

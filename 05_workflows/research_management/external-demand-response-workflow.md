@@ -22,14 +22,14 @@ exportable_to:
 
 ## Agent Summary
 
-This workflow helps a user handle an external request, invitation, collaboration email, review request, talk request, proposal opportunity, or similar demand. It routes the request through ResearchOS assets before drafting a response, while keeping private or uncertain context as candidates only.
+This workflow helps a user handle an external request, invitation, collaboration email, review request, talk request, proposal opportunity, or similar demand. It routes the request through ReSearchOS assets before drafting a response, while keeping private or uncertain context as candidates only.
 
 ## When to Use
 
 Use this workflow when the user says:
 
 - "I received this invitation. Should I respond?"
-- "Can ResearchOS help me decide whether this collaboration fits?"
+- "Can ReSearchOS help me decide whether this collaboration fits?"
 - "Find my related assets before I reply."
 - "Draft a response, but first check the boundary."
 
@@ -52,7 +52,7 @@ Read actual cards, the task matrix, or templates only after the request category
    - teaching or mentoring
    - unclear opportunity
 2. Extract source facts from the request.
-3. Search for related ResearchOS assets.
+3. Search for related ReSearchOS assets.
 4. Separate confirmed facts from candidate interpretation.
 5. Identify missing information and risks.
 6. Decide the response stance:
@@ -69,7 +69,7 @@ Read actual cards, the task matrix, or templates only after the request category
 ```text
 Request type:
 Known facts:
-Relevant ResearchOS assets:
+Relevant ReSearchOS assets:
 Fit judgment:
 Risks or missing information:
 Privacy/export boundary:
@@ -94,4 +94,4 @@ Before writing files, confirm the save target and boundary with the user. After 
 
 ## Agent Summary
 
-Public-safe workflow for routing external requests through ResearchOS assets before response drafting, with explicit evidence, privacy, and candidate-memory boundaries.
+Public-safe workflow for routing external requests through ReSearchOS assets before response drafting, with explicit evidence, privacy, and candidate-memory boundaries.

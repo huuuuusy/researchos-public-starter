@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "ResearchOS 系统参考"
+title: "ReSearchOS 系统参考"
 status: active
 updated: 2026-10-28
 sensitivity: public
@@ -10,17 +10,17 @@ sensitivity: public
   <a href="system-reference.en.md">English</a> | <strong>中文</strong>
 </p>
 
-# ResearchOS 系统参考
+# ReSearchOS 系统参考
 
 本参考说明本仓库 的界面、状态和治理边界各自是什么意思，内核与扩展端口怎样安排，哪个代码 owner 负责哪类问题，以及公开安全内容放在哪里。修改或调试代码前先读下面的代码地图：只选一条运行链和一个 owner 文件，不要先扫描全部 JavaScript、生成 JSON 或另一语言文档。怎样使用系统见[用户手册](user-manual.zh.md)；发布、自定义和插件见[治理与扩展指南](governance-guide.zh.md)。
 
 ## 系统是什么
 
-ResearchOS 是给个人科研人员使用的小型文件化工具，用来让判断在工具、项目和时间之间保持连续。skill 可读 Markdown 加 Claude Code、Codex 等 Agent 客户端或其他文件感知 CLI 是主要执行路线；刻意收窄的本地 Dashboard 是跨会话的注意力与控制面。本仓库 展示机制，不保存非公开研究记忆。skill/Agent 使用、Dashboard 可视化、provider 输出和 Agent 输出都只是候选或操作界面，从来不是长期权威。
+ReSearchOS 是给个人科研人员使用的小型文件化工具，用来让判断在工具、项目和时间之间保持连续。skill 可读 Markdown 加 Claude Code、Codex 等 Agent 客户端或其他文件感知 CLI 是主要执行路线；刻意收窄的本地 Dashboard 是跨会话的注意力与控制面。本仓库 展示机制，不保存非公开研究记忆。skill/Agent 使用、Dashboard 可视化、provider 输出和 Agent 输出都只是候选或操作界面，从来不是长期权威。
 
 本仓库 是一个小型文件化参考工具，把研究工作流拆成几个清晰的 Markdown 层级：身份和方向、知识材料、判断记录、认知方法、人物上下文、工作流、当前状态、公开导出和模板。配置、脚本、验证器和刻意收窄的 Dashboard 为这些层级提供支持。它不是用来保存敏感内容的，展示三条机制。候选与确认分离：智能体生成内容先进入候选层。证据与行动分离：材料、解释和下一步行动分别记录。公开与非公开边界分离：可导出的内容必须来自虚构、清洗或明确授权公开的来源。
 
-本仓库 不发现其他私人仓库，不包含 federation catalog，不执行跨系统调用，也不共享私人运行态。本仓库的 task extension 只是复用内核的本地声明式描述，不是连接维护者私人系统的 connector。某个私人方法只有在去除来源身份、本地路径、运行证据和外来 authority，并重新写成领域中性的候选机制后，才可能进入本仓库。ResearchOS 不是托管服务、自治科研系统、all-in-one 科研平台或追求消费级完成度的应用；“OS”是项目名称和显式操作规则的比喻，不代表平台广度。
+本仓库 不发现其他私人仓库，不包含 federation catalog，不执行跨系统调用，也不共享私人运行态。本仓库的 task extension 只是复用内核的本地声明式描述，不是连接维护者私人系统的 connector。某个私人方法只有在去除来源身份、本地路径、运行证据和外来 authority，并重新写成领域中性的候选机制后，才可能进入本仓库。ReSearchOS 不是托管服务、自治科研系统、all-in-one 科研平台或追求消费级完成度的应用；“OS”是项目名称和显式操作规则的比喻，不代表平台广度。
 
 ```text
 现在：在多项 Commitment 之间分配注意力，每项只有一个下一步
@@ -88,7 +88,7 @@ skill/Agent 是深度读取、修改、成果生成和验证的执行路线，Ch
 
 ## 状态与权威模型
 
-ResearchOS 不用一个含混的 status 同时表达所有含义：
+ReSearchOS 不用一个含混的 status 同时表达所有含义：
 
 | 状态轴 | 代表状态 | 权威含义 |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ ResearchOS 不用一个含混的 status 同时表达所有含义：
 
 来源路径表示输入证据，不是保存目标。任务完成后，证据仍是候选，除非另有证据判断记录；候选获批后，也必须有明确写回目标和验证结果，才成为 validated write-back。Workflow、EvidenceState、Authority、Sensitivity 和 EvidenceKind 只由 `researchos-primitive-contract-v1.json` 定义；view 和 app 不得维护另一套状态枚举。
 
-## 中断后接续与 ResearchOS 之外的修改
+## 中断后接续与 ReSearchOS 之外的修改
 
 本节是[用户手册第 6 节](user-manual.zh.md#中断了怎么接上)两段简短说明背后的技术细节。
 
@@ -115,7 +115,7 @@ python3 scripts/receipt_cli.py --root . recheck-source --input handoff.json --so
 
 **换一个运行时重新路由。** 不同 runtime 的任务族 ID 不能当作完全相同而直接重放。需要在目标 runtime 重新分类一个可移植意图时，使用 `python3 scripts/plan_context.py --intent-json intent.json --reroute-intent`。它清除旧的分类建议、authority owner、承诺和 thread 身份，不能复用先前回执，也不授予写入或外部权限；目标 runtime 重新检查来源，必要时请求澄清。这是一次新的路由裁决，不是无缝接续，也不授权外发私人材料。
 
-**在 ResearchOS 之外做的修改。** 无界面 CLI 负责规划、核对来源和记录候选交接，不签署人类决定，也不执行正典升级。policy/staging 内核可以支持受控的宿主动作，但任意 Agent 编辑不会自动经过它。外部 Agent 做出的已授权修改，要保留候选 diff、宿主中的明确用户决定、精确目标、前后 revision、验证结果和回滚坐标。没有可信绑定时，把执行证据标为 external-host，或标为未经 ResearchOS machine gateway 管理。这个标记不否认用户授权，只防止事后伪造机器授权；构造出来的决定引用绝不能称为已核验。完整的机器治理外部宿主写入链需要可信宿主集成，本版不声称已经具备。
+**在 ReSearchOS 之外做的修改。** 无界面 CLI 负责规划、核对来源和记录候选交接，不签署人类决定，也不执行正典升级。policy/staging 内核可以支持受控的宿主动作，但任意 Agent 编辑不会自动经过它。外部 Agent 做出的已授权修改，要保留候选 diff、宿主中的明确用户决定、精确目标、前后 revision、验证结果和回滚坐标。没有可信绑定时，把执行证据标为 external-host，或标为未经 ReSearchOS machine gateway 管理。这个标记不否认用户授权，只防止事后伪造机器授权；构造出来的决定引用绝不能称为已核验。完整的机器治理外部宿主写入链需要可信宿主集成，本版不声称已经具备。
 
 ## 内核与扩展架构
 
@@ -134,7 +134,7 @@ python3 scripts/receipt_cli.py --root . recheck-source --input handoff.json --so
 
 因此，“零插件可用”的准确含义是：直接对话完成工作时不需要任何 `optional_extension`；不是删除 Dashboard 的 foundation owner 后界面仍然完整。`system_stewardship` 是折叠的维护能力，不是首次使用 owner。可安装扩展必须保持本地、可逆、不联网，不能写 canonical memory，也不能增加顶层页面、第二个对话入口或平行的状态 owner。普通用户不需要理解这些层；manifest、验证器和本参考负责守住边界。
 
-核心拥有的 `researchos_plugin_capability_v1` 是不可安装的母版。canonical capability claim 是稳定身份；具体 manifest 提供可替换的 contribution，task 只是入口、工作流适配器或评价探针。机器强制的身份链是 `claim -> contribution -> task projection -> episode evidence -> admission receipt`，字符串同名不形成隐式身份。外部 skill 在出现一个真实能力缺口、且当前裸模型基线足以支持改造或多来源组合之前，只作为带版本与许可的来源候选链接保留。ResearchOS 没有原样搬运模式，也不把自己变成插件堆。验证后的 contribution 以后可以被 foundation owner 吸收，或经过独立架构 Review 进入稳定内核。详见 [Plugin Standard v1.2](../05_workflows/research_management/researchos-plugin-standard-v1.2.zh.md)。插件系统处于冻结状态，相关模块保留现有 owner；冻结允许做什么只在[治理指南](governance-guide.zh.md#任务扩展与插件)中说明。
+核心拥有的 `researchos_plugin_capability_v1` 是不可安装的母版。canonical capability claim 是稳定身份；具体 manifest 提供可替换的 contribution，task 只是入口、工作流适配器或评价探针。机器强制的身份链是 `claim -> contribution -> task projection -> episode evidence -> admission receipt`，字符串同名不形成隐式身份。外部 skill 在出现一个真实能力缺口、且当前裸模型基线足以支持改造或多来源组合之前，只作为带版本与许可的来源候选链接保留。ReSearchOS 没有原样搬运模式，也不把自己变成插件堆。验证后的 contribution 以后可以被 foundation owner 吸收，或经过独立架构 Review 进入稳定内核。详见 [Plugin Standard v1.2](../05_workflows/research_management/researchos-plugin-standard-v1.2.zh.md)。插件系统处于冻结状态，相关模块保留现有 owner；冻结允许做什么只在[治理指南](governance-guide.zh.md#任务扩展与插件)中说明。
 
 ### 稳定内核
 
@@ -362,7 +362,7 @@ Work Session 恢复历史最多保留 10 项摘要，而不是完整聊天；其
 
 官方入口文档按语言成对维护，不在同一个 Agent 可读文件里放两套语言；每个成对文件右上角都有指向另一语言的切换链接。底层 demo/case 记录由 `public_starter.content_language` 选择：`en` 使用英文文件，`zh-CN` 使用 `.zh.md` 文件，中性文件两边都保留。另一种语言的文件只作参照。生成器也把任务模板和 assistant prompt 冻结在所选内容语言；生成的 Dashboard 数据不携带非活跃语言的 prompt/模板变体，所以切换界面语言不会把它们悄悄带进上下文。需要切换模板语言时，修改 `content_language` 或传入 `--language`，然后重建。
 
-ResearchOS 文件应写成 skill 可读的 Markdown，而不只是给人看的笔记。使用 `09_templates/` 中现行的 `project-template.md`、`paper-template.md` 等卡片模板，沿用其中的 frontmatter、Agent Summary 与证据边界。
+ReSearchOS 文件应写成 skill 可读的 Markdown，而不只是给人看的笔记。使用 `09_templates/` 中现行的 `project-template.md`、`paper-template.md` 等卡片模板，沿用其中的 frontmatter、Agent Summary 与证据边界。
 
 ## 验证
 

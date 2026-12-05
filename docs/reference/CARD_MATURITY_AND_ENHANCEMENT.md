@@ -4,7 +4,7 @@
   <strong>English</strong> | <a href="CARD_MATURITY_AND_ENHANCEMENT.zh.md">中文</a>
 </p>
 
-This reference explains how ResearchOS displays card maturity and turns a request to improve a card into a bounded task. It is not required reading for first use.
+This reference explains how ReSearchOS displays card maturity and turns a request to improve a card into a bounded task. It is not required reading for first use.
 
 ## One Level Does Not Fit Every Card
 
@@ -19,7 +19,7 @@ Each Library card may show one primary maturity axis with a plain-language label
 
 Heuristic and working-style cards carry no level: heuristics carry `confidence` and `status`, working-style cards only `status`. What levels 1, 2 and 3 mean, and which value each card type writes for them, is explained once, in the [Card Maturity Rubric](../../08_exports/public_starter/onboarding-card-maturity-rubric.md). `I0_assessment` and `R0` mark a card that still has to be checked, before level 1.
 
-`P0–P3` is project priority, not maturity. Lifecycle, schedule, relation confidence, and context budget are separate. ResearchOS never ranks a person's value: an R label describes the completeness of the relationship record only.
+`P0–P3` is project priority, not maturity. Lifecycle, schedule, relation confidence, and context budget are separate. ReSearchOS never ranks a person's value: an R label describes the completeness of the relationship record only.
 
 ## Where Levels Appear
 

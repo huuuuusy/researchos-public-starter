@@ -4,7 +4,7 @@
 
 # Contributing
 
-Thank you for considering a contribution. ResearchOS Public Starter accepts public-safe improvements to documentation, examples, templates, validators, dashboard behavior, and copy-only handoff surfaces.
+Thank you for considering a contribution. ReSearchOS Public Starter accepts public-safe improvements to documentation, examples, templates, validators, dashboard behavior, and copy-only handoff surfaces.
 
 ## Contribution Scope
 

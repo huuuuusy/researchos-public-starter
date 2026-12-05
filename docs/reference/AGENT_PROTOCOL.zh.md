@@ -1,6 +1,6 @@
 ---
 type: protocol
-title: "ResearchOS Agent 协议"
+title: "ReSearchOS Agent 协议"
 status: ready
 created: 2026-06-27
 updated: 2026-10-28
@@ -21,7 +21,7 @@ exportable_to:
 
 ## Agent Summary
 
-本文件定义 Agent 应如何使用 ResearchOS Public Starter。核心规则是：先识别任务，再读取最小充分上下文；区分来源事实、用户确认判断和 Agent 推断；私人、在投、敏感材料默认 local-only；明确授权的编辑应完成必要验证；未接受的判断仍保持候选，写入文件不等于本人接受。
+本文件定义 Agent 应如何使用 ReSearchOS Public Starter。核心规则是：先识别任务，再读取最小充分上下文；区分来源事实、用户确认判断和 Agent 推断；私人、在投、敏感材料默认 local-only；明确授权的编辑应完成必要验证；未接受的判断仍保持候选，写入文件不等于本人接受。
 
 ## 核心原则
 

@@ -4,9 +4,9 @@
 
 # Commercial Use
 
-ResearchOS Public Starter is available by default for personal learning, personal research, academic research, teaching, non-commercial evaluation, and non-commercial academic redistribution and derivative development. The canonical license is [LICENSE.md](../../LICENSE.md); where the Chinese explanation differs from it, the English license governs.
+ReSearchOS Public Starter is available by default for personal learning, personal research, academic research, teaching, non-commercial evaluation, and non-commercial academic redistribution and derivative development. The canonical license is [LICENSE.md](../../LICENSE.md); where the Chinese explanation differs from it, the English license governs.
 
-Academic redistribution, academic forks, and academic derivative development do not require separate written permission when they remain non-commercial, preserve the license and attribution, clearly mark material changes, do not include private ResearchOS materials, and do not imply official endorsement.
+Academic redistribution, academic forks, and academic derivative development do not require separate written permission when they remain non-commercial, preserve the license and attribution, clearly mark material changes, do not include private ReSearchOS materials, and do not imply official endorsement.
 
 Commercial use and commercialization-adjacent large-scale distribution require separate prior written permission from Shiyu Hu. This includes, but is not limited to:
 
@@ -34,6 +34,6 @@ The closest existing references are:
 - [Business Source License 1.1](https://mariadb.com/bsl11/): a source-available software reference, but it is designed around an eventual change to an open source license and does not match this project's current boundary.
 - [Open Source Definition](https://opensource.org/osd): useful terminology reference; its field-of-endeavor requirements do not match this project's non-commercial and commercial-authorization boundary.
 
-ResearchOS therefore uses a project-specific source-available research license rather than claiming one of these standard labels.
+ReSearchOS therefore uses a project-specific source-available research license rather than claiming one of these standard labels.
 
 For the Chinese version, read [COMMERCIAL_USE.zh.md](COMMERCIAL_USE.zh.md).

@@ -29,7 +29,7 @@ class ResearchScoutRunner:
         if not topic:
             topic = "the selected research question"
         prompt = (
-            "Use ResearchOS Public Starter as a local, demo-only planning surface. "
+            "Use ReSearchOS Public Starter as a local, demo-only planning surface. "
             f"Draft a research-scout plan for {topic!r}: list the public sources to search, "
             "evidence boundaries to preserve, candidate cards to create, and the validation checks "
             "required before anything becomes confirmed memory. Do not treat search results or agent "

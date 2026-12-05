@@ -1,6 +1,6 @@
 ---
 type: data_contract
-title: "ResearchOS 扩展契约 v1"
+title: "ReSearchOS 扩展契约 v1"
 status: ready
 created: 2026-06-27
 updated: 2026-08-06
@@ -17,15 +17,15 @@ exportable_to:
   <a href="researchos-extension-contract-v1.md">English</a> | <strong>中文</strong>
 </p>
 
-# ResearchOS 扩展契约 v1
+# ReSearchOS 扩展契约 v1
 
 ## Agent Summary
 
-本契约定义 ResearchOS 新增资产类别、材料类型、资源对象、工作流对象、dashboard 界面或导出目标前的准入规则。新类别必须先说明意图、来源权威、生命周期、关系、候选流、写回目标、验证方式和公开安全边界，才能成为一等能力。
+本契约定义 ReSearchOS 新增资产类别、材料类型、资源对象、工作流对象、dashboard 界面或导出目标前的准入规则。新类别必须先说明意图、来源权威、生命周期、关系、候选流、写回目标、验证方式和公开安全边界，才能成为一等能力。
 
 ## 核心规则
 
-新增类别不是“多建一个文件夹”。只有当它改变研究者如何判断、行动、验证或分配资源时，才值得成为 ResearchOS 的新类别。如果它只是另一个输入文件，先走材料接入；如果它反复出现并需要稳定操作，再按扩展阶梯升级。
+新增类别不是“多建一个文件夹”。只有当它改变研究者如何判断、行动、验证或分配资源时，才值得成为 ReSearchOS 的新类别。如果它只是另一个输入文件，先走材料接入；如果它反复出现并需要稳定操作，再按扩展阶梯升级。
 
 ## Plugin Host v1
 

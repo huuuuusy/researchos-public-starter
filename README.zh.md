@@ -9,7 +9,7 @@
   </picture>
 </p>
 
-# ResearchOS
+# ReSearchOS
 
 **让科研判断始终属于研究者。**
 
@@ -32,14 +32,14 @@
 2. Python 3.10 或更高版本。在终端里输入 `python3 --version` 可以查看。Mac 第一次运行 `python3` 时可能弹窗要求安装「命令行开发者工具」，装完通常只有 3.9；版本不够就从 [python.org](https://www.python.org/downloads/) 下载安装包，也可以直接请助手一步步教你。Windows 需要先装 WSL，难度较高，建议先在 Mac 上用。
 3. 一点耐心对待确认弹窗。默认设置下，助手每次要运行命令或改文件，都会先弹出确认，看一眼它说要做什么再点允许。少数确认要你本人在终端里输入一条命令，助手会把命令给你；终端就是 Mac 上的「终端」App，Claude 桌面版的 Code 页面里也有一个终端面板。
 
-**你的材料会去哪里。** 卡片是你电脑上的普通文件，放在下载下来的仓库文件夹里的 `personal_vault/` 中。Git 忽略这个文件夹，所以它不会被提交或推送到 GitHub；但如果仓库放在 iCloud「桌面与文稿」、OneDrive 或 Dropbox 这类同步文件夹里，同步软件照样会把它上传。它也不会自动备份，删掉仓库文件夹就一起没了，请把它纳入你平时的备份。ResearchOS 的命令行工具本身不联网，但助手读到的文件和你在对话里说的话，都会发给助手的服务商（Anthropic 或 OpenAI）处理。卡片上的 `private` 等标签只决定 `ros context` 打包哪些材料，挡不住助手直接打开文件。
+**你的材料会去哪里。** 卡片是你电脑上的普通文件，放在下载下来的仓库文件夹里的 `personal_vault/` 中。Git 忽略这个文件夹，所以它不会被提交或推送到 GitHub；但如果仓库放在 iCloud「桌面与文稿」、OneDrive 或 Dropbox 这类同步文件夹里，同步软件照样会把它上传。它也不会自动备份，删掉仓库文件夹就一起没了，请把它纳入你平时的备份。ReSearchOS 的命令行工具本身不联网，但助手读到的文件和你在对话里说的话，都会发给助手的服务商（Anthropic 或 OpenAI）处理。卡片上的 `private` 等标签只决定 `ros context` 打包哪些材料，挡不住助手直接打开文件。
 
 **哪些不要交给助手。** 下面这些不要放进这个文件夹，也不要发给助手：被试或来访者的原始数据、能认出具体个人的个案记录、访谈录音和逐字稿、含个人信息的伦理申请材料与知情同意书、你正在审的稿件和别人尚未公开的手稿或数据，以及你不愿交给服务商的未公开基金构想。需要提到这类材料时，卡片里只写它在哪里、是什么（例如「伦理批件，存在学校网盘」），不写内容。所在机构或伦理委员会对使用 AI 工具另有规定的，以规定为准。[审稿工作流](05_workflows/research_work/peer-review.zh.md)照同样的规矩办：助手依据你自己的笔记工作，不看稿件本身。
 
 **一句话上手。** 打开你的 AI 助手，发送：
 
 ```text
-帮我装好 ResearchOS（https://github.com/huuuuusy/researchos-public-starter），按 docs/reference/AGENTS.zh.md 的「首次上手」一步步带我设置，用中文和我交流。我不会编程，请每一步都用通俗的话告诉我在做什么。
+帮我装好 ReSearchOS（https://github.com/huuuuusy/researchos-public-starter），按 docs/reference/AGENTS.zh.md 的「首次上手」一步步带我设置，用中文和我交流。我不会编程，请每一步都用通俗的话告诉我在做什么。
 ```
 
 助手会把它下载下来，先在虚构的例子上用几句话讲清它做什么，再问你的发表清单（个人主页、Google Scholar、知网或直接粘贴都可以）、几篇论文、合作者和一个正在做的项目，据此建好你自己的库，也就是放你自己卡片的那个文件夹。大约半小时到一小时，事先什么都不用读。写入前它会先把卡片清单给你看，卡片只写进你电脑上那个 Git 忽略的文件夹。没有装 git 的话，助手也可以从同一个页面下载 ZIP。
@@ -60,7 +60,7 @@
 
 ## 第一阶段包含什么、不包含什么
 
-ResearchOS 是一个持续维护研究状态、本地为主的系统：它放在你自己的电脑上，记着你的研究进行到哪一步（研究状态指什么，见[你会遇到的词](docs/user-manual.zh.md#你会遇到的词)）。第一阶段只管一位研究者自己的 Markdown 卡片：每条判断记住它依据哪些来源文件的哪个版本，其中一个变了，下一条命令就把它交回来等你复核。从写下一条判断，到来源变了它回来等你复核，再到收工，可以一步步走完。
+ReSearchOS 是一个持续维护研究状态、本地为主的系统：它放在你自己的电脑上，记着你的研究进行到哪一步（研究状态指什么，见[你会遇到的词](docs/user-manual.zh.md#你会遇到的词)）。第一阶段只管一位研究者自己的 Markdown 卡片：每条判断记住它依据哪些来源文件的哪个版本，其中一个变了，下一条命令就把它交回来等你复核。从写下一条判断，到来源变了它回来等你复核，再到收工，可以一步步走完。
 
 平时用到的命令有这几条。开工用 `today`。助手在这个文件夹里工作时，用 `context` 取它需要的卡片，然后直接做事；你想留作判断的内容，用 `propose` 登记成候选，`admit` 打印把候选写进卡片的改动。`rules --check` 检查承诺清单有没有填错；承诺清单是 `06_active_context/research-portfolio.md` 这个文件，记着每个项目眼下的那一个下一步。收工用 `close`。把活交给另一个助手时，再用 `run` 生成任务包、用 `collect` 把回答收回来作为候选。`ros` 一共 13 个子命令，[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)逐个列出它们在本仓库里做什么。
 
@@ -108,11 +108,11 @@ python3 scripts/ros_demo.py --init personal_vault --lang zh-CN
 
 ## 状态
 
-本仓库是 V1.4，候选版 `v1.4.0-rc.1`（见 [V1.4 发布说明](docs/releases/v1.4.0.zh.md)与[更新记录](CHANGELOG.md)）；上一个正式版是 2026-11-28 的 `v1.3.0`。1.x 系列是 ResearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
+本仓库是 V1.4，候选版 `v1.4.0-rc.1`（见 [V1.4 发布说明](docs/releases/v1.4.0.zh.md)与[更新记录](CHANGELOG.md)）；上一个正式版是 2026-11-28 的 `v1.3.0`。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
 
 ## 如何引用
 
-技术报告和本仓库一起存档在 Zenodo 的同一条记录里，Zenodo 把这条记录列为软件，标题是「ResearchOS Public Starter」。引用时请用 DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799)，它始终指向最新的存档版本；v1.3.0 的版本 DOI 是 [10.5281/zenodo.24629419](https://doi.org/10.5281/zenodo.24629419)，v1.2.1 的是 [10.5281/zenodo.24161105](https://doi.org/10.5281/zenodo.24161105)，v1.2.0 的是 [10.5281/zenodo.24156065](https://doi.org/10.5281/zenodo.24156065)（v1.1.0 没有单独存档）。
+技术报告和本仓库一起存档在 Zenodo 的同一条记录里，Zenodo 把这条记录列为软件，标题是「ReSearchOS Public Starter」。引用时请用 DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799)，它始终指向最新的存档版本；v1.3.0 的版本 DOI 是 [10.5281/zenodo.24629419](https://doi.org/10.5281/zenodo.24629419)，v1.2.1 的是 [10.5281/zenodo.24161105](https://doi.org/10.5281/zenodo.24161105)，v1.2.0 的是 [10.5281/zenodo.24156065](https://doi.org/10.5281/zenodo.24156065)（v1.1.0 没有单独存档）。
 
 > Hu, S. (2026). *ReSearchOS: Handing Research Judgments Back When Their Sources Change* (Technical report, version 1.3.0). Zenodo. https://doi.org/10.5281/zenodo.23769799
 
@@ -131,6 +131,6 @@ GitHub 页面上的「Cite this repository」按钮会根据 [CITATION.cff](CITA
 
 ## 许可
 
-ResearchOS 公开 starter 允许个人学习、个人研究、学术研究、教学、非商业评估，以及非商业学术再分发或二次开发；它不是采用 OSI 认可开源许可证发布的项目。超出上述范围的任何使用，包括任何商业使用，都需要事先取得书面许可；完整条款见 [LICENSE.md](LICENSE.md)，中文说明见 [COMMERCIAL_USE.zh.md](docs/reference/COMMERCIAL_USE.zh.md)。贡献、支持与安全渠道见[贡献指南](docs/reference/CONTRIBUTING.zh.md)、[支持](docs/reference/SUPPORT.zh.md)和[安全政策](docs/reference/SECURITY.zh.md)。这里的名字只指本项目，与使用相同或相近名字的其他项目、产品或公司没有关联。
+ReSearchOS 公开 starter 允许个人学习、个人研究、学术研究、教学、非商业评估，以及非商业学术再分发或二次开发；它不是采用 OSI 认可开源许可证发布的项目。超出上述范围的任何使用，包括任何商业使用，都需要事先取得书面许可；完整条款见 [LICENSE.md](LICENSE.md)，中文说明见 [COMMERCIAL_USE.zh.md](docs/reference/COMMERCIAL_USE.zh.md)。贡献、支持与安全渠道见[贡献指南](docs/reference/CONTRIBUTING.zh.md)、[支持](docs/reference/SUPPORT.zh.md)和[安全政策](docs/reference/SECURITY.zh.md)。这里的名字只指本项目，与使用相同或相近名字的其他项目、产品或公司没有关联。
 
 由 [Shiyu Hu](https://huuuuusy.github.io/) 创建并维护。

@@ -14,7 +14,7 @@ sensitivity: public
 
 ## Agent Summary
 
-ResearchOS 通过受控维护扩展，而不是让模型自治修改系统。它可以检测仓库内的变化路径、计算受影响的固定维护步骤、运行只读检查；在 personal-vault 模式下，也只能在用户对具体 plan ID 确认后刷新可再生投影。它不能自动修改来源知识、研究判断、代码、schema、provider、公开导出、Git 或外部系统。公开 demo 始终只读，也不得寻找私人 sibling repo、私人 provider 或私人运行态。
+ReSearchOS 通过受控维护扩展，而不是让模型自治修改系统。它可以检测仓库内的变化路径、计算受影响的固定维护步骤、运行只读检查；在 personal-vault 模式下，也只能在用户对具体 plan ID 确认后刷新可再生投影。它不能自动修改来源知识、研究判断、代码、schema、provider、公开导出、Git 或外部系统。公开 demo 始终只读，也不得寻找私人 sibling repo、私人 provider 或私人运行态。
 
 ## 为什么需要这个控制面
 

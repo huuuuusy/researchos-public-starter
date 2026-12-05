@@ -14,5 +14,5 @@ Stores reusable public workflows such as material intake, candidate confirmation
 - `group-composition-lifecycle-standard.md`: G0/G1/G2 card grouping and relation-card standard.
 - `new-project-intake-workflow.md`: early idea and project seed intake.
 - `research-expression-engine-playbook.md`: writing, talk, proposal, figure, and public narrative workflow.
-- `self-evolution-workflow.md`: ResearchOS self-audit and candidate improvement workflow, and a monthly routine for your own vault.
+- `self-evolution-workflow.md`: ReSearchOS self-audit and candidate improvement workflow, and a monthly routine for your own vault.
 - `cleanup-workflow.md`: clearing leftovers from the vault and project folders: what to keep, how much to ask, four checks, Trash only.

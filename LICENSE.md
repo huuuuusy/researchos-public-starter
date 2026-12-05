@@ -1,4 +1,4 @@
-# ResearchOS Source-Available Research License
+# ReSearchOS Source-Available Research License
 
 Copyright (c) 2026 Shiyu Hu. All rights reserved.
 
@@ -6,9 +6,9 @@ This repository is made available for personal learning, personal research, acad
 
 ## 1. Scope
 
-This license applies to ResearchOS Public Starter, including its source code, dashboard code, documentation, templates, fictional demo data, prompts, and generated public-starter materials, unless a file clearly states a different license.
+This license applies to ReSearchOS Public Starter, including its source code, dashboard code, documentation, templates, fictional demo data, prompts, and generated public-starter materials, unless a file clearly states a different license.
 
-This license does not grant any rights to private ResearchOS materials, unpublished research memory, raw corpus files, local runtime logs, provider secrets, personal data, relationship notes, manuscripts, grant materials, or any other non-public material.
+This license does not grant any rights to private ReSearchOS materials, unpublished research memory, raw corpus files, local runtime logs, provider secrets, personal data, relationship notes, manuscripts, grant materials, or any other non-public material.
 
 Third-party dependencies, if any, remain governed by their own licenses.
 
@@ -22,7 +22,7 @@ You may use, inspect, run, copy, fork, redistribute, and modify this repository 
 - preparing academic descriptions, citations, reviews, or commentary about the project;
 - non-commercial academic redistribution and derivative development, including course/lab forks, replication packages, research prototypes, workshop materials, and teaching adaptations.
 
-Redistribution, forks, and derivative versions under this section are allowed only if they remain non-commercial, preserve this license and attribution, clearly mark material changes, do not include private ResearchOS materials, and do not imply official endorsement by Shiyu Hu.
+Redistribution, forks, and derivative versions under this section are allowed only if they remain non-commercial, preserve this license and attribution, clearly mark material changes, do not include private ReSearchOS materials, and do not imply official endorsement by Shiyu Hu.
 
 ## 3. Written Permission Required
 
@@ -43,7 +43,7 @@ Linking to the official repository, citing the project in academic work, or publ
 
 You must preserve copyright notices, license notices, attribution notices, and public/private boundary notices in any permitted local copy or academic description.
 
-You may not represent this repository as granting commercial deployment rights, access to private ResearchOS materials, authority to reproduce Shiyu Hu's private research memory, or endorsement of unofficial forks or derivative versions.
+You may not represent this repository as granting commercial deployment rights, access to private ReSearchOS materials, authority to reproduce Shiyu Hu's private research memory, or endorsement of unofficial forks or derivative versions.
 
 ## 5. No Trademark or Publicity Rights
 
@@ -59,4 +59,4 @@ Any use outside this license automatically terminates the rights granted here. S
 
 ## 8. Reference Licenses
 
-This project-specific license is informed by source-available non-commercial licensing patterns such as PolyForm Strict 1.0.0 and PolyForm Noncommercial 1.0.0, but it is a custom ResearchOS license and should not be described as either PolyForm license.
+This project-specific license is informed by source-available non-commercial licensing patterns such as PolyForm Strict 1.0.0 and PolyForm Noncommercial 1.0.0, but it is a custom ReSearchOS license and should not be described as either PolyForm license.

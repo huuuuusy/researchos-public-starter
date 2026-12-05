@@ -20,7 +20,7 @@ exportable_to:
 
 ## Agent Summary
 
-This guide explains where new ResearchOS material should go. Core rule: raw material, derived knowledge, decisions, cognition, people, workflows, active context, exports, and templates are different layers. Do not mix them. Your own material goes in the git-ignored `personal_vault/` inside your clone, which uses the same layer folders. If a material is private, submitted, unpublished, or sensitive, it may be analyzed there, but it must not be placed in the tracked files of this repository.
+This guide explains where new ReSearchOS material should go. Core rule: raw material, derived knowledge, decisions, cognition, people, workflows, active context, exports, and templates are different layers. Do not mix them. Your own material goes in the git-ignored `personal_vault/` inside your clone, which uses the same layer folders. If a material is private, submitted, unpublished, or sensitive, it may be analyzed there, but it must not be placed in the tracked files of this repository.
 
 ## Your Own Material Goes in `personal_vault/`
 
@@ -52,7 +52,7 @@ Raw material stays where it is, in a local source folder outside the repository,
 
 ## Private and Submitted Materials
 
-ResearchOS can process private, submitted, under-review, and unpublished material in `personal_vault/`. Mark derived cards as `local_only` or `not_exportable` unless explicitly cleared. Do not commit those real materials to this repository.
+ReSearchOS can process private, submitted, under-review, and unpublished material in `personal_vault/`. Mark derived cards as `local_only` or `not_exportable` unless explicitly cleared. Do not commit those real materials to this repository.
 
 For bounded work products, follow the [Derived Work Artifact Lifecycle](../../05_workflows/research_management/derived-work-artifact-lifecycle.md). Moving a file into an archive never changes its sensitivity or grants public permission.
 

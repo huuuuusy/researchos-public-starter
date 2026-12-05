@@ -21,7 +21,7 @@ exportable_to:
 
 ## Agent Summary
 
-This workflow defines how ResearchOS audits and improves itself. Self-evolution is not automatic rewriting. It is a candidate diagnosis of gaps, stale material, confusing entrypoints, missing templates, weak workflows, and public-boundary risks.
+This workflow defines how ReSearchOS audits and improves itself. Self-evolution is not automatic rewriting. It is a candidate diagnosis of gaps, stale material, confusing entrypoints, missing templates, weak workflows, and public-boundary risks.
 
 ## Diagnosis Axes
 

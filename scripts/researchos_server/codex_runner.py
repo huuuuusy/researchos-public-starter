@@ -467,7 +467,7 @@ class CodexRunner:
             "",
             "## Agent Summary",
             "",
-            "本文件由 ResearchOS dashboard 的本地 Codex Runner 自动生成，记录前端交接任务何时被提交给本机 Codex CLI、逐条执行状态、输出摘要和权限边界。它不是长期研究记忆；直接执行仅可写入服务端登记的成果目录，并保留失败项供排查。",
+            "本文件由 ReSearchOS dashboard 的本地 Codex Runner 自动生成，记录前端交接任务何时被提交给本机 Codex CLI、逐条执行状态、输出摘要和权限边界。它不是长期研究记忆；直接执行仅可写入服务端登记的成果目录，并保留失败项供排查。",
             "",
             "## Handling Protocol",
             "",

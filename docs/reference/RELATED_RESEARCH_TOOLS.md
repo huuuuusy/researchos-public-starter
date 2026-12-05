@@ -4,7 +4,7 @@
 
 # Related Research Tools and Resource Lists
 
-ResearchOS is one option among many research tools. It may fit researchers who want a local, file-based authority protocol around long-term AI-assisted work. It will not fit every researcher or every task. A literature manager, notebook, electronic lab notebook, reproducibility platform, research agent, or smaller combination of tools may fit better.
+ReSearchOS is one option among many research tools. It may fit researchers who want a local, file-based authority protocol around long-term AI-assisted work. It will not fit every researcher or every task. A literature manager, notebook, electronic lab notebook, reproducibility platform, research agent, or smaller combination of tools may fit better.
 
 This page makes that choice space visible instead of treating adjacent projects as something to hide.
 
@@ -12,7 +12,7 @@ This page makes that choice space visible instead of treating adjacent projects 
 
 ## Choose by the problem you actually have
 
-| Primary need | Start with | Where ResearchOS may add value |
+| Primary need | Start with | Where ReSearchOS may add value |
 | --- | --- | --- |
 | Automate search, experiments, analysis, or report writing | Research agents and execution runtimes | An external review and durable-writeback boundary |
 | Ask cited questions over papers or web sources | Literature and source workspaces | Carrying reviewed judgments across projects |
@@ -43,7 +43,7 @@ This page makes that choice space visible instead of treating adjacent projects 
 
 ## Agent memory and local knowledge infrastructure
 
-These are mostly components or general workspaces, not one-for-one ResearchOS substitutes.
+These are mostly components or general workspaces, not one-for-one ReSearchOS substitutes.
 
 | Project | Current emphasis | Consider it when | Check before adopting |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ These are mostly components or general workspaces, not one-for-one ResearchOS su
 | [RO-Crate](https://github.com/ResearchObject/ro-crate) | JSON-LD packaging of research data, code, documents, and context | You need machine-readable, exchangeable research packages | Profile selection, vocabulary mapping, validation, and repository support |
 | [W3C PROV-O](https://www.w3.org/TR/prov-o/) | W3C Recommendation for provenance using entities, activities, and agents | You need cross-system provenance semantics | Whether the full ontology or a smaller mapped subset is appropriate |
 
-ResearchOS does not present its provenance fields as a new standard. If cross-system exchange becomes necessary, explicit mappings to established standards are preferable to inventing an isolated vocabulary.
+ReSearchOS does not present its provenance fields as a new standard. If cross-system exchange becomes necessary, explicit mappings to established standards are preferable to inventing an isolated vocabulary.
 
 ## Broader curated lists
 
@@ -81,11 +81,11 @@ ResearchOS does not present its provenance fields as a new standard. If cross-sy
 | [Awesome-AI-Scientists](https://github.com/tsinghua-fib-lab/Awesome-AI-Scientists) | Survey-linked organization of AI Scientist roles, human-AI collaboration, domains, and broader impacts |
 | [Awesome AI for Science](https://github.com/ai4s-research/awesome-ai-for-science) | Broad cross-disciplinary collection of AI-for-science tools, papers, datasets, frameworks, and applications |
 
-These collections are better places to browse a broad and changing field. ResearchOS keeps this smaller page to disclose alternatives, explain categories, and help a reader decide where to start. It does not duplicate a continuously maintained Awesome repository.
+These collections are better places to browse a broad and changing field. ReSearchOS keeps this smaller page to disclose alternatives, explain categories, and help a reader decide where to start. It does not duplicate a continuously maintained Awesome repository.
 
-## Why ResearchOS remains narrow
+## Why ReSearchOS remains narrow
 
-ResearchOS is useful only when this contract matters:
+ReSearchOS is useful only when this contract matters:
 
 ```text
 bounded sources and local Markdown
@@ -96,8 +96,8 @@ bounded sources and local Markdown
   -> durable research memory
 ```
 
-ResearchOS governs durable research state: who owns a judgment, what may change, what evidence supports the change and how work resumes after an interruption. It does not compete with broad research runtimes such as ResearchClaw, overlaps strongly with local Markdown and graph workspaces such as SwarmVault while narrowing governance to long-term judgment and writeback authority, avoids becoming a general agent platform such as PilotDeck, and supplies no domain experiment stack such as Mira's. Its defensible claim is the assembled authority contract: a file-aware agent may read and propose, but only an explicit, researcher-approved, validated transition becomes durable research memory. That is an engineering design claim, not evidence of superior productivity.
+ReSearchOS governs durable research state: who owns a judgment, what may change, what evidence supports the change and how work resumes after an interruption. It does not compete with broad research runtimes such as ResearchClaw, overlaps strongly with local Markdown and graph workspaces such as SwarmVault while narrowing governance to long-term judgment and writeback authority, avoids becoming a general agent platform such as PilotDeck, and supplies no domain experiment stack such as Mira's. Its defensible claim is the assembled authority contract: a file-aware agent may read and propose, but only an explicit, researcher-approved, validated transition becomes durable research memory. That is an engineering design claim, not evidence of superior productivity.
 
-If a mature tool above already solves your actual problem, use it or combine it with other tools. ResearchOS does not require replacing them. Its narrower role is to preserve researcher-owned judgment across AI-assisted tasks and to make candidate, evidence, authority, privacy, and writeback boundaries explicit.
+If a mature tool above already solves your actual problem, use it or combine it with other tools. ReSearchOS does not require replacing them. Its narrower role is to preserve researcher-owned judgment across AI-assisted tasks and to make candidate, evidence, authority, privacy, and writeback boundaries explicit.
 
 Corrections and additions are welcome through an issue or pull request. A proposed entry should identify its category, official source, main use, and the main adoption boundary a researcher should check.

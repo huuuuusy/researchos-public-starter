@@ -10,7 +10,7 @@ status: active
 
 ## Purpose
 
-Projects source overview, asset graph, previews, and bounded source navigation into the shared ResearchOS interface.
+Projects source overview, asset graph, previews, and bounded source navigation into the shared ReSearchOS interface.
 
 ## Use and non-goals
 
@@ -26,7 +26,7 @@ Requires `researchos_core`; provider data must satisfy the projection envelope a
 
 ## Lifecycle
 
-Embedded foundation capability maintained through ResearchOS releases.
+Embedded foundation capability maintained through ReSearchOS releases.
 
 ## Data, permissions, and export
 

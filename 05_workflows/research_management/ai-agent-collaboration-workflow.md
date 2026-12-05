@@ -17,7 +17,7 @@ exportable_to:
 
 ## Agent Summary
 
-This workflow defines how a user should collaborate with Codex, Codex GUI, or another assistant through ResearchOS. The agent proposes candidate interpretation, candidate edits, and validation steps; the user remains the authority for confirmation and public export.
+This workflow defines how a user should collaborate with Codex, Codex GUI, or another assistant through ReSearchOS. The agent proposes candidate interpretation, candidate edits, and validation steps; the user remains the authority for confirmation and public export.
 
 ## Chain
 

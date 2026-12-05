@@ -19,7 +19,7 @@ exportable_to:
 
 # Card Maturity Rubric
 
-Every ResearchOS card should make its maturity visible. A weak card is allowed, but it must not pretend to be stronger than its evidence.
+Every ReSearchOS card should make its maturity visible. A weak card is allowed, but it must not pretend to be stronger than its evidence.
 
 The three levels below are an onboarding pattern, not one universal runtime code. The Library uses a type-specific primary axis: materials use `M1–M3`, projects use `I0–I3`, relationship records use `R0–R3`, and groups use `G0–G2 / Research mainline`. Project `P0–P3` is priority rather than maturity. See [Card Maturity And Enhancement](../../docs/reference/CARD_MATURITY_AND_ENHANCEMENT.md) for display, enhancement, and compatibility rules.
 

@@ -22,7 +22,7 @@ status: instrumented
 
 ## 依赖
 
-只需要声明式 ResearchOS 核心和公开对话目录。
+只需要声明式 ReSearchOS 核心和公开对话目录。
 
 ## 生命周期
 

@@ -51,7 +51,7 @@
       "zh-CN": {
         assetCardDetailResearcherRelation: "和研究者的关系",
         beginnerLlmBody: "把它交给你选择的本地助手，例如 Codex、Claude Code 或 Gemini CLI。它会先解释公开模板的用法和边界，再建议一个最小安全第一步。",
-        beginnerLlmPrompt: "我还不知道怎么使用 ResearchOS Public Starter。请你作为第一次上手向导，先读 AGENTS.md 和 docs/user-manual.zh.md 第 2 节，然后用简单中文告诉我：1. 这个项目是做什么的；2. 我现在应该选哪条路线；3. 第一步应该打开哪个文件或运行哪条命令；4. 哪些内容不能放进公开仓库。暂时不要写文件；如果需要信息，最多先问我两个问题。",
+        beginnerLlmPrompt: "我还不知道怎么使用 ReSearchOS Public Starter。请你作为第一次上手向导，先读 AGENTS.md 和 docs/user-manual.zh.md 第 2 节，然后用简单中文告诉我：1. 这个项目是做什么的；2. 我现在应该选哪条路线；3. 第一步应该打开哪个文件或运行哪条命令；4. 哪些内容不能放进公开仓库。暂时不要写文件；如果需要信息，最多先问我两个问题。",
         intakeRelatedProjectPlaceholder: "可选：你的项目名 / 研究主题 / 工作包 ...",
         newProjectIntakeEmpty: "当前没有已登记的新项目种子；下次有想法、学生项目或合作者项目进来时，先作为 P0 卡片记录。",
         newProjectIntakeHint: "把自己的想法、学生项目、合作者项目或外部机会先判定为 P0/P1/P2/P3，再决定登记、开沙盒、挂载或独立成项目。",
@@ -81,7 +81,7 @@
       en: {
         assetCardDetailResearcherRelation: "Relation to researcher",
         beginnerLlmBody: "Give this to a local assistant such as Codex, Claude Code, or Gemini CLI. It asks the assistant to explain the public template, its boundaries, and one smallest safe first step.",
-        beginnerLlmPrompt: "I do not know how to use ResearchOS Public Starter yet. Please act as my first-run guide. Read AGENTS.md and Section 2 of docs/user-manual.en.md first, then explain in plain language: 1. what this project is for; 2. which path I should take now; 3. the first file to open or command to run; 4. what I should not put into a public repository. Do not write files yet; ask me at most two questions if needed.",
+        beginnerLlmPrompt: "I do not know how to use ReSearchOS Public Starter yet. Please act as my first-run guide. Read AGENTS.md and Section 2 of docs/user-manual.en.md first, then explain in plain language: 1. what this project is for; 2. which path I should take now; 3. the first file to open or command to run; 4. what I should not put into a public repository. Do not write files yet; ask me at most two questions if needed.",
         intakeRelatedProjectPlaceholder: "Optional: your project / research theme / work package ...",
         newProjectIntakeEmpty: "No project seeds are registered yet. Add the next idea, student project, collaborator project, or external opportunity as a P0 card first.",
         newProjectIntakeHint: "Classify your own ideas, student projects, collaborator projects, or external opportunities as P0/P1/P2/P3 before deciding whether to record, sandbox, mount, or split them.",
@@ -133,7 +133,7 @@
     },
     agentPrompt: {
       "zh-CN": {
-        inboxTitle: "请使用当前 ResearchOS 项目，处理 ResearchOS 的统一收件箱。",
+        inboxTitle: "请使用当前 ReSearchOS 项目，处理 ReSearchOS 的统一收件箱。",
         inboxPreamble: [],
         inboxRules: [
           "规则：只处理 pending；执行前重读源路径；不能伪造 save_target；private/local-only 材料不能进入公开输出。",
@@ -141,7 +141,7 @@
         inboxReturn: "请返回：读取层级、条目总览、执行顺序、逐条结果、修改文件、验证结果、剩余问题。",
       },
       en: {
-        inboxTitle: "Use the current ResearchOS project to process the unified handoff inbox.",
+        inboxTitle: "Use the current ReSearchOS project to process the unified handoff inbox.",
         inboxPreamble: [],
         inboxRules: [
           "Rules: process only pending items; reread source paths before acting; do not invent save targets; keep private/local-only material out of public-facing output.",

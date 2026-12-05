@@ -2,7 +2,7 @@
   <strong>English</strong> | <a href="governance-guide.zh.md">中文</a>
 </p>
 
-# ResearchOS Governance and Extension Guide
+# ReSearchOS Governance and Extension Guide
 
 This guide covers what may enter this repository, how to adapt and extend it without weakening its authority boundary, how the bundled plugins are installed and removed, and how releases, contributions, security reports and the license are handled. The short GitHub-facing files `CONTRIBUTING.md`, `SECURITY.md` and `SUPPORT.md` are at the repository root, and their Chinese versions are in `docs/reference/`; this guide keeps the fuller principles. How to use the system is in the [User Manual](user-manual.en.md), and the kernel contracts and code owners are in the [System Reference](system-reference.en.md).
 
@@ -55,7 +55,7 @@ Use this ladder for a new repeated class such as email threads, review assignmen
 To have an agent propose an extension before anything is written, use:
 
 ```text
-I want to extend ResearchOS with a new repeated category: [category].
+I want to extend ReSearchOS with a new repeated category: [category].
 
 Read AGENTS.md, docs/governance-guide.en.md, 05_workflows/research_management/asset-type-extension-workflow.md, and 09_templates/data_contracts/researchos-extension-contract-v1.md. Do not edit files yet.
 
@@ -87,7 +87,7 @@ If an ordinary task still requires edits to `dashboard/app.js`, Work Session sta
 
 ### Installing the bundled examples
 
-The easiest route is to ask your agent: "Install the ResearchOS method_comparison example plugin." The agent runs the repository lifecycle command, reports the permission boundary and verifies that the task appears; you do not copy a manifest or learn its folders. The deterministic command is
+The easiest route is to ask your agent: "Install the ReSearchOS method_comparison example plugin." The agent runs the repository lifecycle command, reports the permission boundary and verifies that the task appears; you do not copy a manifest or learn its folders. The deterministic command is
 
 ```bash
 python3 scripts/manage_plugins.py install method_comparison
@@ -97,7 +97,7 @@ It prints its status line in Chinese even with `--language en`; the line names t
 
 The bundled `cross_domain_scientific_entry` plugin, installed the same way with `python3 scripts/manage_plugins.py install cross_domain_scientific_entry`, turns entry into an unfamiliar field into a bounded Case Pack: a Case Charter, a minimum domain map, an approach registry, a candidate ledger, an admission receipt, a retention and transfer report and a case settlement. It supplies the workflow and authority boundary, not domain expertise or private research memory, and its practical value depends on your sources, judgment, model capability, domain feedback and execution discipline. A personal vault may combine the same kernel with your local materials at runtime; those materials are never copied into the plugin.
 
-To continue a local Codex task in ChatGPT or another MCP client, `python3 scripts/manage_plugins.py install codex_thread_handoff` installs a declarative ResearchOS task contract only. It does not expose the machine, create a tunnel, install a bridge or register a ChatGPT connector; a separately operated, authenticated, read-only MCP connector is still required. Call the integration ready only after each of the four readiness states in [its README](plugins/codex-thread-handoff/README.md#availability-and-parity) has been checked.
+To continue a local Codex task in ChatGPT or another MCP client, `python3 scripts/manage_plugins.py install codex_thread_handoff` installs a declarative ReSearchOS task contract only. It does not expose the machine, create a tunnel, install a bridge or register a ChatGPT connector; a separately operated, authenticated, read-only MCP connector is still required. Call the integration ready only after each of the four readiness states in [its README](plugins/codex-thread-handoff/README.md#availability-and-parity) has been checked.
 
 The manager accepts only bundled, reviewed `local_installable` `*.example.json` descriptors. It copies the public-safe variant into the git-ignored `config/extensions.local/` and re-validates the plugin host with `scripts/validate_plugins.py`; it does not rebuild the Dashboard data (run `python3 scripts/build_public_starter_data.py --write` for that). It does not manage the embedded foundation or bundled capabilities, use the network, accept a URL, download or execute remote code, or write canonical Markdown. Long-term changes still go through the exact item's Review and human confirmation. If you edit an installed manifest yourself, the manager refuses to overwrite or delete it.
 

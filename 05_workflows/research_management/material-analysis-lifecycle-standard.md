@@ -17,7 +17,7 @@ exportable_to:
 
 ## Agent Summary
 
-This file defines the M1/M2/M3 lifecycle for ResearchOS materials. M1 registers a material with source and boundary, M2 creates a refined reading or card with evidence, and M3 connects the material across projects, people, talks, and plans. Do not skip M1, and do not promote a card without evidence and export boundary.
+This file defines the M1/M2/M3 lifecycle for ReSearchOS materials. M1 registers a material with source and boundary, M2 creates a refined reading or card with evidence, and M3 connects the material across projects, people, talks, and plans. Do not skip M1, and do not promote a card without evidence and export boundary.
 
 ## Lifecycle
 

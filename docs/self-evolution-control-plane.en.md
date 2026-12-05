@@ -14,7 +14,7 @@ sensitivity: public
 
 ## Agent Summary
 
-ResearchOS scales through controlled maintenance, not autonomous self-modification. It may detect changed repository paths, calculate the affected fixed maintenance steps, run read-only checks, and—only after a plan-specific confirmation in personal-vault mode—refresh reproducible projections. It must never automatically change source knowledge, judgment, code, schemas, providers, public exports, Git state, or external systems. The public demo remains read-only and never searches for another private repository, private provider, or private runtime state.
+ReSearchOS scales through controlled maintenance, not autonomous self-modification. It may detect changed repository paths, calculate the affected fixed maintenance steps, run read-only checks, and—only after a plan-specific confirmation in personal-vault mode—refresh reproducible projections. It must never automatically change source knowledge, judgment, code, schemas, providers, public exports, Git state, or external systems. The public demo remains read-only and never searches for another private repository, private provider, or private runtime state.
 
 ## Why This Exists
 

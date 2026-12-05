@@ -17,7 +17,7 @@ exportable_to:
 
 ## Agent Summary
 
-Use this template to test whether an agent follows ResearchOS context routing, evidence boundaries, public-safe constraints, and output discipline.
+Use this template to test whether an agent follows ReSearchOS context routing, evidence boundaries, public-safe constraints, and output discipline.
 
 ## Case Metadata
 

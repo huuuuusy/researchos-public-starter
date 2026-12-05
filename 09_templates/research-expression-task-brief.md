@@ -17,7 +17,7 @@ exportable_to:
 
 ## Agent Summary
 
-Use this brief when asking ResearchOS to help with a paper section, talk, proposal, figure, profile, or public-safe narrative. The brief should state the audience, task, source material, evidence boundary, desired language, and output format.
+Use this brief when asking ReSearchOS to help with a paper section, talk, proposal, figure, profile, or public-safe narrative. The brief should state the audience, task, source material, evidence boundary, desired language, and output format.
 
 ## Brief
 

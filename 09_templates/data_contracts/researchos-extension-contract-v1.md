@@ -1,6 +1,6 @@
 ---
 type: data_contract
-title: "ResearchOS Extension Contract v1"
+title: "ReSearchOS Extension Contract v1"
 status: ready
 created: 2026-06-27
 updated: 2026-08-06
@@ -17,11 +17,11 @@ exportable_to:
   <strong>English</strong> | <a href="researchos-extension-contract-v1.zh.md">中文</a>
 </p>
 
-# ResearchOS Extension Contract v1
+# ReSearchOS Extension Contract v1
 
 ## Agent Summary
 
-This contract defines the gate for adding a new ResearchOS asset class, material type, resource object, workflow object, dashboard surface, or export target. A new category must declare intent, source authority, lifecycle, relations, candidate flow, save target, validation, and public-safety boundary before it becomes first-class.
+This contract defines the gate for adding a new ReSearchOS asset class, material type, resource object, workflow object, dashboard surface, or export target. A new category must declare intent, source authority, lifecycle, relations, candidate flow, save target, validation, and public-safety boundary before it becomes first-class.
 
 ## Core Rule
 

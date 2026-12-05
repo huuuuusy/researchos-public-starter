@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "ResearchOS System Reference"
+title: "ReSearchOS System Reference"
 status: active
 updated: 2026-10-28
 sensitivity: public
@@ -10,17 +10,17 @@ sensitivity: public
   <strong>English</strong> | <a href="system-reference.zh.md">中文</a>
 </p>
 
-# ResearchOS System Reference
+# ReSearchOS System Reference
 
 This reference defines what this repository's surfaces, states and governance boundaries mean, how the kernel and its extension ports are arranged, which code owner handles which concern, and where public-safe content belongs. Read the code map below before modifying or debugging code: choose one runtime flow and one owner file, and do not begin by scanning every JavaScript file, generated JSON or alternate-language document. How to use the system is in the [User Manual](user-manual.en.md); publication, customization and plugins are in the [Governance and Extension Guide](governance-guide.en.md).
 
 ## What the system is
 
-ResearchOS is a small, file-based tool for individual researchers who want to preserve judgment continuity across tools, projects and time. Skill-readable Markdown with an agent client such as Claude Code or Codex, or another file-aware CLI, is the primary execution route; the deliberately narrow local Dashboard is the persistent attention and control surface. This repository demonstrates mechanisms and stores no non-public research memory. Skill and agent use, Dashboard visualization, provider output and agent output are candidates or operating surfaces, never long-term authority.
+ReSearchOS is a small, file-based tool for individual researchers who want to preserve judgment continuity across tools, projects and time. Skill-readable Markdown with an agent client such as Claude Code or Codex, or another file-aware CLI, is the primary execution route; the deliberately narrow local Dashboard is the persistent attention and control surface. This repository demonstrates mechanisms and stores no non-public research memory. Skill and agent use, Dashboard visualization, provider output and agent output are candidates or operating surfaces, never long-term authority.
 
 This repository is a small, file-based reference tool that separates the research workflow into explicit Markdown layers: identity and direction, knowledge materials, decision records, cognition methods, people context, workflows, active state, public exports and templates. Configuration, scripts, validators and the deliberately narrow Dashboard support those layers. It is not for storing sensitive content and demonstrates three mechanisms. Candidate and confirmation are separated: agent-generated content enters a candidate layer first. Evidence and action are separated: materials, interpretations and next actions are tracked distinctly. Public and non-public boundaries are separated: exportable content must come from fictional, sanitized or explicitly approved sources.
 
-This repository has no sibling private-repository discovery, federation catalog, cross-system execution, or shared runtime state. Its task extensions are local declarative descriptors that reuse the kernel; they are not connectors to a maintainer's private systems. A reusable private method may enter this repository only after it has been rewritten as a domain-neutral candidate with no source identity, path, runtime evidence, or transferred authority. ResearchOS is not a hosted service, autonomous scientist, all-in-one research platform or polished consumer application; “OS” names the project and its explicit operating rules and does not claim platform breadth.
+This repository has no sibling private-repository discovery, federation catalog, cross-system execution, or shared runtime state. Its task extensions are local declarative descriptors that reuse the kernel; they are not connectors to a maintainer's private systems. A reusable private method may enter this repository only after it has been rewritten as a domain-neutral candidate with no source identity, path, runtime evidence, or transferred authority. ReSearchOS is not a hosted service, autonomous scientist, all-in-one research platform or polished consumer application; “OS” names the project and its explicit operating rules and does not claim platform breadth.
 
 ```text
 Now: allocate attention across several Commitments, one next step per item
@@ -88,7 +88,7 @@ Each delivery records the destination service, purpose, included sources and exc
 
 ## State and authority model
 
-ResearchOS does not use one overloaded status field to mean everything:
+ReSearchOS does not use one overloaded status field to mean everything:
 
 | Axis | Representative states | Authority meaning |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ ResearchOS does not use one overloaded status field to mean everything:
 
 A source path identifies input evidence; it is not a save target. A completed task remains candidate evidence unless a separate evidence decision is recorded. Approval does not become validated write-back without an explicit target and validation result. Workflow, EvidenceState, Authority, Sensitivity and EvidenceKind are defined only by `researchos-primitive-contract-v1.json`; views and app orchestration must not own another state enumeration.
 
-## Resuming after an interruption and changes made outside ResearchOS
+## Resuming after an interruption and changes made outside ReSearchOS
 
 This section holds the technical detail behind two short notes in [Section 6 of the User Manual](user-manual.en.md#picking-up-after-an-interruption).
 
@@ -115,7 +115,7 @@ with the exact relative file reference used to create the handoff. It checks ide
 
 **Rerouting in another runtime.** Profile-specific task-family IDs cannot be replayed across runtimes as if they were identical. To classify a portable intent again in the destination runtime, use `python3 scripts/plan_context.py --intent-json intent.json --reroute-intent`. It discards old family suggestions, the authority owner and commitment and thread IDs, cannot reuse a prior receipt and grants no mutation or external permission; the destination rechecks sources and may ask for clarification. This is a new routing decision, not seamless continuation and not permission to export private material.
 
-**Changes made outside ResearchOS.** The headless CLI builds plans, checks sources and records candidate handoffs. It does not sign human decisions or perform canonical promotion. The policy and staging kernel can support controlled host actions, but arbitrary agent edits do not pass through it automatically. For an authorized change made by an external agent, keep the proposed diff, the explicit user decision in the host, the exact targets, the revisions before and after, the validation result and the rollback coordinate. Where no trusted binding exists, label the execution evidence as external-host, or unmanaged by the ResearchOS machine gateway. The label does not deny the user's authorization; it prevents a machine grant from being invented after the fact, and a synthesized decision reference must never be called verified. A fully machine-governed external-host mutation chain requires a trusted host integration, which this release does not claim to have.
+**Changes made outside ReSearchOS.** The headless CLI builds plans, checks sources and records candidate handoffs. It does not sign human decisions or perform canonical promotion. The policy and staging kernel can support controlled host actions, but arbitrary agent edits do not pass through it automatically. For an authorized change made by an external agent, keep the proposed diff, the explicit user decision in the host, the exact targets, the revisions before and after, the validation result and the rollback coordinate. Where no trusted binding exists, label the execution evidence as external-host, or unmanaged by the ReSearchOS machine gateway. The label does not deny the user's authorization; it prevents a machine grant from being invented after the fact, and a synthesized decision reference must never be called verified. A fully machine-governed external-host mutation chain requires a trusted host integration, which this release does not claim to have.
 
 ## Kernel and extension architecture
 
@@ -134,7 +134,7 @@ The minimum product is the direct conversation core: a goal, the minimum relevan
 
 "Works with zero plugins" therefore means that direct conversation work requires zero `optional_extension` entries. It does not mean the Dashboard stays complete after its foundation owners are removed. `system_stewardship` is a folded maintenance capability, not a first-run owner. Installable extensions must remain local, reversible and network-free, cannot write canonical memory, and cannot add a top-level page, a second conversation loop or a parallel state owner. Ordinary users do not need these labels; manifests, validators and this reference enforce the boundary.
 
-The core-owned `researchos_plugin_capability_v1` is a non-installable prototype. Canonical capability claims are stable identities; concrete manifests contribute replaceable implementations, and tasks are entrypoints, workflow adapters or evaluation probes. The enforced chain is `claim -> contribution -> task projection -> episode evidence -> admission receipt`, and equal strings never create an implicit identity edge. External skills stay as linked, versioned, licensed source candidates until one real capability gap and a current-model baseline justify adaptation or multi-source composition. ResearchOS has no raw-copy mode and does not become a plugin pile. A validated contribution may later be absorbed by a foundation owner or, through separate architecture review, by the stable kernel. See [Plugin Standard v1.2](../05_workflows/research_management/researchos-plugin-standard-v1.2.md). The plugin system is frozen and its modules keep their current owners; what that permits is stated once in the [governance guide](governance-guide.en.md#task-extensions-and-plugins).
+The core-owned `researchos_plugin_capability_v1` is a non-installable prototype. Canonical capability claims are stable identities; concrete manifests contribute replaceable implementations, and tasks are entrypoints, workflow adapters or evaluation probes. The enforced chain is `claim -> contribution -> task projection -> episode evidence -> admission receipt`, and equal strings never create an implicit identity edge. External skills stay as linked, versioned, licensed source candidates until one real capability gap and a current-model baseline justify adaptation or multi-source composition. ReSearchOS has no raw-copy mode and does not become a plugin pile. A validated contribution may later be absorbed by a foundation owner or, through separate architecture review, by the stable kernel. See [Plugin Standard v1.2](../05_workflows/research_management/researchos-plugin-standard-v1.2.md). The plugin system is frozen and its modules keep their current owners; what that permits is stated once in the [governance guide](governance-guide.en.md#task-extensions-and-plugins).
 
 ### Stable kernel
 
@@ -362,7 +362,7 @@ The `08_exports/public_starter/` cases feed the public demo projection by defaul
 
 Official entry documents are paired by language instead of duplicated inside one agent-readable file, and each paired file carries a top-right language switch to its counterpart. Lower-level demo and case records are selected by `public_starter.content_language`: the builder includes English files for `en`, Chinese `.zh.md` files for `zh-CN` and neutral files for both. Alternate-language files remain reference-only. The builder also freezes task templates and assistant prompts to the selected content language, and generated Dashboard data does not carry the inactive language's prompt and template variants, so switching the UI language cannot silently add them to context. Change `content_language` or pass `--language`, then rebuild, to move prompts and templates to another language.
 
-ResearchOS files are written as skill-readable Markdown, not only as human notes. Use the current card templates in `09_templates/`, such as `project-template.md` and `paper-template.md`, for frontmatter, the Agent Summary and evidence boundaries.
+ReSearchOS files are written as skill-readable Markdown, not only as human notes. Use the current card templates in `09_templates/`, such as `project-template.md` and `paper-template.md`, for frontmatter, the Agent Summary and evidence boundaries.
 
 ## Validation
 

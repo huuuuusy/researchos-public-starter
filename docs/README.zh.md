@@ -8,7 +8,7 @@
 
 ## 从这里开始
 
-- [README](../README.zh.md)：ResearchOS 是什么，10 分钟能做什么。先读它。
+- [README](../README.zh.md)：ReSearchOS 是什么，10 分钟能做什么。先读它。
 - [首次上手说明](../08_exports/public_starter/onboarding-step-by-step.zh.md)：从演示走到自己的库的分步路线，写明每一步应该看到什么。第一次动手时照着走。
 
 ## 使用

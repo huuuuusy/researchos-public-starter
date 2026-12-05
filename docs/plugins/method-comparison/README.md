@@ -11,7 +11,7 @@ updated: 2026-09-11
 
 ## Purpose
 
-A researcher wants to choose a tracking method for occluded targets, but the selected papers report continuously visible targets. This example returns a comparison with its conditions and missing evidence. It gives developers one complete task-led plugin and a reusable skill, connected through the existing ResearchOS task contract.
+A researcher wants to choose a tracking method for occluded targets, but the selected papers report continuously visible targets. This example returns a comparison with its conditions and missing evidence. It gives developers one complete task-led plugin and a reusable skill, connected through the existing ReSearchOS task contract.
 
 ## Use and non-goals
 
@@ -23,11 +23,11 @@ Use it for a stated research decision and user-selected sources. The plugin defi
 | --- | --- | --- |
 | [Complete descriptor](../../../config/extensions/method-comparison.example.json) | Task identity, version, scope, read plan, outputs and lifecycle | The repeated job and its interface |
 | [Source skill](researchos-method-comparison/SKILL.md) | Comparison and revision method, independently usable by a compatible host | Method instructions and skill revision |
-| [Adapter builder](build_adapter.py) | Projects this reviewed skill into ResearchOS Markdown | Only when the local format mapping changes |
+| [Adapter builder](build_adapter.py) | Projects this reviewed skill into ReSearchOS Markdown | Only when the local format mapping changes |
 | [Generated adapter](skill-adapter.md) | Public method text and source hash consumed by the read plan | Regenerate; do not edit directly |
 | [Integration checks](../../../evals/test_method_comparison_example.py) | Adapter consistency, loading, lifecycle and failure cases | Observable requirements for a change |
 
-The skill uses the [Agent Skills file format](https://agentskills.io/specification). ResearchOS's public read contract requires a top-level sensitivity field, which is not a standard skill field. The small adapter preserves the method body and adds ResearchOS metadata. There is one authored method; the second file is a reproducible projection. The manager registers a read-plan entry: it does not install a skill into another application's catalog or execute its instructions.
+The skill uses the [Agent Skills file format](https://agentskills.io/specification). ReSearchOS's public read contract requires a top-level sensitivity field, which is not a standard skill field. The small adapter preserves the method body and adds ReSearchOS metadata. There is one authored method; the second file is a reproducible projection. The manager registers a read-plan entry: it does not install a skill into another application's catalog or execute its instructions.
 
 ## Availability and parity
 

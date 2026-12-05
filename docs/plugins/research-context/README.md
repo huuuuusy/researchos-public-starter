@@ -22,7 +22,7 @@ The variant in this repository preserves the capability meaning while replacing 
 
 ## Dependencies
 
-Requires only the declarative ResearchOS core and the public conversation catalog.
+Requires only the declarative ReSearchOS core and the public conversation catalog.
 
 ## Lifecycle
 

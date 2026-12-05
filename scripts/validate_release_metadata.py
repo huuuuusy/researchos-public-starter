@@ -176,7 +176,7 @@ def validate(root: Path = ROOT, version: str = VERSION, release_date: str | None
         "English validation snapshot": (release_notes, "Pre-Commit Validation Snapshot"),
         "Chinese validation snapshot": (release_notes_zh, "提交前验证快照"),
         "dashboard visible license": (dashboard, VISIBLE_LICENSE),
-        "custom license identity": (license_text, "custom ResearchOS license"),
+        "custom license identity": (license_text, "custom ReSearchOS license"),
         "English Python tests": (release_notes, f"`{snapshot['python_tests']}` Python tests"),
         "Chinese Python tests": (release_notes_zh, f"`{snapshot['python_tests']}` 个 Python tests"),
         "English JavaScript suites": (
@@ -251,7 +251,7 @@ def validate(root: Path = ROOT, version: str = VERSION, release_date: str | None
         if marker not in text:
             failures.append(f"{label} is missing or inconsistent: expected {marker!r}")
     if "License: PolyForm" in dashboard:
-        failures.append("dashboard must not describe the custom ResearchOS license as PolyForm")
+        failures.append("dashboard must not describe the custom ReSearchOS license as PolyForm")
     english_hashes = declared_artifact_hashes(release_notes)
     chinese_hashes = declared_artifact_hashes(release_notes_zh)
     for relative in RELEASE_ARTIFACTS:

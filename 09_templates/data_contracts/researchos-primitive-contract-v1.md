@@ -1,6 +1,6 @@
 ---
 type: data_contract
-title: "ResearchOS Primitive Contract v1"
+title: "ReSearchOS Primitive Contract v1"
 status: ready
 created: 2026-06-27
 updated: 2026-06-27
@@ -12,11 +12,11 @@ exportable_to:
   - public_template
 ---
 
-# ResearchOS Primitive Contract v1
+# ReSearchOS Primitive Contract v1
 
 ## Agent Summary
 
-This contract defines the minimal primitives used by ResearchOS Public Starter: source, card, relation, candidate, confirmation, action, validation, and export. It keeps agents, dashboard data, and Markdown files aligned.
+This contract defines the minimal primitives used by ReSearchOS Public Starter: source, card, relation, candidate, confirmation, action, validation, and export. It keeps agents, dashboard data, and Markdown files aligned.
 
 ## Primitives
 

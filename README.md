@@ -9,7 +9,7 @@
   </picture>
 </p>
 
-# ResearchOS
+# ReSearchOS
 
 **Keep your research judgment yours.**
 
@@ -32,14 +32,14 @@ This is the first stage: one person, files on your own computer, decisions made 
 2. Python 3.10 or newer. Type `python3 --version` in a terminal to check. On a Mac, the first `python3` may ask you to install the "command line developer tools", which usually brings only 3.9; if the version is too old, install it from [python.org](https://www.python.org/downloads/), or ask the assistant to walk you through it. Windows needs WSL first, which is harder; a Mac is the easier start.
 3. A little patience with confirmation prompts. With default settings, each time the assistant wants to run a command or change a file, it asks first: read what it says it will do, then allow it. A few confirmations must be typed by you in a terminal, and the assistant gives you the command; the terminal is the Terminal app on a Mac, and the Claude desktop app's Code tab also has a terminal pane.
 
-**Where your material goes.** Cards are ordinary files on your computer, in `personal_vault/` inside the downloaded repository folder. Git ignores that folder, so it is never committed or pushed to GitHub; but if the repository sits in a synced folder such as iCloud Desktop & Documents, OneDrive or Dropbox, the sync software uploads it anyway. Nothing backs it up either: deleting the repository folder deletes it, so include it in your usual backups. ResearchOS's command-line tools do not use the network, but the files your assistant reads and what you say in the conversation are sent to the assistant's provider (Anthropic or OpenAI) for processing. Labels such as `private` on a card decide only what `ros context` packs; they do not stop the assistant from opening a file.
+**Where your material goes.** Cards are ordinary files on your computer, in `personal_vault/` inside the downloaded repository folder. Git ignores that folder, so it is never committed or pushed to GitHub; but if the repository sits in a synced folder such as iCloud Desktop & Documents, OneDrive or Dropbox, the sync software uploads it anyway. Nothing backs it up either: deleting the repository folder deletes it, so include it in your usual backups. ReSearchOS's command-line tools do not use the network, but the files your assistant reads and what you say in the conversation are sent to the assistant's provider (Anthropic or OpenAI) for processing. Labels such as `private` on a card decide only what `ros context` packs; they do not stop the assistant from opening a file.
 
 **What to keep away from the assistant.** Keep the following out of this folder and away from the assistant: raw participant or client data, case records that identify a person, interview recordings and transcripts, ethics applications and consent forms that contain personal information, manuscripts you are reviewing and others' unpublished manuscripts or data, and unpublished grant ideas you would not hand to the provider. When a card needs to mention such material, write only where it is and what it is (for example "ethics approval, on the university drive"), not its content. Where your institution or ethics board has rules on AI tools, those rules come first. The [peer-review workflow](05_workflows/research_work/peer-review.md) follows the same rule: the assistant works from your own notes, not the manuscript.
 
 **Try it: one sentence to your AI assistant.** Open the assistant and send:
 
 ```text
-Set up ResearchOS for me from https://github.com/huuuuusy/researchos-public-starter and walk me through the First Run section of its AGENTS.md, one step at a time. I do not code, so tell me in plain words what each step does.
+Set up ReSearchOS for me from https://github.com/huuuuusy/researchos-public-starter and walk me through the First Run section of its AGENTS.md, one step at a time. I do not code, so tell me in plain words what each step does.
 ```
 
 The assistant downloads it, shows you in a few sentences what it does on a fictional example, then asks for your publication list (a homepage, Google Scholar, or a pasted list all work), a few of your papers, your collaborators and one current project, and sets up your own vault from them: the folder that holds your own cards. It takes about thirty minutes to an hour and you do not need to read anything first. It shows you the list of cards before writing them, and writes them only into that git-ignored folder on your computer. If git is not installed, the assistant can download the ZIP from the same page instead.
@@ -60,7 +60,7 @@ The [first-run guide](08_exports/public_starter/onboarding-step-by-step.md) take
 
 ## What the first stage includes and does not include
 
-ResearchOS is a local-primary system for continuously maintaining research state: it lives on your own computer and keeps track of where your research stands (see [Words you will meet](docs/user-manual.en.md#words-you-will-meet) for what research state means). The first stage covers one researcher's own Markdown cards: each judgment remembers which source files and versions it rests on, and when one of them changes, the next command hands it back for you to recheck. You can go step by step from writing a judgment down, to having it come back for recheck when its source changes, to closing the session.
+ReSearchOS is a local-primary system for continuously maintaining research state: it lives on your own computer and keeps track of where your research stands (see [Words you will meet](docs/user-manual.en.md#words-you-will-meet) for what research state means). The first stage covers one researcher's own Markdown cards: each judgment remembers which source files and versions it rests on, and when one of them changes, the next command hands it back for you to recheck. You can go step by step from writing a judgment down, to having it come back for recheck when its source changes, to closing the session.
 
 These are the commands you use day to day. Start with `today`. When the assistant works in this folder, it fetches the cards it needs with `context` and then does the work; what you want to keep as a judgment is registered as a candidate with `propose`, and `admit` prints the change that would write a candidate into a card. `rules --check` checks the commitment list for fields filled in wrongly; the commitment list is the file `06_active_context/research-portfolio.md`, which holds each project's one current next step. End with `close`. When you hand work to another assistant, `run` writes a task packet and `collect` brings the answer back as a candidate. `ros` has 13 subcommands in all; [Appendix A of the User Manual](docs/user-manual.en.md#what-ros-writes-in-this-repository) lists what each one does in this repository.
 
@@ -104,15 +104,15 @@ You then replace the fictional commitments and cards with one of your own and ru
 
 The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them, with one line on when to read each. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here.
 
-The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the prototype, under the stylized spelling *ReSearchOS*, in Sections 1–8 and Appendices A–B, with [Supplementary Notes 1–6](docs/technical-report-supplement.en.md) supplied separately outside the PDFs; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
+The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the prototype in Sections 1–8 and Appendices A–B, with [Supplementary Notes 1–6](docs/technical-report-supplement.en.md) supplied separately outside the PDFs; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
 
 ## Status
 
-This is V1.4, release candidate `v1.4.0-rc.1` (see the [V1.4 release notes](docs/releases/v1.4.0.md) and the [changelog](CHANGELOG.md)); the last release is `v1.3.0`, 2026-11-28. The 1.x series is the first stage of ResearchOS: one researcher, local files, decisions at the terminal.
+This is V1.4, release candidate `v1.4.0-rc.1` (see the [V1.4 release notes](docs/releases/v1.4.0.md) and the [changelog](CHANGELOG.md)); the last release is `v1.3.0`, 2026-11-28. The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 
-The technical report and this repository are archived together on Zenodo, in one record that Zenodo lists as software under the title "ResearchOS Public Starter". Please cite them with the DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799), which always resolves to the latest archived version; the version DOI of v1.3.0 is [10.5281/zenodo.24629419](https://doi.org/10.5281/zenodo.24629419), of v1.2.1 [10.5281/zenodo.24161105](https://doi.org/10.5281/zenodo.24161105), and of v1.2.0 [10.5281/zenodo.24156065](https://doi.org/10.5281/zenodo.24156065) (v1.1.0 was not archived separately).
+The technical report and this repository are archived together on Zenodo, in one record that Zenodo lists as software under the title "ReSearchOS Public Starter". Please cite them with the DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799), which always resolves to the latest archived version; the version DOI of v1.3.0 is [10.5281/zenodo.24629419](https://doi.org/10.5281/zenodo.24629419), of v1.2.1 [10.5281/zenodo.24161105](https://doi.org/10.5281/zenodo.24161105), and of v1.2.0 [10.5281/zenodo.24156065](https://doi.org/10.5281/zenodo.24156065) (v1.1.0 was not archived separately).
 
 > Hu, S. (2026). *ReSearchOS: Handing Research Judgments Back When Their Sources Change* (Technical report, version 1.3.0). Zenodo. https://doi.org/10.5281/zenodo.23769799
 
@@ -131,6 +131,6 @@ The "Cite this repository" button on the GitHub page gives this reference, in it
 
 ## License
 
-ResearchOS Public Starter is source-available for personal learning, personal research, academic research, teaching, non-commercial evaluation, and non-commercial academic redistribution or derivative development. It is not released under an OSI-approved open-source license. Any use outside that scope, including commercial use of any kind, requires prior written permission; see [LICENSE.md](LICENSE.md) for the full terms and [COMMERCIAL_USE.md](docs/reference/COMMERCIAL_USE.md). Contribution, support and security routes are in [CONTRIBUTING.md](CONTRIBUTING.md), [SUPPORT.md](SUPPORT.md) and [SECURITY.md](SECURITY.md). The name refers only to this project, which is not affiliated with other projects, products or companies that use the same or a similar name.
+ReSearchOS Public Starter is source-available for personal learning, personal research, academic research, teaching, non-commercial evaluation, and non-commercial academic redistribution or derivative development. It is not released under an OSI-approved open-source license. Any use outside that scope, including commercial use of any kind, requires prior written permission; see [LICENSE.md](LICENSE.md) for the full terms and [COMMERCIAL_USE.md](docs/reference/COMMERCIAL_USE.md). Contribution, support and security routes are in [CONTRIBUTING.md](CONTRIBUTING.md), [SUPPORT.md](SUPPORT.md) and [SECURITY.md](SECURITY.md). The name refers only to this project, which is not affiliated with other projects, products or companies that use the same or a similar name.
 
 Created and maintained by [Shiyu Hu](https://huuuuusy.github.io/).

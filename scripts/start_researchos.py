@@ -72,10 +72,10 @@ def guard_dashboard_port(host: str, port: int, expected_runtime: str = "public_s
         return None
     researchos = _is_researchos_server(host, port, expected_runtime)
     _print_status(
-        "ResearchOS dashboard port check",
+        "ReSearchOS dashboard port check",
         [
             ("dashboard", f"http://{host}:{port}/"),
-            ("status", "already running" if researchos else "port belongs to another service or ResearchOS runtime"),
+            ("status", "already running" if researchos else "port belongs to another service or ReSearchOS runtime"),
             ("next", "open the existing dashboard" if researchos else f"stop the other runtime or retry with --port {port + 1}"),
         ],
     )
@@ -100,7 +100,7 @@ def check_runtime(provider: str, public_starter: bool = True) -> int:
                                          runtime_scope="personal_vault")
     copy_only = public_starter and status.get("error_type") == "public_starter_copy_only"
     _print_status(
-        "ResearchOS runtime check",
+        "ReSearchOS runtime check",
         [
             ("provider", status.get("provider")),
             ("ok", bool(status.get("ok") or copy_only)),
@@ -126,7 +126,7 @@ def mode_dashboard(port: int, provider: str) -> int:
         return build_result
     status = provider_status(provider, public_starter=True)
     _print_status(
-        "ResearchOS public starter dashboard",
+        "ReSearchOS public starter dashboard",
         [
             ("mode", "dashboard"),
             ("vault", "fake/sanitized demo"),
@@ -159,7 +159,7 @@ def mode_personal_vault(port: int, provider: str) -> int:
         return build_result
     status = provider_status(provider, public_starter=False)
     _print_status(
-        "ResearchOS personal vault dashboard",
+        "ReSearchOS personal vault dashboard",
         [
             ("mode", "personal-vault"),
             ("vault", "user-provided local Markdown"),
@@ -185,7 +185,7 @@ def mode_personal_vault(port: int, provider: str) -> int:
 
 def mode_cli(provider: str) -> int:
     _print_status(
-        "You are in ResearchOS Public Starter CLI companion mode.",
+        "You are in ReSearchOS Public Starter CLI companion mode.",
         [
             ("project", REPO_ROOT),
             ("provider", f"{provider} (copy-only: nothing is run)"),
@@ -208,7 +208,7 @@ def mode_gui(port: int, provider: str) -> int:
     host = config.get("dashboard", {}).get("host", "127.0.0.1")
     url = f"http://{host}:{port}/"
     _print_status(
-        "ResearchOS Codex GUI companion mode",
+        "ReSearchOS Codex GUI companion mode",
         [
             ("work_surface", "your private Codex GUI task"),
             ("dashboard_required", "false"),
@@ -227,7 +227,7 @@ def mode_gui(port: int, provider: str) -> int:
 def mode_public_starter(port: int, provider: str) -> int:
     status = provider_status(provider, public_starter=True)
     _print_status(
-        "ResearchOS public starter mode",
+        "ReSearchOS public starter mode",
         [
             ("mode", "public-starter"),
             ("vault", "fake/sanitized demo"),
@@ -245,7 +245,7 @@ def mode_public_starter(port: int, provider: str) -> int:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Start or inspect ResearchOS runtime modes.")
+    parser = argparse.ArgumentParser(description="Start or inspect ReSearchOS runtime modes.")
     parser.add_argument("--mode", choices=["dashboard", "personal-vault", "cli", "gui", "public-starter"], default="dashboard")
     parser.add_argument("--port", type=int, default=8880)
     parser.add_argument("--provider", default=None, help="codex or claude_code")

@@ -4,7 +4,7 @@
 
 # Dashboard 指南
 
-ResearchOS 的主路径是 Markdown 加能读取仓库的代理或 CLI。Dashboard 是可选的，已经冻结。它只有一个 Unified Desk：选择研究事项、预览日历、查看组件，再复制有界任务包到 Agent 客户端。它不证明研究收益已验证。
+ReSearchOS 的主路径是 Markdown 加能读取仓库的代理或 CLI。Dashboard 是可选的，已经冻结。它只有一个 Unified Desk：选择研究事项、预览日历、查看组件，再复制有界任务包到 Agent 客户端。它不证明研究收益已验证。
 
 ## 启动
 

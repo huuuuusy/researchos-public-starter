@@ -4,7 +4,7 @@
 
 # Security Policy
 
-ResearchOS Public Starter is a local-primary starter project, but security-sensitive problems can still occur through unsafe examples, accidental secret exposure, provider misconfiguration, generated data, or public export checks.
+ReSearchOS Public Starter is a local-primary starter project, but security-sensitive problems can still occur through unsafe examples, accidental secret exposure, provider misconfiguration, generated data, or public export checks.
 
 ## Supported Scope
 
@@ -38,7 +38,7 @@ Do not post exploit details, secrets, credentials, or sensitive examples in a pu
 Preferred reporting route:
 
 1. Use the repository security advisory or private vulnerability reporting channel if it is enabled.
-2. If that channel is unavailable, email `shiyu.hu@ntu.edu.sg` with the subject `ResearchOS security report`.
+2. If that channel is unavailable, email `shiyu.hu@ntu.edu.sg` with the subject `ReSearchOS security report`.
 3. Provide a minimal description, affected file or command, expected impact, and a redacted reproduction path.
 4. Keep any sensitive sample local until the maintainer asks for a sanitized version.
 

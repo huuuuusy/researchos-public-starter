@@ -1,6 +1,6 @@
 ---
 type: protocol
-title: "ResearchOS Context Budget Protocol"
+title: "ReSearchOS Context Budget Protocol"
 status: ready
 created: 2026-06-27
 updated: 2026-07-10
@@ -21,7 +21,7 @@ exportable_to:
 
 ## Agent Summary
 
-This file defines the low-token reading protocol for ResearchOS Public Starter. Agents should first decide whether repository context is needed at all, then read in layers: route first, summary second, task Markdown third, and evidence only when the task requires verification. This preserves accuracy while reducing context noise and avoiding unnecessary exposure of local-only material.
+This file defines the low-token reading protocol for ReSearchOS Public Starter. Agents should first decide whether repository context is needed at all, then read in layers: route first, summary second, task Markdown third, and evidence only when the task requires verification. This preserves accuracy while reducing context noise and avoiding unnecessary exposure of local-only material.
 
 ## Five-Level Reading Ladder
 
@@ -75,7 +75,7 @@ One language counts as the active context. Do not read both English and Chinese 
 
 ## File Design Requirement
 
-Durable ResearchOS files should include:
+Durable ReSearchOS files should include:
 
 ```text
 ## Agent Summary

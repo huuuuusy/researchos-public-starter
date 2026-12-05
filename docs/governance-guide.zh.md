@@ -2,7 +2,7 @@
   <a href="governance-guide.en.md">English</a> | <strong>中文</strong>
 </p>
 
-# ResearchOS 治理与扩展指南
+# ReSearchOS 治理与扩展指南
 
 这份指南说明哪些内容可以进入本仓库，怎样在不削弱权威边界的前提下改造和扩展它，随附插件怎样安装和移除，以及发布、贡献、安全报告和许可如何处理。面向 GitHub 的简短文件 `CONTRIBUTING.md`、`SECURITY.md` 和 `SUPPORT.md` 在仓库根目录，中文版在 `docs/reference/`；本指南保存更完整的原则。怎样使用系统见[用户手册](user-manual.zh.md)，内核合同和代码 owner 见[系统参考](system-reference.zh.md)。
 
@@ -55,7 +55,7 @@
 想让 Agent 在写任何文件之前先给出扩展提案，可以用：
 
 ```text
-我想为 ResearchOS 增加一个反复出现的新类别：[类别]。
+我想为 ReSearchOS 增加一个反复出现的新类别：[类别]。
 
 请读取 AGENTS.md、docs/governance-guide.zh.md、05_workflows/research_management/asset-type-extension-workflow.zh.md 和 09_templates/data_contracts/researchos-extension-contract-v1.zh.md。暂时不要编辑文件。
 
@@ -87,7 +87,7 @@ python3 scripts/build_public_starter_data.py --write
 
 ### 安装随附示例
 
-最简单的做法是对 Agent 客户端说：“请安装 ResearchOS 的 method_comparison 示例插件。”Agent 会运行仓库内的生命周期命令，说明权限边界，并确认任务已经出现；你不需要复制 manifest，也不需要了解它的目录。确定性命令是
+最简单的做法是对 Agent 客户端说：“请安装 ReSearchOS 的 method_comparison 示例插件。”Agent 会运行仓库内的生命周期命令，说明权限边界，并确认任务已经出现；你不需要复制 manifest，也不需要了解它的目录。确定性命令是
 
 ```bash
 python3 scripts/manage_plugins.py install method_comparison
@@ -97,7 +97,7 @@ python3 scripts/manage_plugins.py install method_comparison
 
 随附的 `cross_domain_scientific_entry` 插件用同样方式安装（`python3 scripts/manage_plugins.py install cross_domain_scientific_entry`），它把进入陌生领域组织成一个有边界的 Case Pack：Case Charter、最小领域地图、路线注册表、候选谱系、准入回执、保持/迁移报告和案例结算。它提供的是工作流和权威边界，不提供领域专业性，也不携带任何私有研究记忆；它的实际价值取决于你的来源、判断、模型能力、领域反馈和执行纪律。personal vault 可以在运行时把同一内核与你的本地材料结合，但这些材料不会被复制进插件。
 
-如果希望在 ChatGPT 或另一个 MCP 客户端中续接本地 Codex task，`python3 scripts/manage_plugins.py install codex_thread_handoff` 只安装声明式 ResearchOS 任务合同。它不会暴露本机、创建 tunnel、安装 bridge 或注册 ChatGPT 连接器；还需要由用户独立运行并配置一个经过验证、带认证的只读 MCP 连接器。只有[其 README](plugins/codex-thread-handoff/README.zh.md#可用性与一致性)中的四个就绪状态都分别核对过，才可称为已就绪。
+如果希望在 ChatGPT 或另一个 MCP 客户端中续接本地 Codex task，`python3 scripts/manage_plugins.py install codex_thread_handoff` 只安装声明式 ReSearchOS 任务合同。它不会暴露本机、创建 tunnel、安装 bridge 或注册 ChatGPT 连接器；还需要由用户独立运行并配置一个经过验证、带认证的只读 MCP 连接器。只有[其 README](plugins/codex-thread-handoff/README.zh.md#可用性与一致性)中的四个就绪状态都分别核对过，才可称为已就绪。
 
 管理器只接受仓库随附、经过审查的 `local_installable` `*.example.json` descriptor。它把公开安全版本复制到 Git 忽略的 `config/extensions.local/`，再用 `scripts/validate_plugins.py` 重新校验插件宿主；它不重建 Dashboard 数据，需要时运行 `python3 scripts/build_public_starter_data.py --write`。它不管理内嵌的 foundation 或 bundled capability，不联网、不接受 URL、不下载或执行远程代码，也不写 canonical Markdown。长期变化仍须通过精确事项内的 Review 和人类确认。如果你手动修改了已安装的 manifest，管理器会拒绝覆盖或删除它。
 

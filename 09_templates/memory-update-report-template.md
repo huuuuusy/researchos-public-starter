@@ -16,7 +16,7 @@ exportable_to:
 
 ## Agent Summary
 
-Use this template before turning new material into durable ResearchOS memory. Not every new detail should be written back. First identify the source, candidate update, target file, conflict, confirmation need, and validation.
+Use this template before turning new material into durable ReSearchOS memory. Not every new detail should be written back. First identify the source, candidate update, target file, conflict, confirmation need, and validation.
 
 ## Template
 

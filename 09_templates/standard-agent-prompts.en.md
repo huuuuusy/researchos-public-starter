@@ -1,6 +1,6 @@
 ---
 type: prompt_template
-title: "Standard ResearchOS Agent Prompts"
+title: "Standard ReSearchOS Agent Prompts"
 status: ready
 created: 2026-06-27
 updated: 2026-07-01
@@ -18,9 +18,9 @@ exportable_to:
   <strong>English</strong> | <a href="standard-agent-prompts.zh.md">中文</a>
 </p>
 
-# Standard ResearchOS Agent Prompts
+# Standard ReSearchOS Agent Prompts
 
-These are the standard prompt templates for ResearchOS Public Starter. They are intentionally written as reusable protocols, not one-off experiment prompts.
+These are the standard prompt templates for ReSearchOS Public Starter. They are intentionally written as reusable protocols, not one-off experiment prompts.
 
 Use them when you run this repository with Codex CLI, Codex GUI, another local assistant, or an API-backed provider. Keep the same governance rule across all providers: materials can be private in your local workspace, but public-facing output requires an explicit export boundary.
 
@@ -43,7 +43,7 @@ Tell me:
 ```
 
 ```text
-I just cloned ResearchOS Public Starter. Read AGENTS.md only, then decide whether "One loop in your agent client" in Section 4 of docs/user-manual.en.md is needed. Guide me through the smallest safe first step.
+I just cloned ReSearchOS Public Starter. Read AGENTS.md only, then decide whether "One loop in your agent client" in Section 4 of docs/user-manual.en.md is needed. Guide me through the smallest safe first step.
 
 Do not write files yet. First tell me:
 1. What route I should take: learn the demo, start the dashboard, replace examples with my own material, create cards, process Inbox, or validate release readiness.
@@ -55,10 +55,10 @@ Do not write files yet. First tell me:
 
 ## Core Operating Protocol
 
-Use this block at the start of any ResearchOS task.
+Use this block at the start of any ReSearchOS task.
 
 ```text
-Use ResearchOS as a small, file-based research tool whose durable authority remains with the researcher.
+Use ReSearchOS as a small, file-based research tool whose durable authority remains with the researcher.
 
 Follow this order:
 0. First decide whether the task needs repository context at all.
@@ -225,7 +225,7 @@ If any source is local_only or not_exportable, the resulting relation card is lo
 Use this before writing a card into durable state.
 
 ```text
-Review these cards using the ResearchOS maturity rubric.
+Review these cards using the ReSearchOS maturity rubric.
 
 For each card, classify it as:
 - Level 1: seed card, useful but incomplete.
@@ -270,7 +270,7 @@ Keep the plan small enough to execute. If any input is submitted, unpublished, p
 Use this when the dashboard or user creates a set of pending candidates.
 
 ```text
-Process the ResearchOS inbox or handoff queue.
+Process the ReSearchOS inbox or handoff queue.
 
 First summarize every pending item:
 - type
@@ -308,12 +308,12 @@ Use this before replying to an invitation, collaboration request, talk request, 
 ```text
 I received this external request: [paste request].
 
-Use ResearchOS to decide how I should respond. Read AGENTS.md, docs/reference/AGENT_PROTOCOL.md, and 05_workflows/research_management/external-demand-response-workflow.md.
+Use ReSearchOS to decide how I should respond. Read AGENTS.md, docs/reference/AGENT_PROTOCOL.md, and 05_workflows/research_management/external-demand-response-workflow.md.
 
 Output:
 1. Request type.
 2. Source facts from the request.
-3. Relevant ResearchOS assets.
+3. Relevant ReSearchOS assets.
 4. Fit judgment.
 5. Missing information and risks.
 6. Privacy/export boundary.
@@ -348,7 +348,7 @@ Do not infer advising, student status, lab membership, private closeness, contri
 
 ## Boundary Rule for Private and Submitted Materials
 
-ResearchOS can help you work with private, submitted, under-review, or unpublished material in your own local/private workspace. That is different from committing the material to a public repository or exporting public-facing claims.
+ReSearchOS can help you work with private, submitted, under-review, or unpublished material in your own local/private workspace. That is different from committing the material to a public repository or exporting public-facing claims.
 
 Use this default:
 
@@ -365,4 +365,4 @@ When unsure, mark the card `local_only` and ask the user to confirm the export b
 
 ## Agent Summary
 
-Standard public-safe ResearchOS prompt templates for profile intake, paper cards, collaborator extraction, second-paper comparison, talk cards, relation cards, maturity review, plan cards, inbox/handoff processing, external request routing, and relationship opportunity routing.
+Standard public-safe ReSearchOS prompt templates for profile intake, paper cards, collaborator extraction, second-paper comparison, talk cards, relation cards, maturity review, plan cards, inbox/handoff processing, external request routing, and relationship opportunity routing.

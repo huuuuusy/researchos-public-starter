@@ -26,7 +26,7 @@ Requires `researchos_core`; research-asset navigation is optional.
 
 ## Lifecycle
 
-Embedded foundation capability. It follows the ResearchOS release and is not installed or removed with the optional-plugin manager.
+Embedded foundation capability. It follows the ReSearchOS release and is not installed or removed with the optional-plugin manager.
 
 ## Data, permissions, and export
 

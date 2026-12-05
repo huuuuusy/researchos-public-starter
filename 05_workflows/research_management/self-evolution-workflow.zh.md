@@ -1,6 +1,6 @@
 ---
 type: workflow
-title: "ResearchOS 自我进化工作流"
+title: "ReSearchOS 自我进化工作流"
 status: ready
 created: 2026-07-10
 updated: 2026-07-10
@@ -17,11 +17,11 @@ exportable_to:
   <a href="self-evolution-workflow.md">English</a> | <strong>中文</strong>
 </p>
 
-# ResearchOS 自我进化工作流
+# ReSearchOS 自我进化工作流
 
 ## Agent Summary
 
-这个工作流规定 ResearchOS 如何在人类确认下复查并改进自己。“自我进化”不是系统自动改写长期记忆，而是提出候选诊断：材料缺口、过期状态、难懂入口、缺失模板、薄弱 workflow 和公开边界风险，都必须经过用户判断后才能进入稳定状态。
+这个工作流规定 ReSearchOS 如何在人类确认下复查并改进自己。“自我进化”不是系统自动改写长期记忆，而是提出候选诊断：材料缺口、过期状态、难懂入口、缺失模板、薄弱 workflow 和公开边界风险，都必须经过用户判断后才能进入稳定状态。
 
 ## 诊断维度
 

@@ -1,10 +1,10 @@
 # Changelog
 
-All notable changes to ResearchOS Public Starter are documented in this file.
+All notable changes to ReSearchOS Public Starter are documented in this file.
 
 The format follows the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-The 1.x series is the first stage of ResearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
+The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
 
 ## [Unreleased]
 
@@ -12,7 +12,7 @@ Release candidate `v1.4.0-rc.1`. The rules for judgments and admission are uncha
 
 ### Added
 
-- `ros recheck` lists the judgments whose basis changed, grouped by the source that changed, with the lines changed since the recorded version when ResearchOS kept that text or the vault's Git history has it, and the judgment ids with the `ros admit --reconfirm <judgment id>` line to run for each that still holds. `today` points to it when a basis has changed.
+- `ros recheck` lists the judgments whose basis changed, grouped by the source that changed, with the lines changed since the recorded version when ReSearchOS kept that text or the vault's Git history has it, and the judgment ids with the `ros admit --reconfirm <judgment id>` line to run for each that still holds. `today` points to it when a basis has changed.
 - A basis can name one section of a card, as `card.md#Heading`; `admit` fills in that section's version, so edits elsewhere in the card no longer bring the judgment back.
 - `ros admit --history <judgment>` shows the line that keeps a judgment only as history, after which its basis is no longer rechecked; like the other `admit` forms here, it prints the text to paste and writes nothing.
 - `ros decide <id> <id> … confirm` confirms several items with one answer at your own terminal; when a session changed more than one judgment-class field, `close` prints that line with every id.
@@ -22,6 +22,7 @@ Release candidate `v1.4.0-rc.1`. The rules for judgments and admission are uncha
 
 - The commitment list is read the same way everywhere: only blocks under `## Responsibility Items` count, a field's text is read whole, so `ICASSP 2027 #1234` keeps its `#1234`, and a block without an `id` is reported instead of being skipped silently.
 - The User Manual (Appendix A and "How it knows") describes the new commands; Appendix A lists 14 subcommands.
+- The name is spelled ReSearchOS in reader-facing text: documentation, templates, startup messages, part of the dashboard copy, the license title (terms unchanged), `CITATION.cff` and `.zenodo.json`. Code identifiers, file names, command names and the repository address keep `researchos`; release notes and changelog entries for v1.3.0 and earlier keep the spelling they were published with.
 
 ## [1.3.0] - 2026-11-28
 

@@ -8,12 +8,12 @@ status: instrumented
 
 # Thread Handoff (`codex_thread_handoff`)
 
-This optional ResearchOS plugin defines how an agent-client task is continued in
+This optional ReSearchOS plugin defines how an agent-client task is continued in
 ChatGPT or another MCP client. Its documentation directory spells the id with
 hyphens (`codex-thread-handoff/`). The plugin id keeps the name of the first client it was
 built for, Codex; the handoff packet itself is client-neutral. It deliberately separates two control planes:
 
-1. ResearchOS installs a declarative task contract.
+1. ReSearchOS installs a declarative task contract.
 2. The user separately configures a read-only MCP connector that can reach the
    local Codex session store.
 
@@ -30,7 +30,7 @@ continue the work without manual copy/paste or arbitrary `~/.codex` access.
 Use it when the user supplies a canonical UUID or `codex://threads/<UUID>` and
 wants another client to understand or continue that task. It is not a session
 browser, agent runner, shell, workspace reader, hidden-reasoning exporter,
-thread editor, or automatic ResearchOS memory writer.
+thread editor, or automatic ReSearchOS memory writer.
 
 ## Availability and parity
 
@@ -56,7 +56,7 @@ runtime; this is not evidence that the bridge itself is unavailable.
 
 ## Dependencies
 
-Required: ResearchOS core plus an independently operated MCP connector exposing
+Required: ReSearchOS core plus an independently operated MCP connector exposing
 `list_codex_threads` and `read_codex_thread` as defined in
 [BRIDGE_CONTRACT.md](BRIDGE_CONTRACT.md). The connector may be the user's
 existing private bridge or another conforming local implementation. Thread
@@ -77,7 +77,7 @@ They do not install the connector, open network access, or write canonical memor
 
 ## Data, permissions, and export
 
-The ResearchOS plugin is declarative and requests no network, command, or
+The ReSearchOS plugin is declarative and requests no network, command, or
 canonical-write permission. The external connector owns local session access
 and must use a fixed storage allowlist, strict UUID parsing, bounded pagination,
 role reduction, redaction, and receipts. Thread-derived content is `local_only`

@@ -1,6 +1,6 @@
 ---
 type: protocol
-title: "ResearchOS Agent Protocol"
+title: "ReSearchOS Agent Protocol"
 status: ready
 created: 2026-06-27
 updated: 2026-10-28
@@ -21,7 +21,7 @@ exportable_to:
 
 ## Agent Summary
 
-This file defines how an agent should use ResearchOS Public Starter. Core rule: identify the task first, load the smallest sufficient context, distinguish source facts from candidate judgment, keep private/submitted/sensitive material local-only by default, and complete explicitly authorized edits with appropriate validation. Unaccepted judgments remain candidates; editing a file does not imply human acceptance.
+This file defines how an agent should use ReSearchOS Public Starter. Core rule: identify the task first, load the smallest sufficient context, distinguish source facts from candidate judgment, keep private/submitted/sensitive material local-only by default, and complete explicitly authorized edits with appropriate validation. Unaccepted judgments remain candidates; editing a file does not imply human acceptance.
 
 ## Core Principles
 

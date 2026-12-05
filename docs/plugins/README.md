@@ -1,12 +1,12 @@
 ---
-title: ResearchOS plugin documentation contract
+title: ReSearchOS plugin documentation contract
 sensitivity: public_safe
 status: active
 ---
 
 <p align="right"><strong>English</strong> | <a href="README.zh.md">中文</a></p>
 
-# ResearchOS plugin README contract
+# ReSearchOS plugin README contract
 
 ## Mathematical forms and existing plugins
 
@@ -84,7 +84,7 @@ claims that private data ships with the plugin.
 ## Lifecycle language
 
 Foundation and release-bundled capabilities are changed only through a reviewed
-ResearchOS release. `local_installable` examples use `scripts/manage_plugins.py`
+ReSearchOS release. `local_installable` examples use `scripts/manage_plugins.py`
 and install only a reviewed manifest into a Git-ignored local directory. That
 operation is local and reversible; it does not download code, contact a service,
 or write canonical memory.

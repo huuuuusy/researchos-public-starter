@@ -4,7 +4,7 @@
 
 # Code of Conduct
 
-ResearchOS Public Starter is a small independent research-tooling project. The community around it should remain careful, constructive, and public-safe.
+ReSearchOS Public Starter is a small independent research-tooling project. The community around it should remain careful, constructive, and public-safe.
 
 ## Expected Behavior
 

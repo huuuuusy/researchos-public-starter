@@ -21,7 +21,7 @@ exportable_to:
 
 ## Agent Summary
 
-Use this workflow when a new repeated category such as email, external surveyed papers, peer-review assignments, budget, compute, datasets, or other resources may need ResearchOS support. Start with intent, source authority, sensitivity, lifecycle, pilot cards, template, candidate flow, validation, and public-safety boundary before adding a directory, script, or dashboard surface.
+Use this workflow when a new repeated category such as email, external surveyed papers, peer-review assignments, budget, compute, datasets, or other resources may need ReSearchOS support. Start with intent, source authority, sensitivity, lifecycle, pilot cards, template, candidate flow, validation, and public-safety boundary before adding a directory, script, or dashboard surface.
 
 ## When This Applies
 

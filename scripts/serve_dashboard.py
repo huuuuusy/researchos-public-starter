@@ -612,7 +612,7 @@ def main() -> int:
 
     handler = ResearchOSDashboardHandler
     with ReusableTCPServer(("127.0.0.1", args.port), handler) as httpd:
-        print(f"Serving ResearchOS dashboard at http://127.0.0.1:{args.port}/")
+        print(f"Serving ReSearchOS dashboard at http://127.0.0.1:{args.port}/")
         print(f"Root: {DASHBOARD}")
         print(f"Data: {ACTIVE_DASHBOARD_DATA.relative_to(ROOT)}")
         import os

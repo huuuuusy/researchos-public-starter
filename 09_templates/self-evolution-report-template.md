@@ -16,7 +16,7 @@ exportable_to:
 
 ## Agent Summary
 
-Use this template to audit a ResearchOS instance and propose candidate improvements. The report should diagnose gaps, opportunities, priorities, candidate changes, and required user confirmations.
+Use this template to audit a ReSearchOS instance and propose candidate improvements. The report should diagnose gaps, opportunities, priorities, candidate changes, and required user confirmations.
 
 ## Report Structure
 

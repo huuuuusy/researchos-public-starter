@@ -4,7 +4,7 @@
 
 # Dashboard Guide
 
-The primary ResearchOS route is Markdown plus a repository-aware agent or CLI. The Dashboard is optional and frozen. It is one Unified Desk: select a research item, preview the calendar, inspect its components, and copy a bounded handoff to your agent client. It is not evidence of validated research benefit.
+The primary ReSearchOS route is Markdown plus a repository-aware agent or CLI. The Dashboard is optional and frozen. It is one Unified Desk: select a research item, preview the calendar, inspect its components, and copy a bounded handoff to your agent client. It is not evidence of validated research benefit.
 
 ## Run
 
