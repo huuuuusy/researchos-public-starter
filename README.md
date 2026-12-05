@@ -108,7 +108,7 @@ The technical report ([English source](docs/technical-report.en.md) · [English 
 
 ## Status
 
-This is V1.4, release candidate `v1.4.0-rc.1` (see the [V1.4 release notes](docs/releases/v1.4.0.md) and the [changelog](CHANGELOG.md)); the last release is `v1.3.0`, 2026-11-28. The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
+This is V1.4, released as `v1.4.0` on 2026-12-05 (see the [V1.4 release notes](docs/releases/v1.4.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 

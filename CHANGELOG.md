@@ -6,9 +6,9 @@ The format follows the spirit of [Keep a Changelog](https://keepachangelog.com/e
 
 The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-05
 
-Release candidate `v1.4.0-rc.1`. The rules for judgments and admission are unchanged, and `ros` here stays copy-only. See the [V1.4 release notes](docs/releases/v1.4.0.md).
+Tagged `v1.4.0`. The rules for judgments and admission are unchanged, and `ros` here stays copy-only. See the [V1.4 release notes](docs/releases/v1.4.0.md).
 
 ### Added
 
