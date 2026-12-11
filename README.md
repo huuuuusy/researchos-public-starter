@@ -5,7 +5,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/researchos-logo-dark.svg">
-    <img src="docs/assets/brand/researchos-logo.svg" alt="ReSearchOS" width="360">
+    <img src="docs/assets/brand/researchos-logo.svg" alt="ReSearchOS" width="320">
   </picture>
 </p>
 
@@ -13,98 +13,75 @@
 
 **Keep your research judgment yours.**
 
-**What it is.** A research memory that lives in plain files on your own computer, plus a few commands. When you work with AI assistants across many conversations, it keeps the judgments you reached and what each one rests on. When a source changes, it tells you which conclusions need another look, and you decide whether to change them. It is for individual researchers who track research judgments over months.
+ReSearchOS is a folder of plain Markdown files on your own computer, plus a few commands. As you work with AI assistants across many sessions, it keeps each research judgment you reach together with the sources it rests on and where it holds. When a recorded source has changed, the next command you run hands the judgments that depend on it back to you, and you decide whether to keep, narrow or leave them open. It is for individual researchers who carry judgments over months.
 
-**Why you might need it.** Three weeks ago you read a paper and concluded that method A beats method B. Which experiments that rests on, when it holds, what is still untested and what you planned next are scattered across chat histories. Then the paper is corrected, and you no longer remember which of your conclusions used it. Meanwhile an AI assistant may have written an unsupported claim straight into your notes.
+![A fictional example: a paper is corrected, the judgment that rests on it is handed back, and the researcher keeps one part, narrows another and leaves a question open.](docs/figures/readme/keep-update-hold-en.gif)
 
-**How it works.**
+[Get started](#get-started) · [User Manual](docs/user-manual.en.md) · [Technical report](docs/technical-report.en.md)
 
-1. **Your research lives in cards.** Paper, project and collaborator cards are ordinary Markdown files on your computer. Each judgment records what it rests on (which file, which version) and where it applies.
-2. **Start with `today`.** It lists what needs your decision. If a source file has changed, for example because you replaced a paper's card with one for its corrected version, it marks the judgments that depend on it for recheck. It reads the cards, not the PDFs: a changed PDF goes unnoticed until you update its card.
-3. **Let the AI work, with its output as candidates.** When the assistant works in this folder, it first fetches just the cards this task needs with `context`, then does the work; what you want to keep as a judgment, the assistant registers as a candidate with `propose`. To hand work to another assistant, `run` writes a task packet you can paste there, and `collect` brings its answer back, again as a candidate. These commands print changes; they do not write your cards.
-4. **You decide.** You keep or refuse each candidate: a change worth keeping is pasted into the card by you or the assistant, exactly as printed, and then you confirm it yourself. `close` ends the session by listing what changed and what is still open.
+## The problem
 
-This is the first stage: one person, files on your own computer, decisions made at your own terminal. So far only the author has used it over months, and whether it helps has not yet been compared with simpler practice.
+Three weeks ago you read a paper and concluded that method A beats method B. Which experiments that rests on, when it holds, what is still untested and what you planned next are scattered across chat histories. Then the paper is corrected, and you no longer remember which of your conclusions used it. Meanwhile an AI assistant may have written an unsupported claim straight into your notes.
 
-**What you need first.** You do not need to code, but you need three things:
+What is missing is a record of why you believed each conclusion and when it needs another look. ReSearchOS keeps that record in files you own, so it does not depend on any one assistant or chat history.
 
-1. An AI assistant that can run commands on your computer. If you have never used one, the easiest is the [Claude desktop app](https://claude.com/download): sign in and open its Code tab ([guide](https://code.claude.com/docs/en/desktop)). OpenAI's [Codex](https://openai.com/codex/) works too. Both need a paid plan, such as Claude Pro or ChatGPT Plus; see their sites for prices. Neither Claude nor ChatGPT is offered in mainland China, and signing up and paying must happen in a supported country or region, so check first if you are there.
-2. Python 3.10 or newer. Type `python3 --version` in a terminal to check. On a Mac, the first `python3` may ask you to install the "command line developer tools", which usually brings only 3.9; if the version is too old, install it from [python.org](https://www.python.org/downloads/), or ask the assistant to walk you through it. Windows needs WSL first, which is harder; a Mac is the easier start.
-3. A little patience with confirmation prompts. With default settings, each time the assistant wants to run a command or change a file, it asks first: read what it says it will do, then allow it. A few confirmations must be typed by you in a terminal, and the assistant gives you the command; the terminal is the Terminal app on a Mac, and the Claude desktop app's Code tab also has a terminal pane.
+## Get started
 
-**Where your material goes.** Cards are ordinary files on your computer, in `personal_vault/` inside the downloaded repository folder. Git ignores that folder, so it is never committed or pushed to GitHub; but if the repository sits in a synced folder such as iCloud Desktop & Documents, OneDrive or Dropbox, the sync software uploads it anyway. Nothing backs it up either: deleting the repository folder deletes it, so include it in your usual backups. ReSearchOS's command-line tools do not use the network, but the files your assistant reads and what you say in the conversation are sent to the assistant's provider (Anthropic or OpenAI) for processing. Labels such as `private` on a card decide only what `ros context` packs; they do not stop the assistant from opening a file.
+You do not need to code. You need an AI assistant that can run commands on your computer, such as the Code tab of the Claude desktop app or OpenAI's Codex, and Python 3.10 or newer on macOS or Linux; nothing else needs installing. Windows needs WSL, which is harder, so a Mac is the easier start. [What you need](docs/user-manual.en.md#before-you-start-what-you-need) in the User Manual covers plans, regions and installing Python.
 
-**What to keep away from the assistant.** Keep the following out of this folder and away from the assistant: raw participant or client data, case records that identify a person, interview recordings and transcripts, ethics applications and consent forms that contain personal information, manuscripts you are reviewing and others' unpublished manuscripts or data, and unpublished grant ideas you would not hand to the provider. When a card needs to mention such material, write only where it is and what it is (for example "ethics approval, on the university drive"), not its content. Where your institution or ethics board has rules on AI tools, those rules come first. The [peer-review workflow](05_workflows/research_work/peer-review.md) follows the same rule: the assistant works from your own notes, not the manuscript.
+Before you add real material: the command-line tools work on local files and do not use the network, but your assistant sends what it reads to its provider. Keep confidential or restricted material, such as participant data, manuscripts you are reviewing and others' unpublished work, out of the folder and away from the assistant, and follow your institution's rules. Your cards go in `personal_vault/`, which Git ignores; that keeps them out of ordinary commits, but it is neither a security boundary nor a backup. See [Where your material goes](docs/user-manual.en.md#where-your-material-goes) and [What to keep away from the assistant](docs/user-manual.en.md#what-to-keep-away-from-the-assistant).
 
-**Try it: one sentence to your AI assistant.** Open the assistant and send:
+**With your AI assistant.** Open it and send one sentence:
 
 ```text
 Set up ReSearchOS for me from https://github.com/huuuuusy/researchos-public-starter and walk me through the First Run section of its AGENTS.md, one step at a time. I do not code, so tell me in plain words what each step does.
 ```
 
-The assistant downloads it, shows you in a few sentences what it does on a fictional example, then asks for one current project, the one or two sources your view of it rests on, and what you currently believe about it, and sets up your own vault from them: the folder that holds your own cards. It takes about half an hour and you do not need to read anything first; your profile, more papers and your collaborators can be added later, once that first loop has worked. It shows you the list of cards before writing them, and writes them only into that git-ignored folder on your computer. If git is not installed, the assistant can download the ZIP from the same page instead.
+The assistant downloads the repository and shows you on a fictional example what it does. Then it asks for one current project, the one or two sources your view of it rests on, and what you currently believe about it, and from these sets up your own vault, showing you the cards before it writes them into the Git-ignored folder. If git is not installed, it can download the ZIP from the same page instead. Your profile, more papers and your collaborators can come later, once that first loop has worked. If you have already downloaded the repository, open the folder in Codex or Claude Code and say: “Walk me through the First Run in AGENTS.md.” With only a browser chat and no terminal, [Without a terminal](docs/user-manual.en.md#without-a-terminal-a-browser-chat) says what still works.
 
-Already downloaded it? Open the folder in Codex or Claude Code and say one sentence: “Walk me through the First Run in AGENTS.md.”
-
-Only have ChatGPT or Claude in a browser, with no terminal? [Without a terminal](docs/user-manual.en.md#without-a-terminal-a-browser-chat) in Section 6 of the User Manual says what still works.
-
-**Or do it yourself in 10 minutes**
-
-1. Run the demo on fictional data: `python3 scripts/ros_demo.py`.
-2. Walk through the same session yourself, one command at a time ([User Manual, Section 3](docs/user-manual.en.md#3-step-3-the-first-source-change)).
-3. Start your own: `python3 scripts/ros_demo.py --init personal_vault`, then replace its two fictional commitments with one of your own before the first `today`.
-
-The [first-run guide](08_exports/public_starter/onboarding-step-by-step.md) takes you through all three and says what you should see at each step.
-
-![When a source changes, the system hands the judgment back and the researcher decides what to keep, narrow or leave open: a fictional example.](docs/figures/readme/keep-update-hold-en.gif)
-
-## What the first stage includes and does not include
-
-ReSearchOS is a local-primary system for continuously maintaining research state: it lives on your own computer and keeps track of where your research stands (see [Words you will meet](docs/user-manual.en.md#words-you-will-meet) for what research state means). The first stage covers one researcher's own Markdown cards: each judgment remembers which source files and versions it rests on, and when one of them changes, the next command hands it back for you to recheck. You can go step by step from writing a judgment down, to having it come back for recheck when its source changes, to closing the session.
-
-These are the commands you use day to day. Start with `today`. When the assistant works in this folder, it fetches the cards it needs with `context` and then does the work; what you want to keep as a judgment is registered as a candidate with `propose`, and `admit` prints the change that would write a candidate into a card. `rules --check` checks the commitment list for fields filled in wrongly; the commitment list is the file `06_active_context/research-portfolio.md`, which holds each project's one current next step. End with `close`. When you hand work to another assistant, `run` writes a task packet and `collect` brings the answer back as a candidate. `ros` has 14 subcommands in all; [Appendix A of the User Manual](docs/user-manual.en.md#what-ros-writes-in-this-repository) lists what each one does in this repository.
-
-In this repository `ros` prints the change for you to paste and never writes your cards itself: a change worth keeping is pasted into the card by you or your assistant, exactly as printed, and then you confirm it at your own terminal. The documentation calls this copy fallback. The optional Dashboard is a page in your browser for looking over your cards and schedule; in personal-vault mode (when you use your own material), it can write into `personal_vault/` after you confirm. The prototype described in the [technical report](docs/technical-report.en.md) adds a step this repository does not have: after you confirm at the terminal, the system writes the change into the card itself. (Technical detail: the prototype turns that step on with `runtime_scope: private` in `config/ros.json`; this repository ships with `public_starter` and does not support `private`; [Supplementary Note 2](docs/technical-report-supplement.en.md#supplementary-note-2-session-operations-and-implementation-mappings) of the technical report describes how the prototype's commands write.) [Appendix A of the User Manual](docs/user-manual.en.md#what-ros-writes-in-this-repository) sets out which files `ros` writes, what `admit` does and how personal-vault mode differs.
-
-The first stage is a set of files and a few commands on your computer, not a hosted service; it keeps track of judgments and what they rest on, does not do research for you, and is not a complete personal knowledge base, a question-answering tool detached from evidence or a polished all-in-one product. This repository is copy-only, and its data is fictional. It never takes a candidate into your research record by itself (the documentation calls that admission): where the prototype in the report would write an accepted change, it shows you the planned change. The first stage does not include working in a team, dependencies as fine as a single argument, or noticing a change while no command is running; the optional Dashboard and the plugin system work but are frozen, so no features are added to them in this stage. [Supplementary Note 6](docs/technical-report-supplement.en.md) of the technical report has the full list.
-
-## Run the demo
-
-Besides Python 3.10 or newer, you install nothing else: no package, API key, database or server. It runs on macOS and Linux; on Windows, use WSL (Windows Subsystem for Linux), because the file locks it relies on are not available in native Windows Python. From the repository folder, run the demo. It works on a temporary copy of the fictional demo vault and changes nothing:
+**By yourself.** Run the demo on fictional data. It works on a temporary copy and changes nothing:
 
 ```bash
 python3 scripts/ros_demo.py
 ```
 
-![One scheduler session on the fictional demo, condensed from what python3 scripts/ros_demo.py prints.](docs/figures/readme/session-en.gif)
-
-A source card changes, and the judgment that depends on it is flagged for recheck. The researcher reconfirms it, and the output shows that as a planned change without admitting it. At close the recheck is still pending. The output uses a few words in a narrow sense, such as candidate, admission, item and waiting on your answer; [Words you will meet](docs/user-manual.en.md#words-you-will-meet) explains each in one line. Where the output says `ros …`, it means `python3 scripts/ros.py --root <folder> …`, with the vault folder that holds the cards, such as your own `personal_vault`.
-
-You can also skip the scheduler (the `ros` commands) and open the folder in Claude Code, Codex or another file-aware agent with one goal and one source; [Section 4 of the User Manual](docs/user-manual.en.md#one-loop-in-your-agent-client) gives the prompt.
-
-## Start your own
-
-Your own material goes in `personal_vault/`, a folder inside your clone that Git ignores. This command starts it from a copy of the demo vault, without the demo's records or its fictional judgment:
+Then start your own vault from a copy of the demo, without its records or its fictional judgment, and replace its two fictional commitments with one of your own before the first `today`:
 
 ```bash
 python3 scripts/ros_demo.py --init personal_vault
 ```
 
-You then replace the fictional commitments and cards with one of your own and run `python3 scripts/ros.py --root personal_vault today`. The [first-run guide](08_exports/public_starter/onboarding-step-by-step.md) gives each step and what you should see; [Appendix A of the User Manual](docs/user-manual.en.md#commitment-fields-and-their-values) is the reference for the fields. [Example cards](examples/starter-cards/en/README.md) show each kind of card filled in, from a research identity page and a direction summary to project, paper, decision, heuristic, person and meeting cards, and [`09_templates/basic/`](09_templates/basic/README.md) has the blank skeletons. An optional Dashboard reads the same folder. Never push a copy of the repository (a clone) that contains real material to a public remote repository.
+The [first-run guide](08_exports/public_starter/onboarding-step-by-step.md) says what you should see at each step. Walking through the demo session by hand, one command at a time ([User Manual, Section 3](docs/user-manual.en.md#3-step-3-the-first-source-change)), is optional. [Example cards](examples/starter-cards/en/README.md) show each kind of card filled in, and [`09_templates/basic/`](09_templates/basic/README.md) has the blank skeletons.
+
+## How it works
+
+1. **Your research lives in cards.** Paper, project and collaborator cards are ordinary Markdown files. Each judgment records what it rests on (which file, which version) and where it applies.
+2. **`today` notices a changed source.** It lists what needs your decision. If a source card has changed, for example because you replaced a paper's card with one for its corrected version, it marks the judgments that depend on it for recheck. It reads the cards, not the PDFs: a changed PDF goes unnoticed until you update its card.
+3. **The assistant's output starts as a candidate.** When the assistant works in this folder, it fetches just the cards the task needs with `context`, does the work, and registers what you want to keep as a judgment as a candidate with `propose`.
+4. **You decide.** You keep or refuse each candidate. `admit` prints the change that would write it into a card; you or the assistant paste it in, exactly as printed, and you confirm it yourself. `close` ends the session by listing what changed and what is still open.
+
+![One scheduler session on the fictional demo, condensed from what python3 scripts/ros_demo.py prints.](docs/figures/readme/session-en.gif)
+
+In this session a source card changes and the judgment that depends on it is flagged for recheck. The researcher reconfirms it, the output shows that as a planned change without admitting it, and at close the recheck is still pending. Where the output says `ros …`, it means `python3 scripts/ros.py --root <folder> …`, with the folder that holds the cards. A few words in the output have a narrow sense, such as candidate, admission and item; [Words you will meet](docs/user-manual.en.md#words-you-will-meet) explains each in one line.
+
+To hand a task to another assistant, `run` writes a task packet you can paste there and `collect` brings its answer back, again as a candidate. `rules --check` checks the commitment list (`06_active_context/research-portfolio.md`), which holds each project's one current next step. `ros` has 14 subcommands in all; [Appendix A of the User Manual](docs/user-manual.en.md#what-ros-writes-in-this-repository) lists what each does. You can also skip `ros` and open the folder in a file-aware assistant with one goal and one source; [Section 4 of the User Manual](docs/user-manual.en.md#one-loop-in-your-agent-client) gives the prompt.
+
+## What this release does and does not do
+
+ReSearchOS is a local-primary system for continuously maintaining research state. This first stage covers one researcher's own Markdown cards, with decisions made at your own terminal; the data that ships with it is fictional. In this repository `ros` never writes your cards: it prints each change, you or your assistant paste it in, and you confirm it. The documentation calls this copy fallback. The prototype described in the [technical report](docs/technical-report.en.md) goes one step further and writes the confirmed change itself ([Supplementary Note 2](docs/technical-report-supplement.en.md#supplementary-note-2-session-operations-and-implementation-mappings)); [Appendix A](docs/user-manual.en.md#what-ros-writes-in-this-repository) lists which files `ros` does write here. The optional Dashboard, a browser page for looking over your cards and schedule, can write into `personal_vault/` after you confirm.
+
+It is not a hosted service, it does not do research for you, and it is not a complete personal knowledge base. This stage does not include working in a team, dependencies as fine as a single argument, or noticing a change while no command is running. The Dashboard and the plugin system work but are frozen, so no features are added to them in this stage. So far only the author has used it over months, and whether it helps has not been compared with simpler practice. [Supplementary Note 6](docs/technical-report-supplement.en.md) has the full list.
 
 ## What is in the folder
 
-- `examples/scheduler-demo/` and `08_exports/public_starter/` hold the fictional demos: the scheduler's demo vault, and the Dashboard's demo agenda with its onboarding examples.
-- `personal_vault/` holds your own material once you create it; Git ignores it.
-- `00_identity/` to `06_active_context/` are the layers of a vault (identity, knowledge, decisions, cognition, people, workflows, current state). Here they hold layer notes and method notes that are safe to publish; `personal_vault/` uses the same layout.
-- `07_archive/` keeps history that is safe to publish, `09_templates/` the card templates and data format conventions, `corpus/` stays empty because raw material is never committed, and `distilled/` holds short method summaries that are safe to publish.
-- `scripts/`, `config/`, `dashboard/` and `evals/` are the command-line tools, runtime configuration, optional Dashboard and tests.
+- `scripts/`, `config/` and `evals/` are the command-line tools, runtime configuration and tests; `dashboard/` is the optional Dashboard.
+- `examples/scheduler-demo/` and `08_exports/public_starter/` hold the fictional demos and the first-run guide.
+- `00_identity/` to `06_active_context/` are the layers of a vault (identity, knowledge, decisions, cognition, people, workflows, current state). Here they hold layer notes and method notes that are safe to publish; your own `personal_vault/` uses the same layout.
+- `07_archive/` keeps history that is safe to publish, `09_templates/` the card templates and data formats, `corpus/` stays empty because raw material is never committed, and `distilled/` holds short method summaries.
 
 ## Where to read next
 
-The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them, with one line on when to read each. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here.
-
-The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the prototype in Sections 1–8 and Appendices A–B, with [Supplementary Notes 1–6](docs/technical-report-supplement.en.md) supplied separately outside the PDFs; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
+The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the prototype in Sections 1–8 and Appendices A–B, with [Supplementary Notes 1–6](docs/technical-report-supplement.en.md) supplied separately; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
 
 ## Status
 

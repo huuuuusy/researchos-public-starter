@@ -49,7 +49,7 @@ In step 5 the reconfirmation is printed as a diff and not written, and in step 6
 
 ## Step 2 (optional): Walk through one session on the fixture
 
-If the demo made sense, go straight to step 3. To see the same kind of session one command at a time, use the fixture in `examples/scheduler-demo/`. Section 3 of the User Manual, under "Asking an assistant to draft: context, run, collect", lists the commands in order and says what each does; the daily ones are `today`, `context`, `admit` and `close`, and `run` and `collect` are only for handing a draft to another assistant, so you can skip them. The first is:
+If the demo made sense, go straight to step 3. To see the same kind of session one command at a time, use the fixture in `examples/scheduler-demo/`. Section 3 of the User Manual, under "Asking an assistant to draft: context, run, collect", lists the commands in order and says what each does; the daily ones are `today`, `context`, `propose`, `admit` and `close`, and `run` and `collect` are only for handing a draft to another assistant, so you can skip them. The first is:
 
 ```bash
 python3 scripts/ros.py --root examples/scheduler-demo today

@@ -49,7 +49,7 @@ python3 scripts/ros_demo.py --lang zh-CN
 
 ## 第 2 步（可选）：在夹具上走一遍会话
 
-演示看明白了，就直接到第 3 步。想一条命令一条命令地看同样的会话，用 `examples/scheduler-demo-zh/` 的夹具。用户手册第 3 节的「请助手起草：context、run、collect」按顺序列出这些命令并说明每条做什么；日常用的是 `today`、`context`、`admit` 和 `close`，`run` 和 `collect` 只在把起草交给另一个助手时用，可以跳过。第一条是：
+演示看明白了，就直接到第 3 步。想一条命令一条命令地看同样的会话，用 `examples/scheduler-demo-zh/` 的夹具。用户手册第 3 节的「请助手起草：context、run、collect」按顺序列出这些命令并说明每条做什么；日常用的是 `today`、`context`、`propose`、`admit` 和 `close`，`run` 和 `collect` 只在把起草交给另一个助手时用，可以跳过。第一条是：
 
 ```bash
 python3 scripts/ros.py --root examples/scheduler-demo-zh today

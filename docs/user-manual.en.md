@@ -2,17 +2,17 @@
   <strong>English</strong> | <a href="user-manual.zh.md">中文</a>
 </p>
 
-# ResearchOS User Manual
+# ReSearchOS User Manual
 
 This manual follows the order in which you get started, in five steps: see what this repository is, build your own vault, live through a first source change, let the vault grow, and then add your working style, maturity labels and the vault check. It works like a tutorial that walks you through once: each step says what you will use, what to do, what you should see and what you can do afterwards, and every command can be copied as a whole line. Section 6 collects the uses that sit outside this main line, including a browser-only setup, the optional Dashboard and picking up after an interruption; the appendices are reference material. For the shortest route, follow the [first-run guide](../08_exports/public_starter/onboarding-step-by-step.md), which takes you from running the demo to seeing one source change in your own vault; this manual is the reference behind it. The [System Reference](system-reference.en.md) defines states, governance boundaries, architecture, code owners and directories. The [Governance and Extension Guide](governance-guide.en.md) covers publication, customization, plugins, contribution and the license.
 
-This is the first stage of ResearchOS: one person, files on your own computer, decisions made at your own terminal. What the first stage includes and does not include is set out in one place in this manual, [Appendix D](#appendix-d-what-the-first-stage-covers), and again in the [README](../README.md#what-the-first-stage-includes-and-does-not-include), with the full list in Supplementary Note 6 of the technical report.
+This is the first stage of ReSearchOS: one person, files on your own computer, decisions made at your own terminal. What the first stage includes and does not include is set out in one place in this manual, [Appendix D](#appendix-d-what-the-first-stage-covers), and again in the [README](../README.md#what-this-release-does-and-does-not-do), with the full list in Supplementary Note 6 of the technical report.
 
 ## 1. Step 1: What this repository is
 
-ResearchOS Public Starter is the public starter edition of ResearchOS: a small, file-based tool for individual researchers. Your research is recorded in cards, and a card is an ordinary file on your computer; the examples that ship with it are all fictional. It does one thing: it keeps the judgments you have made usable after you change tools, change projects or come back weeks later. Day to day you use it inside an AI assistant such as Claude Code or Codex, or another command-line tool that can read and write local files; this is the primary execution route, and it is complete on its own: you state one goal, provide the minimum source, receive an answer or artifact, and any durable change waits for your approval and a check. The first loop needs no Dashboard, plugin, model setting or knowledge of the whole repository. The Dashboard is an optional web page that shows what you have in hand, the related material and what is waiting for your review, but it does not accept judgments for you or let the assistant do more.
+ReSearchOS Public Starter is the public starter edition of ReSearchOS: a small, file-based tool for individual researchers. Your research is recorded in cards, and a card is an ordinary file on your computer; the examples that ship with it are all fictional. It does one thing: it keeps the judgments you have made usable after you change tools, change projects or come back weeks later. Day to day you use it inside an AI assistant such as Claude Code or Codex, or another command-line tool that can read and write local files; this is the primary execution route, and it is complete on its own: you state one goal, provide the minimum source, receive an answer or artifact, and any durable change waits for your approval and a check. The first loop needs no Dashboard, plugin, model setting or knowledge of the whole repository. The Dashboard is an optional web page that shows what you have in hand, the related material and what is waiting for your review, but it does not accept judgments for you or let the assistant do more.
 
-The work is divided like this. You choose the question and judge what the evidence supports. Models and tools do parts of the work within a stated scope. ResearchOS remembers which source each result came from, whether you accepted it, what is still undecided and what comes next; when a source changes, the judgments that depend on it come back for you to recheck. It is not a hosted service, it does not do research by itself, it is not a complete personal knowledge base or a question-answering tool that works without evidence, and it is not a product that covers everything; while the vault is empty, it will not understand a research domain for you. Literature search, running experiments and general agent runtimes belong to specialized tools; [Related Research Tools](reference/RELATED_RESEARCH_TOOLS.md) describes the adjacent tools and why ResearchOS covers only this small part.
+The work is divided like this. You choose the question and judge what the evidence supports. Models and tools do parts of the work within a stated scope. ReSearchOS remembers which source each result came from, whether you accepted it, what is still undecided and what comes next; when a source changes, the judgments that depend on it come back for you to recheck. It is not a hosted service, it does not do research by itself, it is not a complete personal knowledge base or a question-answering tool that works without evidence, and it is not a product that covers everything; while the vault is empty, it will not understand a research domain for you. Literature search, running experiments and general agent runtimes belong to specialized tools; [Related Research Tools](reference/RELATED_RESEARCH_TOOLS.md) describes the adjacent tools and why ReSearchOS covers only this small part.
 
 This step builds nothing. You watch one demo: within five minutes you see how a judgment comes back to the researcher after the source it rests on has changed.
 
@@ -83,7 +83,7 @@ The demo output and these guides use a few words in a narrow sense. For a first 
 
 ### What you can do now
 
-You can say what ResearchOS takes care of: when a source changes, the judgments that depend on it come back for you to decide. You also recognize the words in the output. In the next step you build your own vault and write your first commitment, your first paper card and your first judgment.
+You can say what ReSearchOS takes care of: when a source changes, the judgments that depend on it come back for you to decide. You also recognize the words in the output. In the next step you build your own vault and write your first commitment, your first paper card and your first judgment.
 
 ## 2. Step 2: Build your own vault
 
@@ -104,7 +104,7 @@ Your own material lives in `personal_vault/`, a folder inside the repository you
 If you have not decided which route to take, or do not use a terminal yet, let the assistant act as a guide first and copy only the command it gives:
 
 ```text
-I do not know how to use ResearchOS Public Starter yet. Act as my guide. Read AGENTS.md only; if the environment already loaded it, do not reread it or scan the repository. Then explain in plain language: 1. what this project is for; 2. which path I should take now; 3. the next file or command; 4. what I should not put into a public repository. Do not write files yet; ask me at most two questions if needed.
+I do not know how to use ReSearchOS Public Starter yet. Act as my guide. Read AGENTS.md only; if the environment already loaded it, do not reread it or scan the repository. Then explain in plain language: 1. what this project is for; 2. which path I should take now; 3. the next file or command; 4. what I should not put into a public repository. Do not write files yet; ask me at most two questions if needed.
 ```
 
 **Route two: do it yourself.** The six steps below do the same thing as the assistant, with only the minimum set of files.
@@ -238,9 +238,9 @@ You have your own vault: one commitment, its project card, one paper card, and o
 
 ## 3. Step 3: The first source change
 
-In Step 2 you created a paper card and wrote a judgment that rests on it. This step is about what ResearchOS is mainly for: later the paper changes, for example the authors publish a correction, a benchmark revises its protocol or an archive corrects its catalogue, and the judgment that depends on it comes back to you, so that you decide whether it still holds.
+In Step 2 you created a paper card and wrote a judgment that rests on it. This step is about what ReSearchOS is mainly for: later the paper changes, for example the authors publish a correction, a benchmark revises its protocol or an archive corrects its catalogue, and the judgment that depends on it comes back to you, so that you decide whether it still holds.
 
-ResearchOS does not find out by itself that a paper was corrected. Once you know, you update the paper card, and it takes over from there: it finds every judgment that rests on that card and hands it to you.
+ReSearchOS does not find out by itself that a paper was corrected. Once you know, you update the paper card, and it takes over from there: it finds every judgment that rests on that card and hands it to you.
 
 ### What you will use in this step
 
@@ -332,7 +332,7 @@ The first line of `close` is the outcome of the session. When something is still
 
 ### How it knows
 
-The "Basis" line of a judgment records a version after each card path, for example `example-benchmark.md@4088b7e7`. The version is computed from the card's content, so it changes whenever the content changes. Each `today` compares the versions recorded in the basis with the cards' current versions and hands the judgment back to you when they differ. So keep the card accurate: write on the card whatever the paper changed. The clearer the card, the less work your recheck takes. When several judgments come back at once, `ros recheck` groups them by the card that changed and shows the lines that changed since the recorded version, when ResearchOS kept that text or the vault's Git history has it.
+The "Basis" line of a judgment records a version after each card path, for example `example-benchmark.md@4088b7e7`. The version is computed from the card's content, so it changes whenever the content changes. Each `today` compares the versions recorded in the basis with the cards' current versions and hands the judgment back to you when they differ. So keep the card accurate: write on the card whatever the paper changed. The clearer the card, the less work your recheck takes. When several judgments come back at once, `ros recheck` groups them by the card that changed and shows the lines that changed since the recorded version, when ReSearchOS kept that text or the vault's Git history has it.
 
 For the same reason, base a judgment on the cards it rests on, not on its commitment: the commitment's version includes its dates and next step, so a judgment based on it would come back each time you update them. If a judgment rests on one section of a card that you keep editing, write the basis in the draft as `card.md#Heading`: `admit` fills in that section's version as it does for a whole card, and edits elsewhere in the card no longer bring the judgment back. For a judgment you already have, write the new block as in Appendix B.
 
@@ -394,7 +394,7 @@ Run on today's date, `today` on the demo vault also lists the demo vault's exist
 
 ### What you can do now
 
-When a paper, a protocol or other material changes, you update the card, see the judgments that depend on it come back, and choose to keep, change or defer each one; when you need to, you also have an assistant draft a judgment and then decide whether to keep it. This is what ResearchOS does every day. In the next step you record more papers, people and meetings in the vault and write a summary for this direction, so that the assistant knows which cards to read for which task.
+When a paper, a protocol or other material changes, you update the card, see the judgments that depend on it come back, and choose to keep, change or defer each one; when you need to, you also have an assistant draft a judgment and then decide whether to keep it. This is what ReSearchOS does every day. In the next step you record more papers, people and meetings in the vault and write a summary for this direction, so that the assistant knows which cards to read for which task.
 
 ## 4. Step 4: Let the vault grow
 
@@ -524,7 +524,7 @@ When there is a concrete task, hand over the source directly:
 ```text
 I have a PDF: [link or local path]. It is [public / submitted / internal / boundary unclear].
 
-Use ResearchOS to help me understand it and relate it to [my task]. Read AGENTS.md first and only the smallest workflow or target files needed. Return the source boundary, a short reading note, candidate claims, proposed save target, and what needs my confirmation. Do not write durable memory until I approve the candidate and its evidence boundary.
+Use ReSearchOS to help me understand it and relate it to [my task]. Read AGENTS.md first and only the smallest workflow or target files needed. Return the source boundary, a short reading note, candidate claims, proposed save target, and what needs my confirmation. Do not write durable memory until I approve the candidate and its evidence boundary.
 ```
 
 The assistant should say what it read and what it intentionally left unread, which route fits, which privacy or export boundary applies, and whether its result is an answer, an artifact or a proposed durable change. A good reading note says what the source says, how you read it, one limitation, what is still missing and the next step, and it keeps what the source supports apart from what has not been tested.
@@ -744,9 +744,9 @@ The personal-vault projection is written to the git-ignored `dashboard/data/rese
 
 ### Picking up after an interruption
 
-After an interruption, leave a short handoff in `personal_vault/`: the question, the sources and their versions, the last confirmed judgment (or "none"), the candidates not yet decided, and the next step. A handoff is only a note; it does not approve the candidates in it. When you come back, first check whether the sources changed, then carry on; what you already approved stays approved within its original scope, so nobody needs to ask again. The command that checks whether a handoff still matches its sources is in the System Reference, under [Resuming after an interruption and changes made outside ResearchOS](system-reference.en.md#resuming-after-an-interruption-and-changes-made-outside-researchos).
+After an interruption, leave a short handoff in `personal_vault/`: the question, the sources and their versions, the last confirmed judgment (or "none"), the candidates not yet decided, and the next step. A handoff is only a note; it does not approve the candidates in it. When you come back, first check whether the sources changed, then carry on; what you already approved stays approved within its original scope, so nobody needs to ask again. The command that checks whether a handoff still matches its sources is in the System Reference, under [Resuming after an interruption and changes made outside ReSearchOS](system-reference.en.md#resuming-after-an-interruption-and-changes-made-outside-researchos).
 
-### Files changed outside ResearchOS
+### Files changed outside ReSearchOS
 
 If you or an assistant edit a card directly rather than through `ros`, `ros` never handled that change, so its records hold no approval for it. To keep evidence, save the change as a diff, the words in which you agreed, which files changed and the result of any check. The same System Reference section has the details.
 
@@ -868,15 +868,33 @@ A call relayed by an assistant is only recorded as asserted, and the item keeps 
 
 ## Appendix C: Safety and common mistakes
 
+### Before you start: what you need
+
+You do not need to code, but you need three things. The provider details below were checked in December 2026 and may have changed since.
+
+1. An AI assistant that can run commands on your computer. If you have never used one, the easiest is the [Claude desktop app](https://claude.com/download): sign in and open its Code tab ([guide](https://code.claude.com/docs/en/desktop)). OpenAI's [Codex](https://openai.com/codex/) works too. Both need a paid plan, such as Claude Pro or ChatGPT Plus; see their sites for prices. Neither Claude nor ChatGPT is offered in mainland China, and signing up and paying must happen in a supported country or region, so check first if you are there.
+2. Python 3.10 or newer. Type `python3 --version` in a terminal to check. On a Mac, the first `python3` may ask you to install the "command line developer tools", which usually brings only 3.9; if the version is too old, install it from [python.org](https://www.python.org/downloads/), or ask the assistant to walk you through it. Windows needs WSL first, which is harder; a Mac is the easier start.
+3. A little patience with confirmation prompts. With default settings, each time the assistant wants to run a command or change a file, it asks first: read what it says it will do, then allow it. A few confirmations must be typed by you in a terminal, and the assistant gives you the command; the terminal is the Terminal app on a Mac, and the Claude desktop app's Code tab also has a terminal pane.
+
+### Where your material goes
+
+Cards are ordinary files on your computer, in `personal_vault/` inside the downloaded repository folder. Git ignores that folder, so a normal commit and push leave it out; that is not a security boundary. If the repository sits in a synced folder such as iCloud Desktop & Documents, OneDrive or Dropbox, the sync software uploads it anyway, and a clone that contains real material must never be pushed to a public remote. Nothing backs it up either: deleting the repository folder deletes it, so include it in your usual backups. ReSearchOS's command-line tools do not use the network, but the files your assistant reads and what you say in the conversation are sent to the assistant's provider (Anthropic or OpenAI) for processing. Labels such as `private` on a card decide only what `ros context` packs; they do not stop the assistant from opening a file.
+
+### What to keep away from the assistant
+
+Keep the following out of this folder and away from the assistant: raw participant or client data, case records that identify a person, interview recordings and transcripts, ethics applications and consent forms that contain personal information, manuscripts you are reviewing and others' unpublished manuscripts or data, and unpublished grant ideas you would not hand to the provider. When a card needs to mention such material, write only where it is and what it is (for example "ethics approval, on the university drive"), not its content. Where your institution or ethics board has rules on AI tools, those rules come first. The [peer-review workflow](../05_workflows/research_work/peer-review.md) follows the same rule: the assistant works from your own notes, not the manuscript.
+
+### Repository safety and common mistakes
+
 Do not expose the Dashboard to the public internet. Do not commit API keys, tokens, `.env` files or local runtime configuration, and do not add real sensitive people, unpublished manuscripts, real relationship notes, raw corpus payloads or personal runtime logs to this repository. Before a release, `python3 scripts/validate_public_safety.py` checks for these.
 
-The public demo is about 19 MB of tracked files, roughly 100 MB with Git history, and does not copy a private vault. ResearchOS does not govern your disk space: in personal-vault and private runtimes the local Work Session intake accepts the research materials you select without a product-level file-type, size, count or age quota and is limited only by the local filesystem and runtime, while the public demo accepts uploads of up to 1 GiB per file. Neither deletes your materials because of a space threshold. It bounds only the debris it generates, as listed in the [low-redundancy runtime contract](system-reference.en.md#low-redundancy-runtime-contract); low free space or substantial session copies produce a non-blocking advisory.
+The public demo is about 19 MB of tracked files, roughly 100 MB with Git history, and does not copy a private vault. ReSearchOS does not govern your disk space: in personal-vault and private runtimes the local Work Session intake accepts the research materials you select without a product-level file-type, size, count or age quota and is limited only by the local filesystem and runtime, while the public demo accepts uploads of up to 1 GiB per file. Neither deletes your materials because of a space threshold. It bounds only the debris it generates, as listed in the [low-redundancy runtime contract](system-reference.en.md#low-redundancy-runtime-contract); low free space or substantial session copies produce a non-blocking advisory.
 
 The usual mistakes are scanning the whole repository before the task is clear, treating an agent answer as confirmed memory, treating the Dashboard's JSON data or browser state as the authoritative record, adding real material outside `personal_vault/` or pushing a clone that contains it to a public remote, writing secrets into Markdown or tracked configuration, deleting the fictional examples, and expecting an empty vault to understand a research domain. You are using the system correctly when the assistant names what it read and skipped, each source has a boundary, every interpretation begins as a candidate, and each durable change ends with either a validation result or a named missing-evidence item.
 
 ## Appendix D: What the first stage covers
 
-This is the first stage of ResearchOS: one person, files on your own computer, decisions made at your own terminal. This appendix says in one place what this repository does and does not do; the rest of the manual mentions it only where it is needed.
+This is the first stage of ReSearchOS: one person, files on your own computer, decisions made at your own terminal. This appendix says in one place what this repository does and does not do; the rest of the manual mentions it only where it is needed.
 
 This repository prints changes for you to paste in and never writes them itself; the documentation calls this copy fallback, or copy-only. It shares its core code with the prototype in the technical report, and all the data it ships is fictional. It can read cards, run checks, prepare task packets for an assistant and show planned changes, but it never claims that something was done for you or that your lasting record changed. Scheduling, writing an admitted change, maintenance writes and recording that a step is done exist only in the prototype. The [technical report](technical-report.en.md) describes that prototype, which can do more than this repository; its claims are not a list of what this repository does. The same code can be used in three ways:
 
@@ -907,7 +925,7 @@ This fictional comparison reuses the [worked session in Section 4.1 of the repor
 
 *Figure 1 of the report. A build system rebuilds on its own; research state waits for the researcher. When the paper's second benchmark set (set 2) is corrected, the evidence the judgment J draws from set 1 is kept, the evidence from set 2 must be rechecked, the re-appearance condition stays open, and another session's proposal, which the paper does not support, is refused. Only the researcher's admission writes.*
 
-The demo you can actually run in Steps 1 and 3 uses a different fictional demo vault; it does not perform the report's admission and does not narrow a judgment to a part. Neither example shows that ResearchOS does better than writing a one-page handoff note by hand each time.
+The demo you can actually run in Steps 1 and 3 uses a different fictional demo vault; it does not perform the report's admission and does not narrow a judgment to a part. Neither example shows that ReSearchOS does better than writing a one-page handoff note by hand each time.
 
 ## Appendix E: For maintainers
 
@@ -923,7 +941,7 @@ This step is optional and only changes the public demo projection. `python3 scri
 
 ### Local execution providers
 
-Besides the agent route and the Dashboard, you can read the Markdown directly in an editor or on GitHub to understand the directories, cases and manuals. The Codex app suits AI-assisted reading and editing, and the Codex CLI executes small handoffs and records logs; ResearchOS has no remote API provider. ResearchOS does not include Codex, and the public Dashboard never starts it. To execute a copied packet in a separate private agent task, install OpenAI's Codex app or CLI following its current official instructions, and check it with `command -v codex` and `codex --version`. The macOS desktop app may bundle the CLI at `/Applications/Codex.app/Contents/Resources/codex`; if `codex --version` fails but that file exists, add it to `PATH` or set `alias codex="/Applications/Codex.app/Contents/Resources/codex"`. Never write login tokens, API keys or account details into the repository.
+Besides the agent route and the Dashboard, you can read the Markdown directly in an editor or on GitHub to understand the directories, cases and manuals. The Codex app suits AI-assisted reading and editing, and the Codex CLI executes small handoffs and records logs; ReSearchOS has no remote API provider. ReSearchOS does not include Codex, and the public Dashboard never starts it. To execute a copied packet in a separate private agent task, install OpenAI's Codex app or CLI following its current official instructions, and check it with `command -v codex` and `codex --version`. The macOS desktop app may bundle the CLI at `/Applications/Codex.app/Contents/Resources/codex`; if `codex --version` fails but that file exists, add it to `PATH` or set `alias codex="/Applications/Codex.app/Contents/Resources/codex"`. Never write login tokens, API keys or account details into the repository.
 
 This repository registers two local providers, `codex` and `claude_code`, and both are `copy_only` here. `python3 scripts/runtime_profile_cli.py list --scope public_starter` shows the public copy-only profile and `show --profile codex --scope public_starter` shows how one reserved provider projects in this edition; neither needs credentials or network access. The public Dashboard defaults to:
 
