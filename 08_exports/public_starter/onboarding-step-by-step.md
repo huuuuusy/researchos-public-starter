@@ -3,7 +3,7 @@ type: onboarding_guide
 title: "First Run: From the Demo to Your Own Vault"
 status: ready
 created: 2026-06-26
-updated: 2026-11-07
+updated: 2026-12-11
 tags:
   - public-starter
   - onboarding
@@ -19,7 +19,7 @@ exportable_to:
 
 ## Agent Summary: What this guide does
 
-This is the single first-run path. `python3 scripts/plan_context.py first_run_onboarding` points to it, and so do the README and the User Manual. It takes a new user from the fictional demo to a personal vault with one commitment, one card and one judgment, in five steps: run the demo, walk through one session on the demo fixture, start your own vault in the git-ignored `personal_vault/` and add a judgment, optionally open it in the Dashboard, and check that the first run is done. Each step says what to do, what you should see and what to do if it looks different. The user can run every step in a terminal, or an assistant can propose each command and wait for confirmation. Real material goes only into `personal_vault/`, and nothing in this guide writes durable memory without the user's approval.
+This is the single first-run path. `python3 scripts/plan_context.py first_run_onboarding` points to it, and so do the README and the User Manual. It takes a new user from the fictional demo to a personal vault with one commitment, one card and one judgment, in five steps: run the demo, optionally walk through one session on the demo fixture, start your own vault in the git-ignored `personal_vault/` and add a judgment, optionally open it in the Dashboard, and check that the first run is done. Each step says what to do, what you should see and what to do if it looks different. The user can run every step in a terminal, or an assistant can propose each command and wait for confirmation. Real material goes only into `personal_vault/`, and nothing in this guide writes durable memory without the user's approval.
 
 ## Before you begin
 
@@ -27,7 +27,7 @@ By hand, you need only Python 3.10 or newer and a terminal in the repository fol
 
 The output uses a few words in a narrow sense, such as commitment, candidate and admission. Section 1 of the User Manual (`docs/user-manual.en.md`, "Words you will meet") explains each in one line.
 
-The easiest way through this guide is to let an assistant such as Claude Code or Codex do it with you: paste the one-sentence prompt from the README, and it downloads the repository, asks for your publication list, a few papers or other sources, your collaborators and one project, and builds your vault from them, following the "First Run" section of `AGENTS.md`. This guide is the reference for that walk-through and for doing it by hand. An assistant following it should name the step it is on, propose one command or edit at a time, and write no file until the user confirms.
+The easiest way through this guide is to let an assistant such as Claude Code or Codex do it with you: paste the one-sentence prompt from the README, and it downloads the repository, asks for one project and the one or two sources your view of it rests on, and builds your vault from them, following the "First Run" section of `AGENTS.md`. This guide is the reference for that walk-through and for doing it by hand. An assistant following it should name the step it is on, propose one command or edit at a time, and write no file until the user confirms.
 
 ## Step 1: Run the demo
 
@@ -47,15 +47,15 @@ In step 5 the reconfirmation is printed as a diff and not written, and in step 6
 
 **If it looks different.** If `python3` is not found or the script stops with a syntax error, check that `python3 --version` reports 3.10 or newer. On Windows outside WSL it cannot run, because the file locks it needs are missing. For Chinese output, add `--lang zh-CN`.
 
-## Step 2: Walk through one session on the fixture
+## Step 2 (optional): Walk through one session on the fixture
 
-The demo ran by itself. Now run the same kind of session one command at a time on the fixture in `examples/scheduler-demo/`. Section 3 of the User Manual, under "Asking an assistant to draft: context, run, collect", lists the six commands in order (`today`, `context`, `run`, `collect`, `admit` and `close`) and says what each does. The first is:
+If the demo made sense, go straight to step 3. To see the same kind of session one command at a time, use the fixture in `examples/scheduler-demo/`. Section 3 of the User Manual, under "Asking an assistant to draft: context, run, collect", lists the commands in order and says what each does; the daily ones are `today`, `context`, `admit` and `close`, and `run` and `collect` are only for handing a draft to another assistant, so you can skip them. The first is:
 
 ```bash
 python3 scripts/ros.py --root examples/scheduler-demo today
 ```
 
-**What you should see.** `today` opens a session and lists the fixture's commitment under "To decide". `run` writes a task packet and prints a run id; `collect` reads the sample answer back and prints a candidate id; you type each id into the next command. `admit` prints a diff and says that nothing was written or admitted. `close` ends the session and lists the candidate as undecided:
+**What you should see.** `today` opens a session and lists the fixture's commitment under "To decide". If you try `run` and `collect`, `run` writes a task packet and prints a run id, `collect` reads the sample answer back and prints a candidate id, and you type each id into the next command. `admit` prints a diff and says that nothing was written or admitted. `close` ends the session and lists the candidate as undecided:
 
 ```text
 Candidates returned or proposed since this session started that are neither admitted nor declined (nothing written):
@@ -109,9 +109,9 @@ Candidates returned or proposed since this session started that are neither admi
 
    Fill in `title` and replace the `# Project name` heading with the same name; `ros` shows the card under that title. Write the `Agent Summary` so it makes sense on its own, record the results with their sources, one thing still to verify, and where the originals are under "Evidence boundary"; then delete the "How to fill in" note. For a paper, start from `09_templates/basic/paper.md` instead. `examples/starter-cards/en/` shows every kind of card filled in. If you would rather start from a short profile, ask the assistant to draft an intake note like the [material-intake note example](onboarding-intake-note-example.md) first.
 
-   Around the project, a few more cards give the vault your own context: a profile card at `personal_vault/00_identity/profile.md` from `09_templates/basic/person.md` with `relationship_type: self` (name, affiliation, themes, representative works, taken from your homepage, Google Scholar, ORCID or DBLP page or the research part of your CV), three to five paper cards under `personal_vault/01_knowledge/papers/` from `09_templates/basic/paper.md`, and a card in the vault's people folder, under `collaborators/`, for each coauthor who appears on two or more of those papers, with `relationship_type: candidate` and only the papers you share. Point the project card's `related_papers` to the papers it builds on.
+   Later, once one loop has worked, a few more cards give the vault your own context; none is needed for the first run: a profile card at `personal_vault/00_identity/profile.md` from `09_templates/basic/person.md` with `relationship_type: self` (name, affiliation, themes, representative works, taken from your homepage, Google Scholar, ORCID or DBLP page or the research part of your CV), three to five paper cards under `personal_vault/01_knowledge/papers/` from `09_templates/basic/paper.md`, and a card in the vault's people folder, under `collaborators/`, for each coauthor who appears on two or more of those papers, with `relationship_type: candidate` and only the papers you share. Point the project card's `related_papers` to the papers it builds on.
 
-4. Add the two entry pages an assistant reads first in every later session: `personal_vault/00_identity/research-identity.md` from `09_templates/basic/research-identity.md`, and a direction summary under `personal_vault/01_knowledge/capsules/` from `09_templates/basic/capsule.md` that says which card to read for which task. This is the walk-through an assistant follows in steps 2 to 6 of the "First Run" section of `AGENTS.md`. Set `sensitivity` to `internal` on the paper, project and summary cards and to `sensitive` on the profile and collaborator cards: `ros context` hands internal cards to the assistant, leaves a sensitive one out unless you run it in your own terminal and confirm (it then prints there, for you to copy what the task needs), and never packs a private one.
+4. Optional, also for later: add the two entry pages an assistant reads first in every later session: `personal_vault/00_identity/research-identity.md` from `09_templates/basic/research-identity.md`, and a direction summary under `personal_vault/01_knowledge/capsules/` from `09_templates/basic/capsule.md` that says which card to read for which task. An assistant adds these, with the profile and collaborators, only after the first loop, as the end of the "First Run" section of `AGENTS.md` says. Set `sensitivity` to `internal` on the paper, project and summary cards and to `sensitive` on the profile and collaborator cards: `ros context` hands internal cards to the assistant, leaves a sensitive one out unless you run it in your own terminal and confirm (it then prints there, for you to copy what the task needs), and never packs a private one.
 
 5. Check the vault:
 
@@ -191,7 +191,7 @@ The first run is done when:
 - Keep phone numbers, home addresses, identifiers, signatures and unrelated CV details out of cards.
 - Treat coauthorship as a coauthor candidate only, not as supervision, friendship or future collaboration.
 - Keep every generated interpretation a candidate until the user confirms it.
-- Keep the first run to one profile, a few papers, the recurring coauthors and one project; leave bulk imports, plugins and deeper reading until one loop has worked.
+- Keep the first run to one project, one or two sources and one judgment; leave the profile, more papers, coauthors, bulk imports, plugins and deeper reading until one loop has worked.
 
 ## Only after the first run
 

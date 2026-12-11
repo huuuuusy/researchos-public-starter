@@ -3,7 +3,7 @@ type: onboarding_guide
 title: "首次上手：从示例到自己的库"
 status: ready
 created: 2026-06-26
-updated: 2026-11-07
+updated: 2026-12-11
 tags:
   - public-starter
   - onboarding
@@ -19,7 +19,7 @@ exportable_to:
 
 ## Agent Summary：这份说明解决什么
 
-这是唯一的首次上手路线。`python3 scripts/plan_context.py first_run_onboarding` 指向它，README 和用户手册也指向它。它带新用户从虚构示例走到一个有一项承诺、一张卡片和一条判断的个人库，共五步：跑一遍演示，在演示夹具上走一遍会话，在 Git 忽略的 `personal_vault/` 里建自己的库并加一条判断，需要时用 Dashboard 打开它，最后核对第一轮是否完成。每一步都写明做什么、应该看到什么、看到的不一样时怎么办。每一步都可以由用户在终端里完成，也可以由助手提出命令、等用户确认后执行。真实材料只进入 `personal_vault/`，本说明里的任何一步都不会在用户批准前写入长期记忆。
+这是唯一的首次上手路线。`python3 scripts/plan_context.py first_run_onboarding` 指向它，README 和用户手册也指向它。它带新用户从虚构示例走到一个有一项承诺、一张卡片和一条判断的个人库，共五步：跑一遍演示，需要时在演示夹具上走一遍会话，在 Git 忽略的 `personal_vault/` 里建自己的库并加一条判断，需要时用 Dashboard 打开它，最后核对第一轮是否完成。每一步都写明做什么、应该看到什么、看到的不一样时怎么办。每一步都可以由用户在终端里完成，也可以由助手提出命令、等用户确认后执行。真实材料只进入 `personal_vault/`，本说明里的任何一步都不会在用户批准前写入长期记忆。
 
 ## 开始前
 
@@ -27,7 +27,7 @@ exportable_to:
 
 输出里有几个词用的是特定意思，比如承诺、候选、准入。用户手册第 1 节（`docs/user-manual.zh.md` 的「你会遇到的词」）每个用一句话说明。
 
-最省事的是让 Claude Code、Codex 这类助手陪你走完本说明：把 README 里那一句话发给它，它会下载仓库，问你要发表清单、几篇论文或其他来源、合作者和一个项目，再据此建好你的库，依据是 `AGENTS.md` 的「First Run」一节。本说明是这一过程以及自己动手时的参考。按本说明工作的助手应说明当前在第几步，每次只提出一条命令或一处修改，用户确认前不写任何文件。
+最省事的是让 Claude Code、Codex 这类助手陪你走完本说明：把 README 里那一句话发给它，它会下载仓库，问你一个项目和你对它的看法所依据的一两篇来源，再据此建好你的库，依据是 `AGENTS.md` 的「First Run」一节。本说明是这一过程以及自己动手时的参考。按本说明工作的助手应说明当前在第几步，每次只提出一条命令或一处修改，用户确认前不写任何文件。
 
 ## 第 1 步：跑一遍演示
 
@@ -47,15 +47,15 @@ python3 scripts/ros_demo.py --lang zh-CN
 
 **看到的不一样时。** 找不到 `python3`，或者脚本报语法错误，先看 `python3 --version` 是否为 3.10 或更高。在 WSL 之外的 Windows 上跑不起来，因为缺它需要的文件锁。不带 `--lang` 时输出英文。
 
-## 第 2 步：在夹具上走一遍会话
+## 第 2 步（可选）：在夹具上走一遍会话
 
-演示是自动跑完的。现在在 `examples/scheduler-demo-zh/` 的夹具上，一条命令一条命令地走一遍同样的会话。用户手册第 3 节的「请助手起草：context、run、collect」按顺序列出六条命令（`today`、`context`、`run`、`collect`、`admit` 和 `close`），并说明每条做什么。第一条是：
+演示看明白了，就直接到第 3 步。想一条命令一条命令地看同样的会话，用 `examples/scheduler-demo-zh/` 的夹具。用户手册第 3 节的「请助手起草：context、run、collect」按顺序列出这些命令并说明每条做什么；日常用的是 `today`、`context`、`admit` 和 `close`，`run` 和 `collect` 只在把起草交给另一个助手时用，可以跳过。第一条是：
 
 ```bash
 python3 scripts/ros.py --root examples/scheduler-demo-zh today
 ```
 
-**应该看到什么。** `today` 开启会话，在「待判断」下列出夹具里的承诺。`run` 写出任务包并打印 run id；`collect` 读回示例回答，打印候选 id；每个 id 都要填进下一条命令。`admit` 打印一段 diff，并说明未写入、未准入。`close` 结束会话，把这个候选列为尚未决定：
+**应该看到什么。** `today` 开启会话，在「待判断」下列出夹具里的承诺。如果试了 `run` 和 `collect`：`run` 写出任务包并打印 run id，`collect` 读回示例回答、打印候选 id，每个 id 都要填进下一条命令。`admit` 打印一段 diff，并说明未写入、未准入。`close` 结束会话，把这个候选列为尚未决定：
 
 ```text
 本次会话开始以来回收或登记、尚未准入也未拒绝的候选（未写入）：
@@ -109,9 +109,9 @@ python3 scripts/ros.py --root examples/scheduler-demo-zh today
 
    填好 `title`，把 `# 项目名` 标题换成同一个名字；`ros` 用这个标题显示卡片。`Agent Summary` 要能单独读懂；已有结果写明出处，写一件待核的事，在「证据边界」里写明原件在哪里；最后删掉「填写说明」。论文卡片改用 `09_templates/basic/paper.zh.md`。每类卡填好的样子见 `examples/starter-cards/zh-CN/`。想先从一份简短的个人简介开始，可以请助手先起草一份[材料接入笔记示例](onboarding-intake-note-example.zh.md)那样的接入笔记。
 
-   在项目之外，再建几张卡片，库里就有了你自己的背景：用 `09_templates/basic/person.zh.md` 在 `personal_vault/00_identity/profile.md` 建一张个人档案卡，`relationship_type: self`（姓名、单位、研究方向、代表作，取自你的主页、Google Scholar、ORCID 或 DBLP 页面，或简历里的科研部分）；用 `09_templates/basic/paper.zh.md` 在 `personal_vault/01_knowledge/papers/` 下建三到五张论文卡；这些论文里出现两次及以上的合作者，各在库的人物文件夹中的 `collaborators/` 下建一张卡，`relationship_type: candidate`，只写一起发表过的论文。项目卡片的 `related_papers` 指向它所依据的论文。
+   等一个闭环跑通之后，再建几张卡片，库里就有了你自己的背景；第一轮一张都不需要：用 `09_templates/basic/person.zh.md` 在 `personal_vault/00_identity/profile.md` 建一张个人档案卡，`relationship_type: self`（姓名、单位、研究方向、代表作，取自你的主页、Google Scholar、ORCID 或 DBLP 页面，或简历里的科研部分）；用 `09_templates/basic/paper.zh.md` 在 `personal_vault/01_knowledge/papers/` 下建三到五张论文卡；这些论文里出现两次及以上的合作者，各在库的人物文件夹中的 `collaborators/` 下建一张卡，`relationship_type: candidate`，只写一起发表过的论文。项目卡片的 `related_papers` 指向它所依据的论文。
 
-4. 建以后每次会话助手最先读的两张入口页：用 `09_templates/basic/research-identity.zh.md` 在 `personal_vault/00_identity/research-identity.md` 写研究身份摘要，用 `09_templates/basic/capsule.zh.md` 在 `personal_vault/01_knowledge/capsules/` 下写一份方向摘要，说明做什么任务读哪张卡。助手按 `AGENTS.md`「First Run」一节第 2 到 6 步走的就是这条路。论文、项目和摘要卡把 `sensitivity` 设为 `internal`，个人档案和合作者卡设为 `sensitive`：`ros context` 会把 internal 的卡交给助手；sensitive 的卡助手取不到，要你在自己的终端运行并确认，内容印在你的终端里，你再把任务需要的部分复制给助手；private 的卡从不打包。
+4. 可选，同样留到以后：建以后每次会话助手最先读的两张入口页：用 `09_templates/basic/research-identity.zh.md` 在 `personal_vault/00_identity/research-identity.md` 写研究身份摘要，用 `09_templates/basic/capsule.zh.md` 在 `personal_vault/01_knowledge/capsules/` 下写一份方向摘要，说明做什么任务读哪张卡。助手只在第一圈跑通之后才补这些，连同个人档案和合作者，见 `AGENTS.md`「First Run」一节末尾。论文、项目和摘要卡把 `sensitivity` 设为 `internal`，个人档案和合作者卡设为 `sensitive`：`ros context` 会把 internal 的卡交给助手；sensitive 的卡助手取不到，要你在自己的终端运行并确认，内容印在你的终端里，你再把任务需要的部分复制给助手；private 的卡从不打包。
 
 5. 检查这个库：
 
@@ -191,7 +191,7 @@ ResearchOS personal vault dashboard
 - 电话、住址、证件号、签名和与研究无关的 CV 信息不写入卡片。
 - 合著关系只说明对方是「合著者候选」，不推断指导、私交或未来合作。
 - 每个生成的解释在用户确认前都是候选。
-- 第一次只建一份档案、几篇论文、反复出现的合作者和一个项目；批量导入、插件和深读等一个闭环跑通后再做。
+- 第一次只建一个项目、一两个来源和一条判断；个人档案、更多论文、合作者、批量导入、插件和深读等一个闭环跑通后再做。
 
 ## 第一轮之后
 
