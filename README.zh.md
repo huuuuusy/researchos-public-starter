@@ -2,14 +2,7 @@
   <a href="README.md">English</a> | <strong>中文</strong>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/researchos-logo-dark.svg">
-    <img src="docs/assets/brand/researchos-logo.svg" alt="ReSearchOS" width="320">
-  </picture>
-</p>
-
-# ReSearchOS
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/researchos-mark-dark.svg"><img src="docs/assets/brand/researchos-mark.svg" alt="" width="56" align="absmiddle"></picture> ReSearchOS
 
 **跨 AI 会话保留科研判断和它的依据，已记录的来源变了，就重新审视这些判断。**
 

@@ -2,14 +2,7 @@
   <strong>English</strong> | <a href="README.zh.md">中文</a>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/researchos-logo-dark.svg">
-    <img src="docs/assets/brand/researchos-logo.svg" alt="ReSearchOS" width="320">
-  </picture>
-</p>
-
-# ReSearchOS
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/researchos-mark-dark.svg"><img src="docs/assets/brand/researchos-mark.svg" alt="" width="56" align="absmiddle"></picture> ReSearchOS
 
 **Keep research judgments and their evidence across AI sessions, and revisit them when recorded sources change.**
 
