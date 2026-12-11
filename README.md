@@ -11,7 +11,7 @@
 
 # ReSearchOS
 
-**Keep your research judgment yours.**
+**Keep research judgments and their evidence across AI sessions, and revisit them when recorded sources change.**
 
 ReSearchOS is a folder of plain Markdown files on your own computer, plus a few commands. As you work with AI assistants across many sessions, it keeps each research judgment you reach together with the sources it rests on and where it holds. When a recorded source has changed, the next command you run hands the judgments that depend on it back to you, and you decide whether to keep, narrow or leave them open. It is for individual researchers who carry judgments over months.
 
