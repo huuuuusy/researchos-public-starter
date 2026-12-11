@@ -29,6 +29,7 @@ The documents are listed in the order a newcomer needs them. Read the one that a
 ## Background
 
 - [Technical report](technical-report.en.md) ([English PDF](technical-report.en.pdf) · [Chinese PDF](technical-report.zh.pdf)): read it when you want to know why the architecture looks this way and what evidence supports it. It has Sections 1–8 and Appendices A–B, and [Supplementary Notes 1–6](technical-report-supplement.en.md) are kept outside the PDFs. The report describes the prototype and has not been peer reviewed; current contracts, the guides and the release gates govern actual behavior.
+- [V1.5 release notes](releases/v1.5.0.md): a four-step first run, a recut README, setup and privacy details in the User Manual, and a lead animation that opens on its finished picture.
 - [V1.4 release notes](releases/v1.4.0.md): `ros recheck` groups the judgments whose basis changed and shows what changed; a basis can name one section of a card; commitment fields keep a `#` in their text.
 - [V1.3 release notes](releases/v1.3.0.md): working style that grows from your corrections, craft in the workflows, carrying lessons across projects, cleanup, and technical report V13.
 - [V1.2.1 release notes](releases/v1.2.1.md): the User Manual reordered into five steps, and two fixes found by walking it.

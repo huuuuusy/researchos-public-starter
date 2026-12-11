@@ -6,6 +6,17 @@ The format follows the spirit of [Keep a Changelog](https://keepachangelog.com/e
 
 The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
 
+## [Unreleased]
+
+Release candidate `v1.5.0-rc.1`. Documentation, figures and first-run instructions only: `ros` and its outputs are unchanged, `ros` here stays copy-only, and the rules for judgments and admission are unchanged. See the [V1.5 release notes](docs/releases/v1.5.0.md).
+
+### Changed
+
+- The First Run in `AGENTS.md` and `docs/reference/AGENTS.zh.md` has four steps: one current project, its one or two sources and one judgment; profile, papers and collaborators come after the first loop works. The first-run guide marks the demo walkthrough optional and lists `today`, `context`, `propose`, `admit` and `close` as the daily commands.
+- The README is recut around the problem, one getting-started path, how it works and one scope section, with a new opening line, the icon beside the title and the correct count of 14 subcommands.
+- Setup, provider and privacy details move from the README to User Manual Appendix C; the README no longer says the personal vault is "never" committed.
+- The lead animation opens on its finished frame and sits under the opening paragraph; the User Manual spells the name ReSearchOS.
+
 ## [1.4.0] - 2026-12-05
 
 Tagged `v1.4.0`. The rules for judgments and admission are unchanged, and `ros` here stays copy-only. See the [V1.4 release notes](docs/releases/v1.4.0.md).
