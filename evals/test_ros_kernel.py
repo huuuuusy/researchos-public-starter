@@ -18,7 +18,7 @@ import tempfile
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -685,6 +685,37 @@ class RosKernelTest(unittest.TestCase):
                         "--except", "j-three")
         self.assertEqual(both["reconfirmed"], ["j-two"], "两个变了的来源都列上，才一起确认")
         self.assertEqual(both["skipped"], ["j-three"])
+
+    # -- four source changes (R5 acceptance, 12-13): what the kernel does and does not claim --------
+    def recheck_ids(self) -> dict:
+        return {group["source"]: sorted(j["id"] for j in group["judgments"]) for group in self.ros("recheck")["groups"]}
+
+    def test_a_changed_source_touches_only_its_own_judgments_and_keeps_one_recheck(self) -> None:
+        self.confirmed_judgment("j-on-s", "01_knowledge/projects/alpha.md")
+        self.confirmed_judgment("j-on-t", "01_knowledge/projects/beta.md")
+        # An effect reversal and a layout-only edit look the same to the kernel: the recorded version moved.
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2: effect reversed\n")
+        first = self.open_rules(self.boundary())["basis_recheck"]
+        self.assertEqual(self.recheck_ids(), {"01_knowledge/projects/alpha.md": ["j-on-s"]}, "引用另一来源的判断不被碰到")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\n\nEvidence v2: effect reversed\n")
+        self.assertEqual(self.open_rules(self.boundary())["basis_recheck"], first, "同一来源再改，还是同一条复核")
+        self.assertIn("> 结论：Keep j-on-s", (self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8"),
+                      "系统不替研究者改写或撤回判断")
+
+    def test_a_deleted_basis_file_keeps_the_recheck_open_and_the_judgment_unchanged(self) -> None:
+        self.confirmed_judgment("j-gone", "01_knowledge/projects/alpha.md")
+        before = (self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8")
+        (self.tmp / "01_knowledge/projects/alpha.md").unlink()
+        opened = self.boundary()
+        self.assertIn("basis_recheck", self.open_rules(opened), "依据读不到不算通过")
+        self.assertIn("basis_recheck", self.open_rules(self.boundary(today=TODAY + timedelta(days=30))), "过了时间也不自动关闭")
+        self.assertEqual((self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8"), before, "判断原样保留，不被判错")
+
+    def test_an_unregistered_new_paper_raises_no_recheck(self) -> None:
+        self.confirmed_judgment("j-keep", "01_knowledge/projects/alpha.md")
+        self.write("01_knowledge/papers/new-paper.md", "---\ntitle: A new paper on the same topic\n---\n# New paper\nContradicts alpha.\n")
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()), "没被任何判断引用的新文件不触发复核")
+        self.assertEqual(self.recheck_ids(), {})
 
     def test_review_card_lists_changes_and_runs_ticked_items_after_one_answer(self) -> None:
         self.confirmed_judgment("j-keep", "01_knowledge/projects/alpha.md")
