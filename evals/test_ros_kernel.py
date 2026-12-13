@@ -644,6 +644,22 @@ class RosKernelTest(unittest.TestCase):
                    "> 承诺：alpha\n> 确认：2026-09-19\n")
         self.ros("admit", "--confirm", judgment_id, answer="y")
 
+    def test_a_judgment_id_declared_twice_binds_to_neither_whatever_the_order(self) -> None:
+        # CR-10 (S2a, 12-13): a conflicting identity fails closed instead of the first block found winning.
+        self.confirmed_judgment("j-twice", "01_knowledge/projects/alpha.md", card="01_knowledge/papers/a.md")
+        block = (self.tmp / "01_knowledge/papers/a.md").read_text(encoding="utf-8").split("\n> [!judgment]", 1)[1]
+        for card in ("01_knowledge/papers/0-first.md", "01_knowledge/papers/z-last.md"):
+            self.write(card, "---\ntitle: Copy\n---\n# Copy\n\n> [!judgment]" + block.replace("Keep j-twice", "Another reading"))
+            snapshot = build_snapshot(self.tmp, self.config())[0]
+            self.assertNotIn("j-twice", snapshot.judgments, "同一个判断编号出现两处：两处都不认，不按读到的先后猜")
+            self.assertTrue(any("duplicate judgment id j-twice" in p for p in snapshot.problems))
+            self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+            self.assertNotIn("judgment:j-twice", {k for i in self.open_rules(self.boundary()).get("basis_recheck", [])
+                                                  for k in [self.boundary().requirements[i]["binding_key"]]})
+            self.assertIn("j-twice", self.refusal("admit", "--reconfirm", "j-twice", answer="y"))
+            (self.tmp / card).unlink()
+            self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v1\n")
+
     # -- probe B (12-13): a judgment as the premise of another; unknown is not met ----------------------
     def premise_findings(self, accepted: tuple = ("j-basis",)) -> dict:
         from researchos_kernel import rules as rule_table

@@ -384,6 +384,7 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
     cache = cache if isinstance(cache, dict) and cache.get("schema_id") == CACHE_SCHEMA else {}
     old_files = cache.get("files", {})
     files, nodes, judgments, problems = {}, {}, {}, []
+    doubled = set()  # judgment ids declared more than once
     portfolio_path = config.get("portfolio", "")
     for path, relative in _iter_markdown(root, config.get("graph_roots", []), config.get("exclude", [])):
         stat = path.stat()
@@ -421,8 +422,11 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
         )
         for data in entry["judgments"]:
             judgment = Judgment.from_dict(data)
-            if judgment.id in judgments:
+            if judgment.id in judgments or judgment.id in doubled:
+                # A conflicting identity binds to neither block, whatever the reading order (CR-10).
                 problems.append(f"{relative}:{judgment.line}: duplicate judgment id {judgment.id}")
+                judgments.pop(judgment.id, None)
+                doubled.add(judgment.id)
                 continue
             judgments[judgment.id] = judgment
     commitments = {}

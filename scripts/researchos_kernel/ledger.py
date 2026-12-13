@@ -1,9 +1,9 @@
 """Requirement ledger U and trajectory H, stored in the context-impact review ledger.
 
 Refactor v5, D1: the scheduler no longer keeps its own store. Requirements and
-their history live in the single context-impact review ledger family owned by
-``researchos_server.context_impact_store`` (private) and configured by
-``requirement_ledger`` (public starter and demos):
+their history live in the single context-impact review ledger family configured by
+``requirement_ledger``. The kernel is its only writer; an older review store may
+still read the json, never write it:
 
 * ``<ledger>.json`` keeps its ``researchos-context-impact-review-ledger-v1`` shape.
   The kernel adds a ``coordination_series`` header and one observation cursor
@@ -15,9 +15,9 @@ their history live in the single context-impact review ledger family owned by
   are open / deferred / waiting / resolved / cancelled; check results are
   met / unmet / unknown.
 * ``<ledger>.snapshot-cache.json`` is a rebuildable stat cache, never state.
-* ``.<ledger>.json.lock`` is the same advisory lock the store takes: both open it through
-  ``atomic_files.runtime_state_transaction(lock_path=lock_path_for(ledger))``, and both replace
-  files through ``atomic_files.atomic_write_text``.
+* ``.<ledger>.json.lock`` is the advisory lock every reader and writer takes, through
+  ``atomic_files.runtime_state_transaction(lock_path=lock_path_for(ledger))``; files are
+  replaced through ``atomic_files.atomic_write_text``.
 
 Issue transitions and checks carry the occurrence binding
 ``issue_id + occurrence_id + generation + attempt_id + rule_version +
@@ -132,11 +132,11 @@ class Ledger:
         return len(rows)
 
     def lock(self):
-        """Exclusive lock on the sibling lock file the context-impact store also takes (fails closed
+        """Exclusive lock on the sibling lock file every reader of the ledger also takes (fails closed
         without a cross-process lock)."""
         return runtime_state_transaction(lock_path=self.lock_path)
 
-    # -- ledger JSON (shared with the store) -------------------------------------------------
+    # -- ledger JSON (other readers keep their keys) -----------------------------------------
     def read_ledger(self) -> dict:
         if not self.path.exists():
             return {"schema_id": LEDGER_SCHEMA_ID, "updated_at": "", "events": {}, "notifications": {},
