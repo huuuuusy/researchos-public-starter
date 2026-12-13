@@ -32,6 +32,8 @@ Set up ReSearchOS for me from https://github.com/huuuuusy/researchos-public-star
 
 The assistant downloads the repository and shows you on a fictional example what it does. Then it asks for one current project, the one or two sources your view of it rests on, and what you currently believe about it, and from these sets up your own vault, showing you the cards before it writes them into the Git-ignored folder. If git is not installed, it can download the ZIP from the same page instead. Your profile, more papers and your collaborators can come later, once that first loop has worked. If you have already downloaded the repository, open the folder in Codex or Claude Code and say: “Walk me through the First Run in AGENTS.md.” With only a browser chat and no terminal, [Without a terminal](docs/user-manual.en.md#without-a-terminal-a-browser-chat) says what still works.
 
+You can also skip the setup and simply ask the assistant to help with a piece of research using your own materials; it writes no cards unless you agree.
+
 **By yourself.** Run the demo on fictional data. It works on a temporary copy and changes nothing:
 
 ```bash
