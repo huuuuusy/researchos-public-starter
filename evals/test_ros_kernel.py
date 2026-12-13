@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import ros  # noqa: E402
 from researchos_adapters import context_pack  # noqa: E402
+from researchos_adapters import dispatch  # noqa: E402
 from researchos_adapters.dispatch import RUN_LOG  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot  # noqa: E402
 from researchos_kernel.boundary import run_boundary  # noqa: E402
@@ -38,7 +39,7 @@ TODAY = date(2026, 9, 20)
 
 def dispatchable(ctx, provider_id: str):
     """The adapter `ros run` would dispatch ``provider:<id>`` to under ``ctx``, or None."""
-    return ros.provider_for(ctx.config, ctx.runtime_scope, provider_id)
+    return dispatch.provider_for(ctx.config, ctx.runtime_scope, provider_id)
 
 # The public starter ships no attention owner (Attention Kernel §6); tests that write attention need it.
 import importlib.util  # noqa: E402
@@ -281,7 +282,7 @@ class RosKernelTest(unittest.TestCase):
             def execute(self, request):
                 seen.append(request)
                 return ProviderExecution("fake", ok, 0 if ok else 1, 0.1, output, "" if ok else "fake_failed")
-        return mock.patch.object(ros, "provider_for", lambda config, runtime_scope, provider_id: Fake()), seen
+        return mock.patch.object(dispatch, "provider_for", lambda config, runtime_scope, provider_id: Fake()), seen
 
     def repository_files(self) -> dict:
         runtime = ("06_active_context/work_state/", ".researchos/", "draft.md", "answer.md")
@@ -643,6 +644,23 @@ class RosKernelTest(unittest.TestCase):
         self.write(card, old + f"\n> [!judgment] {judgment_id}\n> 结论：Keep {judgment_id}\n> 依据：{' · '.join(refs)}\n"
                    "> 承诺：alpha\n> 确认：2026-09-19\n")
         self.ros("admit", "--confirm", judgment_id, answer="y")
+
+    FROZEN_DISPATCH = ("researchos_adapters.dispatch", "researchos_adapters.provider_registry",
+                       "researchos_adapters.run_state", "researchos_adapters.claude_code_adapter",
+                       "researchos_server.codex_runner")
+
+    def test_ordinary_commands_run_with_the_frozen_dispatch_chain_removed(self) -> None:
+        # S3a fence (12-13): only `ros run` / `ros collect` may load the frozen dispatch chain. The child
+        # makes those modules unimportable, as if the frozen area were deleted, and walks one session.
+        self.write(self.CARD, "---\ntitle: Beta\n---\n# Beta\n\n" + self.DRAFT)
+        script = (f"import sys; sys.path.insert(0, {str(ROOT / 'scripts')!r})\n"
+                  f"for name in {self.FROZEN_DISPATCH!r}: sys.modules[name] = None\n"
+                  "import ros\n"
+                  f"for argv in (['today'], ['context', 'commitment:beta'], ['close']):\n"
+                  f"    code = ros.main(['--root', {str(self.tmp)!r}, '--today', {TODAY.isoformat()!r}, '--json', *argv])\n"
+                  "    assert code in (0, 1), (argv, code)\n")
+        child = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
+        self.assertEqual(child.returncode, 0, "普通 ros 命令不应加载冻结的派发链：\n" + child.stderr[-2000:])
 
     def test_a_judgment_id_declared_twice_binds_to_neither_whatever_the_order(self) -> None:
         # CR-10 (S2a, 12-13): a conflicting identity fails closed instead of the first block found winning.
@@ -2291,7 +2309,7 @@ class RosKernelTest(unittest.TestCase):
         class Missing:
             def execute(self, request):
                 return ProviderExecution("codex", False, "unavailable", 0.0, "", "codex_cli_missing")
-        with mock.patch.object(ros, "provider_for", lambda config, scope, pid: Missing()):
+        with mock.patch.object(dispatch, "provider_for", lambda config, scope, pid: Missing()):
             missing = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:codex", expect=1)[1])
         self.assertEqual(missing["lifecycle"]["derived"]["state"], "failed_retryable", "启动前就失败：什么都没发出，可重试")
         from researchos_adapters.run_state import run_state_ledger
@@ -2300,7 +2318,7 @@ class RosKernelTest(unittest.TestCase):
         class Crashing:
             def execute(self, request):
                 raise RuntimeError("backend exploded")
-        with mock.patch.object(ros, "provider_for", lambda config, scope, pid: Crashing()):
+        with mock.patch.object(dispatch, "provider_for", lambda config, scope, pid: Crashing()):
             crashed = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:x", expect=1)[1])
         self.assertEqual(crashed["lifecycle"]["derived"]["state"], "failed_needs_impact_check",
                          "后端异常也落成失败，不会永远停在 running")

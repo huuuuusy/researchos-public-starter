@@ -49,8 +49,6 @@ from researchos_adapters.change_view import (boundary_change_details as _boundar
                                              card_items, change_rows as _change_rows, keep_texts, recheck_card, render_close, reconfirm_by_source, recheck_view,
                                              render_changes as _render_changes)
 from researchos_adapters.context_pack import build_context_pack, excluded_notes  # noqa: E402
-from researchos_adapters.dispatch import (launched_nothing, provider_for, run_ledger, run_lifecycle,  # noqa: E402
-                                          run_record)
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
 from researchos_adapters.writeback import (WritebackError, closed_episode, episode_state_of,  # noqa: E402
                                           landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm)
@@ -1833,6 +1831,7 @@ def cmd_run(ctx: Context, args) -> int:
     the context builder, its output enters only as candidates, and every step lands on the Run and
     Observation axes of the one run-state owner (Kernel §2.1). Nothing is admitted here."""
     from researchos_adapters.provider_adapter import ExecutionRequest, ProviderAdapterError, parse_executor_ref
+    from researchos_adapters.dispatch import launched_nothing, provider_for, run_ledger, run_lifecycle, run_record  # frozen: only run/collect load it (S3a)
     try:
         kind, provider_id = parse_executor_ref(args.executor)
     except ProviderAdapterError:
@@ -1904,6 +1903,7 @@ def cmd_run(ctx: Context, args) -> int:
 def _finish_run(ctx: Context, args, run_id: str, output: str, decision: dict, ledger, *, final_if_invalid: bool) -> int:
     """A returned output is a result, not a change: judgment drafts become candidates through the same
     path as the session Agent's, all or none; anything else is an invalid result, recorded as such."""
+    from researchos_adapters.dispatch import run_lifecycle, run_record
     detail = decision["payload"]["detail"]
     executor, target, task_id = detail["executor"], detail["target"], detail.get("task_id", "")
     try:
@@ -1923,10 +1923,8 @@ def _finish_run(ctx: Context, args, run_id: str, output: str, decision: dict, le
     session = _session_state(ctx, decision.get("episode_id", ""))
     if session == "none":
         session = "ended"  # its session record is gone: the run is tracked on its own, as after a session ends
-    if final:
-        lifecycle = run_lifecycle(session, "completed", "fresh", result, "proposed" if created else "unproposed", "unknown")
-    else:  # a copy packet whose answer could not be read stays open for a corrected answer
-        lifecycle = run_lifecycle(session, "running", "delivery_unknown", "none", "unproposed", "unknown")
+    lifecycle = (run_lifecycle(session, "completed", "fresh", result, "proposed" if created else "unproposed", "unknown") if final
+                 else run_lifecycle(session, "running", "delivery_unknown", "none", "unproposed", "unknown"))  # unreadable answer: stays open
     data = {"run_id": run_id, "executor": executor, "candidates": created, "result": result, "problem": problem,
             "lifecycle": lifecycle}
     lines = [t(ctx.lang, "run.done", run=run_id, n=len(created))] + [f"  ros admit {cid}" for cid in created]
@@ -1942,6 +1940,7 @@ def cmd_collect(ctx: Context, args) -> int:
     ``--abandon`` also applies to unresolved provider runs: the researcher states that this run's
     observation stays unknown. That is recorded as the unknown it is (CC-11), not as a result, and
     the episode may then close — a run nobody will collect must not block completion forever."""
+    from researchos_adapters.dispatch import run_ledger
     if bool(args.abandon) == bool(args.file):
         raise SystemExit("give either --file <answer> or --abandon --reason <why>")
     with ctx.ledger.lock():
@@ -1956,20 +1955,19 @@ def cmd_collect(ctx: Context, args) -> int:
     # only for as long as none has been collected.
     if args.run_id not in (ctx.ledger.unresolved_runs("") if args.abandon else ctx.ledger.open_runs()):
         raise SystemExit(f"{args.run_id} was already {'resolved' if args.abandon else 'collected'}")
+    ledger = run_ledger(ctx.root, ctx.config, ctx.runtime_scope)
     if args.abandon:
         if not args.reason:
             raise SystemExit("--abandon needs --reason: the record must say why no answer will come")
-        return _abandon_run(ctx, args, decision)
-    answer = Path(args.file).read_text(encoding="utf-8")
-    return _finish_run(ctx, args, args.run_id, answer, decision, run_ledger(ctx.root, ctx.config, ctx.runtime_scope),
-                       final_if_invalid=False)
+        return _abandon_run(ctx, args, decision, ledger)
+    return _finish_run(ctx, args, args.run_id, Path(args.file).read_text(encoding="utf-8"), decision, ledger, final_if_invalid=False)
 
 
-def _abandon_run(ctx: Context, args, decision: dict) -> int:
+def _abandon_run(ctx: Context, args, decision: dict, ledger) -> int:
     """The researcher gives up on a dispatched run. What the executor did stays unknown and is written
     down as unknown; the run stops being an open question for the kernel."""
+    from researchos_adapters.dispatch import run_record
     detail = decision["payload"]["detail"]
-    ledger = run_ledger(ctx.root, ctx.config, ctx.runtime_scope)
     if ledger is not None:
         ledger.observe(run_record(args.run_id, "interrupted", detail.get("task_id", ""), side_effects="unknown"))
     with ctx.ledger.lock():
