@@ -2470,6 +2470,35 @@ class RosKernelTest(unittest.TestCase):
         closed = self.ros("close")
         self.assertTrue(all(not row.get("relayed") for row in closed["judgment_changes"]))
 
+    # -- the read-only page (12-13): for looking, never the main tool ---------------------------------
+    def page(self, lang: str = "") -> str:
+        import ros_page
+        out = Path(tempfile.mkdtemp(prefix="ros-page-")) / "page.html"
+        with redirect_stdout(io.StringIO()):
+            ros_page.main(["--root", str(self.tmp), "--out", str(out), "--today", TODAY.isoformat()] + (["--lang", lang] if lang else []))
+        return out.read_text(encoding="utf-8")
+
+    def test_the_page_reads_and_writes_nothing_in_the_vault(self) -> None:
+        self.ros("today")
+        self.ros("admit", self.propose_beta(), answer="y")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+        before = {p: p.read_bytes() for p in self.tmp.rglob("*") if p.is_file()}
+        text = self.page()
+        self.assertEqual({p: p.read_bytes() for p in self.tmp.rglob("*") if p.is_file()}, before, "只读：卡片、要求账和运行目录一个字节都不变")
+        self.assertNotRegex(text, r"<script|<link|<img|https?://", "不加载任何脚本或网络资源")
+        self.assertIn("ros ", text, "每项旁边给出可在终端运行的命令")
+
+    def test_the_page_escapes_card_text_and_marks_relayed_admissions(self) -> None:
+        self.ros("today")
+        self.write("draft.md", self.DRAFT.replace("Survey the reviewers first", "<script>alert(1)</script> & go"))
+        relayed = self.ros("admit", self.ros("propose", "judgment", "--file", str(self.tmp / "draft.md"),
+                                             "--target", self.CARD)["candidates"][0])
+        self.assertTrue(relayed["relayed"])
+        text = self.page(lang="en")
+        self.assertNotIn("<script>alert", text, "卡片里的文字不能被当成网页代码")
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt; &amp; go", text)
+        self.assertIn("relayed by an agent", text, "代理转述的准入照样标出来")
+
     def test_a_candidate_declined_at_the_terminal_is_recorded_rejected_and_listed_at_close(self) -> None:
         """Soul §1：研究者在终端对候选答否也是她的决定，记录在案，候选终止为 rejected，来源不变。"""
         self.ros("today")
