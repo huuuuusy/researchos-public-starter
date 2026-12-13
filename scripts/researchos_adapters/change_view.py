@@ -127,7 +127,7 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
 
 
 def _waiting_on(snapshot, judgment) -> list:
-    """Ids of the judgments that name this one as a premise (probe B, 12-13): settling it settles them."""
+    """Ids of the judgments that name this one as a premise (probe B, 12-13): they wait on it, and each needs its own reconfirmation once it is settled."""
     return sorted(j.id for j in snapshot.judgments.values() if not j.historical and any(
         snapshot.resolve(basis.ref)[0] == f"judgment:{judgment.id}" for basis in j.basis))
 

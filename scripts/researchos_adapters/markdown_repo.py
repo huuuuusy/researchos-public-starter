@@ -104,8 +104,10 @@ class Snapshot:
         if ref in self.nodes:
             return ref, self.nodes[ref].version
         slug = ref.split(":", 1)[1] if ":" in ref and "/" not in ref else ref
+        if ref.startswith("judgment:"):  # an explicit premise is a judgment even when a card has its name (R8)
+            return (ref, self.judgments[slug].block_hash) if slug in self.judgments else ("", "")
         matches = [node for node in self.nodes.values() if node.id == slug or Path(node.path).stem == slug]
-        if len(matches) == 1 and not ref.startswith("judgment:"):
+        if len(matches) == 1:
             return matches[0].ref, matches[0].version
         # Another judgment as a premise (Primitive Rule Model, 接续): its version is its block.
         if not matches and slug in self.judgments:

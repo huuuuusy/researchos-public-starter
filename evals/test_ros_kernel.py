@@ -678,6 +678,13 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("Recommend A", (self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8"), "不替她改写后一步")
         self.assertEqual(self.ros("recheck")["groups"][0]["judgments"][0]["waiting"], ["j-rec"], "复核视图列出等待这一前提的后一步")
 
+    def test_an_explicit_premise_is_a_judgment_even_when_a_card_has_its_name(self) -> None:
+        self.write_pair()
+        self.write("01_knowledge/projects/j-basis.md", "---\ntitle: Same name\n---\n# Same name\n")
+        snapshot = build_snapshot(self.tmp, self.config())[0]
+        self.assertEqual(snapshot.resolve("judgment:j-basis")[0], "judgment:j-basis", "写明 judgment: 只找判断（R8）")
+        self.assertEqual(snapshot.resolve("j-basis")[0], "01_knowledge/projects/j-basis.md", "裸名照旧先找卡片")
+
     def test_a_rewritten_or_withdrawn_premise_reopens_the_later_judgment(self) -> None:
         self.write_pair()
         card = self.tmp / "01_knowledge/papers/j.md"
@@ -697,10 +704,11 @@ class RosKernelTest(unittest.TestCase):
     # -- probe C (12-13): a set-aside option is proposed for another look when its watched record changes --
     DATA = "---\ntitle: Data\nid: data-status\n---\n# Data\n\n## Status\n\n{status}\n\n## Log\n\n{log}\n"
 
-    def park_with_revisit(self) -> None:
+    def park_with_revisit(self, commitment: str = "") -> None:
         self.write("01_knowledge/projects/data.md", self.DATA.format(status="Not released.", log="day one"))
         self.write("draft.md", "> [!judgment] j-park\n> 结论：Hold the field study\n> 依据：01_knowledge/projects/alpha.md\n"
-                   "> 放弃的选项：Run the field study now\n> 重看：the dataset is released · 01_knowledge/projects/data.md#Status\n")
+                   "> 放弃的选项：Run the field study now\n> 重看：the dataset is released · 01_knowledge/projects/data.md#Status\n"
+                   + (f"> 承诺：{commitment}\n" if commitment else ""))
         candidate = self.ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.CARD)["candidates"][0]
         self.ros("admit", candidate)
 
@@ -735,6 +743,23 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(self.revisits(), [], "撤销重看条件：关闭，以后不再打开")
         self.write("01_knowledge/projects/data.md", self.DATA.format(status="Released.", log="day three"))
         self.assertEqual(self.revisits(), [])
+
+    def test_reconfirming_a_changed_basis_does_not_also_close_its_revisit(self) -> None:
+        self.park_with_revisit()
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+        self.write("01_knowledge/projects/data.md", self.DATA.format(status="Released on 12-20.", log="day one"))
+        self.assertEqual(len(self.revisits()), 1)
+        self.ros("admit", "--reconfirm", "j-park", answer="y")
+        self.assertEqual(len(self.revisits()), 1, "依据变了的那次重确认只处理依据，重看另算，不被顺带关掉（R8）")
+        self.ros("admit", "--reconfirm", "j-park", answer="y")
+        self.assertEqual(self.revisits(), [], "依据已是当前版本，再确认一次才算仍搁置")
+
+    def test_a_revisit_on_a_parked_or_waiting_item_still_reaches_the_decision_region(self) -> None:
+        self.park_with_revisit("beta")
+        self.write("01_knowledge/projects/data.md", self.DATA.format(status="Released on 12-20.", log="day one"))
+        view = self.ros("today")
+        groups = [g for g in view["decision"] if any(r["rule_id"] == "revisit_when" for r in g["items"])]
+        self.assertEqual([g["commitment_id"] for g in groups], ["beta"], "搁置方案该重看：等待中的事项也进待判断（R8）")
 
     def test_a_revisit_record_that_cannot_be_followed_proposes_nothing(self) -> None:
         self.park_with_revisit()

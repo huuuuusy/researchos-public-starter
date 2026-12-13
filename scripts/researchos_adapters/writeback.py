@@ -111,8 +111,11 @@ def plan_reconfirm(root: Path, snapshot, judgment_id: str, today: date, lang: st
     text = before.decode("utf-8")
     fields = dict(judgment.fields)
     fields["confirmed"] = today.isoformat()
-    condition, record = judgment.revisit  # reconfirming a set-aside option re-pins the record it watches: "still set aside"
-    if record:
+    # Reconfirming a set-aside option re-pins the record it watches ("still set aside"), but only once its
+    # basis is current: a basis change is reviewed on its own and does not also close a revisit unseen (R8).
+    condition, record = judgment.revisit
+    stale = any(item.version and not snapshot.resolve(item.ref)[1].startswith(item.version) for item in judgment.basis)
+    if record and not stale:
         fields["revisit"] = f"{condition} · {pin_basis(snapshot, (record,), refresh=True)[0].text()}"
     # The rewritten block keeps the labels it was written with; only its pins and date change.
     if re.search(r"^>\s*结论\s*[:：]", judgment.raw, re.MULTILINE):

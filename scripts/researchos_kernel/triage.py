@@ -14,7 +14,8 @@ today    : scheduled for today or carried over, plus a real event — an externa
 decision : invested items with no attention policy, a step that needs its next step, or a
            review that is due (a long ``unscheduled`` is not a legal resting state); and any
            item not closed that holds an open judgment item (a changed basis, an unconfirmed
-           judgment block or judgment-class field), whatever its schedule: parking an item
+           judgment block or judgment-class field, a set-aside option whose watched record
+           changed), whatever its schedule: parking an item
            does not hide that its judgment needs the researcher.
 later    : items the schedule moved to a later day, parked or set waiting. They are in neither
            region by design, but must stay discoverable (§4.1), so ``today`` names them in one line.
@@ -35,7 +36,7 @@ LATER_STATES = ("upcoming", "waiting", "paused")
 LIFECYCLE = {"closed": "completed", "waiting": "waiting", "paused": "paused"}
 STALE_CARRYOVER_DAYS = 7
 # Items about a judgment: they surface under decision even for a parked, later or waiting item.
-JUDGMENT_RULES = ("basis_recheck", "confirm_judgment_change", "field_confirmation")
+JUDGMENT_RULES = ("basis_recheck", "confirm_judgment_change", "field_confirmation", "revisit_when")
 
 
 def _visible(state: dict, today: date) -> bool:
