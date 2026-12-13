@@ -498,6 +498,49 @@ def deadline_warning(snapshot, config, rule, ledger_state, today: date) -> list:
     return findings
 
 
+def _check_revisit(snapshot, config, rule, key, ledger_state, today):
+    kind, _, rest = key.partition(":")
+    judgment = snapshot.judgments.get(rest) if kind == "judgment" else None
+    if not judgment:
+        return UNKNOWN, "subject_absent", "subject_absent"
+    condition, record = judgment.revisit
+    if judgment.historical or not judgment.fields.get("revisit"):
+        return MET, "no revisit condition is watched", ""
+    ref, version = snapshot.resolve(record.ref) if record else ("", "")
+    if not ref or not record.version:
+        # Unknown is not a change: no revisit is proposed for a record that cannot be followed.
+        return UNKNOWN, "the revisit field names no record that resolves and is pinned", "no_record"
+    if version.startswith(record.version):
+        return MET, "the watched record is unchanged", ""
+    return UNMET, f"the watched record {ref} changed", ""
+
+
+def revisit_when(snapshot, config, rule, ledger_state, today: date) -> list:
+    """Probe C (12-13): propose another look at a set-aside option when the record its 重看 field watches
+    changes. A cause of its own, kept apart from basis_recheck; one item per judgment however often it changes."""
+    findings, lang = [], _lang(config)
+    for judgment in snapshot.judgments.values():
+        if _check_revisit(snapshot, config, rule, f"judgment:{judgment.id}", ledger_state, today)[0] != UNMET:
+            continue
+        condition, record = judgment.revisit
+        ref, version = snapshot.resolve(record.ref)
+        commitment_id = snapshot.commitment_for_judgment(judgment)
+        findings.append(Finding(
+            rule_id=rule["id"], rule_version=rule["version"], binding_key=f"judgment:{judgment.id}",
+            summary=t(lang, "revisit.summary", title=judgment.conclusion or judgment.id),
+            read_set={f"judgment:{judgment.id}": judgment.block_hash, ref: version}, commitment_id=commitment_id,
+            consequence=TOUCHES_BASIS, judgment_id=judgment.id,
+            details=[t(lang, "revisit.condition", condition=condition, title=snapshot.title_of(ref.partition("#")[0]), ref=ref),
+                     *([t(lang, "revisit.rejected", rejected=judgment.fields["rejected"])] if judgment.fields.get("rejected") else [])],
+            options=_options(
+                (t(lang, "revisit.opt.revise"), f"ros propose judgment --file {t(lang, 'ph.draft')} --target {t(lang, 'ph.target')}"),
+                (t(lang, "revisit.opt.keep"), f"ros admit --reconfirm {judgment.id}"),
+                (t(lang, "revisit.opt.drop"), t(lang, "revisit.opt.drop.action", path=judgment.path, id=judgment.id)),
+            ),
+        ))
+    return findings
+
+
 def _check_confirmed(snapshot, config, rule, key, ledger_state, today):
     kind, _, rest = key.partition(":")
     judgment = snapshot.judgments.get(rest) if kind == "judgment" else None
@@ -596,6 +639,7 @@ def subject_version(snapshot, key: str) -> str:
 # so a second rule of an existing kind, such as a 14-day deadline warning, is one JSON file.
 EVALUATORS = {
     "basis_version_changed": (basis_recheck, _check_basis),
+    "revisit_record_changed": (revisit_when, _check_revisit),
     "last_verified_older_than_stale_after_days": (status_verify, _check_status),
     "due_date_within_days": (deadline_warning, _check_deadline),
     "judgment_block_without_admission_receipt": (confirm_judgment_change, _check_confirmed),

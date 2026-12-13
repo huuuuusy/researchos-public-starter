@@ -12,6 +12,13 @@ MESSAGES = {
         "basis.changed": "依据已变化：{title}（{ref}）",
         "basis.unpinned": "依据已变化：{title}（{ref}，依据未记录版本）",
         "basis.unresolved": "依据无法解析：{ref}",
+        "revisit.summary": "被搁置的方案也许值得重看：{title}",
+        "revisit.condition": "重看条件：{condition}；你记录它的地方变了：{title}（{ref}）。只是提出重看，工作不会自动恢复",
+        "revisit.rejected": "当时放弃的：{rejected}",
+        "revisit.opt.revise": "重看后改判断",
+        "revisit.opt.keep": "仍搁置（重新记下这条记录的版本）",
+        "revisit.opt.drop": "撤销这个重看条件",
+        "revisit.opt.drop.action": "在 {path} 的判断 {id} 里删去「重看」一行，再按提示确认",
         "basis.premise_open": "前提判断 {id} 还没经你准入或确认（或已作历史），这条判断暂不能算成立",
         "basis.premise_waiting": "{id} 以这条判断为前提，这里定下之前它不算成立，不另列一项",
         "basis.opt.reconfirm": "复核后仍成立：刷新依据版本并确认",
@@ -176,7 +183,8 @@ MESSAGES = {
         "close.template": ("如果这次会话形成了新的判断（最多 3 条），请会话中的模型按下面格式写到一个文件，再运行\n"
                            "  ros propose judgment --file <文件> --target <卡片路径或 commitment:<id>>\n\n"
                            "> [!judgment] j-<简短标识>\n> 结论：……\n> 依据：<卡片路径> · ……（依据写卡片，不写 commitment:<id>）\n"
-                           "> 适用条件：……\n> 放弃的选项：……\n\n没有判断就不用写；不确认就不会写入。"),
+                           "> 适用条件：……\n> 放弃的选项：……\n"
+                           "> 重看：<什么变化值得重看> · <你记录它的卡片路径#节>（可选，搁置一个方案时写）\n\n没有判断就不用写；不确认就不会写入。"),
         "propose.done": "已登记 {n} 条候选：",
         "admit.done": "已准入 {id} → {path}:{line}",
         "admit.relayed": "已准入 {id} → {path}:{line}\n  这次准入由代理转述（invoker_asserted），不是研究者在终端的回答；决定记录里写着通道",
@@ -272,6 +280,13 @@ MESSAGES = {
         "basis.changed": "Basis changed: {title} ({ref})",
         "basis.unpinned": "Basis changed: {title} ({ref}, no version recorded)",
         "basis.unresolved": "Basis cannot be resolved: {ref}",
+        "revisit.summary": "An option set aside may be worth another look: {title}",
+        "revisit.condition": "Revisit when: {condition}; the record where you track it changed: {title} ({ref}). This only proposes a revisit; the work does not resume by itself",
+        "revisit.rejected": "Set aside then: {rejected}",
+        "revisit.opt.revise": "Look again and revise the judgment",
+        "revisit.opt.keep": "Keep it set aside (re-pin the record)",
+        "revisit.opt.drop": "Withdraw this revisit condition",
+        "revisit.opt.drop.action": "Delete the Revisit line from judgment {id} in {path}, then confirm when asked",
         "basis.premise_open": "Premise judgment {id} has not been admitted or confirmed by you (or is kept as history), so this judgment does not hold yet",
         "basis.premise_waiting": "{id} takes this judgment as its premise and does not hold until this one is settled; it is not listed separately",
         "basis.opt.reconfirm": "Still holds after re-checking: pin the new versions and reconfirm",
@@ -436,7 +451,8 @@ MESSAGES = {
         "close.template": ("If this session produced judgments (at most 3), ask the session model to write them to a file in\n"
                            "this format, then run\n  ros propose judgment --file <file> --target <card path or commitment:<id>>\n\n"
                            "> [!judgment] j-<short-id>\n> Conclusion: …\n> Basis: <card path> · … (cards, not commitment:<id>)\n"
-                           "> Conditions: …\n> Rejected: …\n\nNo judgment, nothing to write; nothing is written without confirmation."),
+                           "> Conditions: …\n> Rejected: …\n"
+                           "> Revisit: <what change would make it worth another look> · <card path#section where you track it> (optional, when setting an option aside)\n\nNo judgment, nothing to write; nothing is written without confirmation."),
         "propose.done": "Registered {n} candidate(s):",
         "admit.done": "Admitted {id} → {path}:{line}",
         "admit.relayed": "Admitted {id} → {path}:{line}\n  This admission was relayed by an agent (invoker_asserted), not answered by the researcher at the terminal; the decision record names the channel",

@@ -28,14 +28,15 @@ KEYS = {
     "依据": "basis", "basis": "basis",
     "适用条件": "conditions", "conditions": "conditions",
     "放弃的选项": "rejected", "rejected": "rejected", "rejected options": "rejected",
+    "重看": "revisit", "revisit": "revisit",
     "确认": "confirmed", "confirmed": "confirmed",
     "承诺": "commitment", "commitment": "commitment",
     "状态": "status", "status": "status",
 }
 LABELS_ZH = (("conclusion", "结论"), ("basis", "依据"), ("conditions", "适用条件"),
-             ("rejected", "放弃的选项"), ("commitment", "承诺"), ("confirmed", "确认"), ("status", "状态"))
+             ("rejected", "放弃的选项"), ("revisit", "重看"), ("commitment", "承诺"), ("confirmed", "确认"), ("status", "状态"))
 LABELS_EN = (("conclusion", "Conclusion"), ("basis", "Basis"), ("conditions", "Conditions"),
-             ("rejected", "Rejected"), ("commitment", "Commitment"), ("confirmed", "Confirmed"), ("status", "Status"))
+             ("rejected", "Rejected"), ("revisit", "Revisit"), ("commitment", "Commitment"), ("confirmed", "Confirmed"), ("status", "Status"))
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,10 @@ class Judgment:
         """Kept only as history (``状态：历史``, written by ``ros admit --history``): its basis is not re-checked."""
         return self.fields.get("status", "").strip().lower().startswith(("历史", "history"))
 
+    @property
+    def revisit(self) -> tuple:
+        return revisit_parts(self.fields.get("revisit", ""))
+
     def to_dict(self) -> dict:
         return {"id": self.id, "path": self.path, "line": self.line, "fields": dict(self.fields),
                 "basis": [[b.ref, b.version] for b in self.basis], "block_hash": self.block_hash, "raw": self.raw}
@@ -91,6 +96,17 @@ def parse_basis(value: str) -> tuple:
         if match:
             refs.append(BasisRef(match.group("ref"), match.group("version") or ""))
     return tuple(refs)
+
+
+def revisit_parts(value: str) -> tuple:
+    """(condition, record) of ``重看：<condition> · <ref@version>`` (probe C, 12-13): what change would make a
+    set-aside option worth another look, and the record where the researcher writes whether it holds.
+    The record is None when the field names none it can follow."""
+    condition, _, last = value.rpartition("·")
+    match = REF.match(last.strip().strip("`"))
+    if condition.strip() and match:
+        return condition.strip(), BasisRef(match.group("ref"), match.group("version") or "")
+    return value.strip(), None
 
 
 def block_hash(lines: list) -> str:

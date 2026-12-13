@@ -1,0 +1,44 @@
+{
+  "schema_id": "researchos-task-extension-v2",
+  "id": "revisit_when",
+  "version": "1.0.0",
+  "family": "basis_changed",
+  "kind": "maintenance",
+  "evaluates": [
+    "judgments"
+  ],
+  "scope_selector": "own_scope",
+  "summary_zh": "判断块「重看」一栏所指的记录变了：被搁置的方案也许值得再看，只提出重看，不恢复工作。",
+  "summary_en": "The record a judgment's Revisit field watches changed: the option it set aside may be worth another look. This only proposes a revisit; it does not resume the work.",
+  "trigger": {
+    "when": "revisit_record_changed",
+    "covers": [
+      "judgment_revisit"
+    ]
+  },
+  "preserve": [
+    "all_content"
+  ],
+  "expect": {
+    "result": "decision",
+    "write_scope": [
+      "judgment_block:revisit",
+      "judgment_block:confirmed"
+    ]
+  },
+  "pre": {
+    "auto_start_max": "internal"
+  },
+  "executor": "script",
+  "resolver": "human",
+  "check": [
+    "revisit_record_unchanged"
+  ],
+  "budget": {
+    "model_runs": 0
+  },
+  "available_in": [
+    "private",
+    "public_starter"
+  ]
+}

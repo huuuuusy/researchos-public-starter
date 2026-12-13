@@ -14,7 +14,7 @@ import re
 from datetime import date
 from pathlib import Path
 
-from researchos_kernel.judgments import BasisRef, parse_judgments, render_judgment
+from researchos_kernel.judgments import BasisRef, parse_judgments, render_judgment, revisit_parts
 from researchos_kernel.messages import t
 
 from .markdown_repo import split_frontmatter, commitment_block_span
@@ -83,6 +83,9 @@ def plan_admit(root: Path, snapshot, *, target: str, judgment_id: str, fields: d
     if judgment_id in snapshot.judgments:
         raise WritebackError(f"judgment id already exists: {judgment_id}")
     pinned = pin_basis(snapshot, basis, refresh=False)
+    condition, record = revisit_parts(fields.get("revisit", ""))  # the record to watch is pinned like a basis
+    if record:
+        fields["revisit"] = f"{condition} · {pin_basis(snapshot, (record,), refresh=False)[0].text()}"
     block = render_judgment(judgment_id, fields, pinned, lang)
     if target.startswith("commitment:"):
         path = root / snapshot.portfolio_path
@@ -108,7 +111,10 @@ def plan_reconfirm(root: Path, snapshot, judgment_id: str, today: date, lang: st
     text = before.decode("utf-8")
     fields = dict(judgment.fields)
     fields["confirmed"] = today.isoformat()
-    # The rewritten block keeps the labels it was written with; only its basis pins and date change.
+    condition, record = judgment.revisit  # reconfirming a set-aside option re-pins the record it watches: "still set aside"
+    if record:
+        fields["revisit"] = f"{condition} · {pin_basis(snapshot, (record,), refresh=True)[0].text()}"
+    # The rewritten block keeps the labels it was written with; only its pins and date change.
     if re.search(r"^>\s*结论\s*[:：]", judgment.raw, re.MULTILINE):
         lang = "zh-CN"
     elif re.search(r"^>\s*conclusion\s*[:：]", judgment.raw, re.MULTILINE | re.IGNORECASE):

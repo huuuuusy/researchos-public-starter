@@ -475,7 +475,7 @@ class RosKernelTest(unittest.TestCase):
                                  f.consequence, f.only_you, f.due_days, f.judgment_id])
             subjects = sorted({f.binding_key for f in findings.values()} | {"commitment:gamma", "commitment:nobody",
                               "judgment:nobody", "edge:01_knowledge/papers/edge.md|cites|01_knowledge/projects/beta.md"})
-            for rule_id in sorted(rules):
+            for rule_id in sorted(set(rules) - {"revisit_when"}):  # added 12-13 (probe C), pinned by its own tests
                 for subject in subjects:
                     result, why, code = rule_table.check(snapshot, config, rules[rule_id], subject, state, today)
                     rows.append([today.isoformat(), rule_id, subject, result, why])
@@ -693,6 +693,59 @@ class RosKernelTest(unittest.TestCase):
         self.write("01_knowledge/papers/j.md", text.replace(" · j-basis@", " · j-rec@deadbeef · j-basis@"))
         self.assertIn("judgment:j-rec", self.premise_findings(("j-basis", "j-rec")),
                       "以自己为前提：所记版本永远对不上自己这一块，检查照常结束并进复核")
+
+    # -- probe C (12-13): a set-aside option is proposed for another look when its watched record changes --
+    DATA = "---\ntitle: Data\nid: data-status\n---\n# Data\n\n## Status\n\n{status}\n\n## Log\n\n{log}\n"
+
+    def park_with_revisit(self) -> None:
+        self.write("01_knowledge/projects/data.md", self.DATA.format(status="Not released.", log="day one"))
+        self.write("draft.md", "> [!judgment] j-park\n> 结论：Hold the field study\n> 依据：01_knowledge/projects/alpha.md\n"
+                   "> 放弃的选项：Run the field study now\n> 重看：the dataset is released · 01_knowledge/projects/data.md#Status\n")
+        candidate = self.ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.CARD)["candidates"][0]
+        self.ros("admit", candidate)
+
+    def revisits(self) -> list:
+        result = self.boundary()
+        return [i for i, st in result.states["issues"].items() if st["status"] in {"open", "deferred"}
+                and result.requirements[i]["rule_id"] == "revisit_when"]
+
+    def test_a_revisit_is_proposed_only_when_the_watched_record_changes(self) -> None:
+        self.park_with_revisit()
+        block = self.boundary().snapshot.judgments["j-park"]
+        self.assertTrue(block.revisit[1].version, "准入时像依据一样记下所看记录的版本")
+        self.assertEqual(self.revisits(), [], "记录没变：什么都不发生")
+        self.write("01_knowledge/projects/data.md", self.DATA.format(status="Not released.", log="day two"))
+        self.write("01_knowledge/projects/unrelated.md", "---\ntitle: Other\n---\n# Other\nNew material\n")
+        self.assertEqual(self.revisits(), [], "卡里别处改了、来了无关新材料：不触发")
+
+        self.write("01_knowledge/projects/data.md", self.DATA.format(status="Released on 12-20.", log="day two"))
+        first = self.revisits()
+        self.assertEqual(len(first), 1, "所看的那一节变了：提出一项重看")
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()), "和依据复核分开：判断自己的依据没变")
+        self.write("01_knowledge/projects/data.md", self.DATA.format(status="Released on 12-21.", log="day two"))
+        self.assertEqual(self.revisits(), first, "反复改：始终只有一项")
+        self.assertIn("Hold the field study", (self.tmp / self.CARD).read_text(encoding="utf-8"), "只提出重看，不改判断、不恢复工作")
+
+        self.ros("admit", "--reconfirm", "j-park", answer="y")
+        self.assertEqual(self.revisits(), [], "仍搁置：重新记下版本，这一项关闭")
+        self.write("01_knowledge/projects/data.md", self.DATA.format(status="Withdrawn again.", log="day two"))
+        self.assertEqual(len(self.revisits()), 1)
+        text = (self.tmp / self.CARD).read_text(encoding="utf-8")
+        self.write(self.CARD, re.sub(r"^> (重看|Revisit)[:：].*\n", "", text, flags=re.MULTILINE))
+        self.assertEqual(self.revisits(), [], "撤销重看条件：关闭，以后不再打开")
+        self.write("01_knowledge/projects/data.md", self.DATA.format(status="Released.", log="day three"))
+        self.assertEqual(self.revisits(), [])
+
+    def test_a_revisit_record_that_cannot_be_followed_proposes_nothing(self) -> None:
+        self.park_with_revisit()
+        text = (self.tmp / self.CARD).read_text(encoding="utf-8")
+        self.write(self.CARD, text.replace("data.md#Status@", "data.md#No such heading@"))
+        snapshot = build_snapshot(self.tmp, self.config())[0]
+        from researchos_kernel import rules as rule_table
+        rule = rule_table.load_rules(self.tmp, "private", ROOT)[0]["revisit_when"]
+        self.assertEqual(rule_table.check(snapshot, self.config(), rule, "judgment:j-park", {}, TODAY)[2], "no_record",
+                         "那一节找不到：未知，不算变了")
+        self.assertEqual(self.revisits(), [])
 
     def test_section_pin_ignores_edits_elsewhere_in_the_card(self) -> None:
         self.write("01_knowledge/projects/alpha.md", self.SECTIONED.format(log="day one"))
