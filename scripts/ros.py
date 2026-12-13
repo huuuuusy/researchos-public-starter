@@ -746,7 +746,7 @@ def cmd_close(ctx: Context, args) -> int:
     write_class = ctx.write_class()
     judgment_changes = []
     admitted = result.states["admitted_judgments"]
-    confirmed = result.states.get("confirmed_judgments", {})
+    confirmed, relayed = result.states.get("confirmed_judgments", {}), result.states.get("relayed_judgments", {})
     for jid, block_hash in sorted(now["judgments"].items()):
         before = started["judgments"].get(jid)
         if before != block_hash:
@@ -754,7 +754,7 @@ def cmd_close(ctx: Context, args) -> int:
             judgment_changes.append({"judgment_id": jid, "change": "added" if before is None else "modified",
                                      "path": judgment.path, "conclusion": judgment.conclusion,
                                      "admitted": block_hash in admitted.get(jid, set()),
-                                     "confirmed_post_hoc": block_hash in confirmed.get(jid, set())})
+                                     "confirmed_post_hoc": block_hash in confirmed.get(jid, set()), "relayed": block_hash in relayed.get(jid, set())})
     judgment_changes += [{"judgment_id": jid, "change": "removed"} for jid in sorted(set(started["judgments"]) - set(now["judgments"]))]
     field_changes, fact_fields, registered = _field_changes(ctx, started, now, session_id)
     if registered:
@@ -1614,12 +1614,12 @@ def cmd_admit(ctx: Context, args) -> int:
     commit = _commit(ctx, landed["path"], f"ros admit: {judgment_id}") if args.commit and how != "confirm_existing_block" else ""
     refreshed = ctx.refresh()  # local boundary: chained effects are recorded in the same round
     keep_texts(ctx.ledger, refreshed.snapshot, [j for j in [refreshed.snapshot.judgments.get(judgment_id)] if j])
-    text = t(ctx.lang, "admit.history" if how.startswith("mark_history") else "admit.confirmed" if how in POST_HOC else "admit.done",
+    relayed = landed.get("block_hash") in refreshed.states.get("relayed_judgments", {}).get(judgment_id, set())
+    text = t(ctx.lang, "admit.history" if how.startswith("mark_history") else "admit.confirmed" if how in POST_HOC else "admit.relayed" if relayed else "admit.done",
              id=judgment_id, path=landed["path"], line=landed["line"]) + \
         (t(ctx.lang, "admit.commit", commit=commit) if commit else "")
-    if receipt:
-        text += t(ctx.lang, "admit.receipt", transaction=receipt.get("transaction_id", ""))
-    return emit(args, {"judgment_id": judgment_id, **landed, "commit": commit,
+    text += t(ctx.lang, "admit.receipt", transaction=receipt.get("transaction_id", "")) if receipt else ""
+    return emit(args, {"judgment_id": judgment_id, **landed, "commit": commit, "relayed": relayed,
                        "receipt_id": receipt.get("receipt_id", ""),
                        "transaction_id": receipt.get("transaction_id", ""),
                        "admission_state": admission}, text)

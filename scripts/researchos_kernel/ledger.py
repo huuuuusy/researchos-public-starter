@@ -537,8 +537,8 @@ class Ledger:
 
     def derive_states(self, trajectory: list | None = None) -> dict:
         """Replay the trajectory into per-requirement state. Pure and deterministic."""
-        states, admitted, confirmed = {}, {}, {}
-        decisions = {}
+        states, admitted, confirmed, relayed = {}, {}, {}, {}
+        decisions, channels = {}, {}
         rows = trajectory if trajectory is not None else self.trajectory()
         # A rolled-back admission is not an admission: the same block pasted back needs confirming.
         rolled_back = {row.get("payload", {}).get("detail", {}).get("transaction_id") for row in rows
@@ -550,6 +550,7 @@ class Ledger:
             kind, payload = row.get("kind"), row.get("payload", {})
             if kind == "decision":
                 decisions[payload.get("issue_id", "")] = payload
+                channels[row.get("id", "")] = payload.get("permission_state", "")
             elif kind == "issue_transition":
                 bound = payload.get("binding", {})
                 state = states.setdefault(payload["issue_id"], {"status": "open", "generation": 0, "read_digest": "",
@@ -582,4 +583,8 @@ class Ledger:
                         confirmed.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
                     elif change.get("change") == "judgment_admitted":
                         admitted.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
-        return {"issues": states, "admitted_judgments": admitted, "confirmed_judgments": confirmed}
+                        # Soul §3: an admission an agent relayed counts, and is shown as relayed, not as hers
+                        if channels.get(payload.get("detail", {}).get("decision_id", "")) == "invoker_asserted":
+                            relayed.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
+        return {"issues": states, "admitted_judgments": admitted, "confirmed_judgments": confirmed,
+                "relayed_judgments": relayed}

@@ -289,7 +289,7 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
         lines.append("  " + t(L, "none"))
     for row in data["judgment_changes"]:
         if row.get("admitted"):
-            hint = t(L, "close.admitted")
+            hint = t(L, "close.admitted") + (t(L, "close.relayed") if row.get("relayed") else "")
         elif row.get("confirmed_post_hoc"):
             hint = t(L, "close.confirmed_post_hoc")
         elif row["change"] == "removed":
