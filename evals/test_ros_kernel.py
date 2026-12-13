@@ -2351,6 +2351,22 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual((decision["payload"]["permission_state"], decision["payload"]["detail"]["decision_evidence"]),
                          ("researcher_decision", "terminal_confirmation"))
 
+    def test_a_relayed_admission_is_labelled_relayed_in_admit_and_close(self) -> None:
+        """Soul §3：代理转述的准入照常算准入，但 admit 与 close 都要说是转述，不说成研究者本人的回答。"""
+        self.ros("today")
+        relayed = self.ros("admit", self.propose_beta())
+        self.assertTrue(relayed["relayed"])
+        text = self.run_ros("close", json_out=False)[1]
+        line = next(row for row in text.splitlines() if relayed["judgment_id"] in row and "invoker_asserted" in row)
+        self.assertRegex(line, "本次会话已准入|admitted in this session")
+
+    def test_a_terminal_admission_is_not_labelled_relayed(self) -> None:
+        self.ros("today")
+        mine = self.ros("admit", self.propose_beta(), answer="y")
+        self.assertFalse(mine["relayed"])
+        closed = self.ros("close")
+        self.assertTrue(all(not row.get("relayed") for row in closed["judgment_changes"]))
+
     def test_a_candidate_declined_at_the_terminal_is_recorded_rejected_and_listed_at_close(self) -> None:
         """Soul §1：研究者在终端对候选答否也是她的决定，记录在案，候选终止为 rejected，来源不变。"""
         self.ros("today")
