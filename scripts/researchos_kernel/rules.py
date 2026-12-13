@@ -310,6 +310,18 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
                 return UNKNOWN, f"basis {basis.ref} does not resolve", "basis_unresolved"
             if state != "current":
                 return UNMET, f"basis {ref} is not pinned to its current version", ""
+        # A judgment named as a basis is a premise: the later step holds only while the earlier one is
+        # established (accepted by the researcher, its own basis current); unknown is not met. A pin
+        # covers the whole block, basis line included, so judgments naming each other are never all current.
+        for premise_id in [ref[9:] for basis, ref, _, _ in _basis_rows(snapshot, judgment) if ref.startswith("judgment:")]:
+            premise = snapshot.judgments[premise_id]
+            accepted = ledger_state.get("admitted_judgments", {}).get(premise_id, set()) \
+                | ledger_state.get("confirmed_judgments", {}).get(premise_id, set())
+            if premise.historical or premise.block_hash not in accepted:
+                return UNKNOWN, f"premise {premise_id} was not accepted by the researcher", f"premise_open:{premise_id}"
+            # an accepted premise without a basis stands on her acceptance alone
+            if premise.basis and _check_basis(snapshot, config, rule, f"judgment:{premise_id}", ledger_state, today)[0] != MET:
+                return UNKNOWN, f"premise {premise_id} is waiting to be re-checked", f"premise_pending:{premise_id}"
         return MET, "every basis is pinned to its current version", ""
     if kind == "edge":
         ref, relation_type, target = _edge_parts(snapshot, rest)
@@ -329,10 +341,20 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
 
 def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
     findings, lang = [], _lang(config)
+    checks = {j.id: _check_basis(snapshot, config, rule, f"judgment:{j.id}", ledger_state, today)
+              for j in snapshot.judgments.values() if not j.historical and j.basis}
+    # A later step whose premise is itself waiting is listed on the premise's item, not as a second one.
+    waiting: dict = {}
+    for jid, (_, _, code) in checks.items():
+        root, seen = jid, set()
+        while checks.get(root, ("", "", ""))[2].startswith("premise_pending:") and root not in seen:
+            seen.add(root)
+            root = checks[root][2].partition(":")[2]  # a chain waits on the first step that is itself raised
+        if root != jid:
+            waiting.setdefault(root, []).append(jid)
     for judgment in snapshot.judgments.values():
         # A judgment without a basis has nothing to re-check: its check stays unknown, but it is not raised here.
-        if judgment.historical or not judgment.basis or _check_basis(snapshot, config, rule, f"judgment:{judgment.id}", ledger_state,
-                                              today)[0] == MET:
+        if judgment.id not in checks or checks[judgment.id][0] == MET or checks[judgment.id][2].startswith("premise_pending:"):
             continue
         commitment_id = snapshot.commitment_for_judgment(judgment)
         commitment = snapshot.commitments.get(commitment_id)
@@ -342,6 +364,9 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
         details = [t(lang, "basis.changed" if state == "changed" else "basis.unpinned",
                      title=snapshot.title_of(ref.partition("#")[0]), ref=ref) for _, ref, _, state in rows if state in {"changed", "unpinned"}]
         details += [t(lang, "basis.unresolved", ref=basis.ref) for basis, _, _, state in rows if state == "unresolved"]
+        kind, _, premise_id = checks[judgment.id][2].partition(":")
+        details += [t(lang, f"basis.{kind}", id=premise_id)] if kind.startswith("premise_") else []
+        details += [t(lang, "basis.premise_waiting", id=jid) for jid in sorted(waiting.get(judgment.id, []))]
         findings.append(Finding(
             rule_id=rule["id"], rule_version=rule["version"], binding_key=f"judgment:{judgment.id}",
             summary=t(lang, "basis.summary", title=judgment.conclusion or judgment.id),

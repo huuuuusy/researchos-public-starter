@@ -105,8 +105,11 @@ class Snapshot:
             return ref, self.nodes[ref].version
         slug = ref.split(":", 1)[1] if ":" in ref and "/" not in ref else ref
         matches = [node for node in self.nodes.values() if node.id == slug or Path(node.path).stem == slug]
-        if len(matches) == 1:
+        if len(matches) == 1 and not ref.startswith("judgment:"):
             return matches[0].ref, matches[0].version
+        # Another judgment as a premise (Primitive Rule Model, 接续): its version is its block.
+        if not matches and slug in self.judgments:
+            return f"judgment:{slug}", self.judgments[slug].block_hash
         return "", ""
 
     def text_of(self, ref: str):
@@ -133,6 +136,8 @@ class Snapshot:
         if ref.startswith("commitment:"):
             commitment = self.commitments.get(ref.split(":", 1)[1])
             return commitment.title if commitment else ref
+        if ref.startswith("judgment:") and ref[9:] in self.judgments:
+            return self.judgments[ref[9:]].conclusion or ref[9:]
         node = self.nodes.get(ref)
         return node.title if node else ref
 

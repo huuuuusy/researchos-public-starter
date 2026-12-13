@@ -115,14 +115,21 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
                          + (t(lang, "recheck.other_basis" + "_copy" * copy_only, others=sep.join(others)) if others else ""))
             lines += [t(lang, "recheck.unresolved", ref=basis.ref) for basis, _, _, state in _basis_rows(snapshot, judgment)
                       if state == "unresolved"]
+            lines += ["    " + t(lang, "basis.premise_waiting", id=later) for later in _waiting_on(snapshot, judgment)]
         lines.append(t(lang, "recheck.command_copy" if copy_only else "recheck.command", ref=ref))
         if "#" not in ref and not ref.startswith("commitment:"):
             lines.append(t(lang, "recheck.section_hint", ref=ref))
         lines.append("")
         data.append({"source": ref, "title": title, "diff_from": source, "changed_lines": changed,
-                     "judgments": [{"id": j.id, "other_changed_sources": [o for o in stale if o != ref]}
-                                   for j, stale in rows]})
+                     "judgments": [{"id": j.id, "other_changed_sources": [o for o in stale if o != ref],
+                                    "waiting": _waiting_on(snapshot, j)} for j, stale in rows]})
     return {"groups": data, "judgments": total["judgments"]}, "\n".join(lines).rstrip()
+
+
+def _waiting_on(snapshot, judgment) -> list:
+    """Ids of the judgments that name this one as a premise (probe B, 12-13): settling it settles them."""
+    return sorted(j.id for j in snapshot.judgments.values() if not j.historical and any(
+        snapshot.resolve(basis.ref)[0] == f"judgment:{judgment.id}" for basis in j.basis))
 
 
 CARD_ITEM = re.compile(r"^- \[([ xX])\] (\S+) `([^`]+)`")

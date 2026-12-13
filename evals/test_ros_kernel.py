@@ -644,6 +644,56 @@ class RosKernelTest(unittest.TestCase):
                    "> 承诺：alpha\n> 确认：2026-09-19\n")
         self.ros("admit", "--confirm", judgment_id, answer="y")
 
+    # -- probe B (12-13): a judgment as the premise of another; unknown is not met ----------------------
+    def premise_findings(self, accepted: tuple = ("j-basis",)) -> dict:
+        from researchos_kernel import rules as rule_table
+        snapshot = build_snapshot(self.tmp, self.config())[0]
+        rules, _ = rule_table.load_rules(self.tmp, "private", ROOT)
+        state = {"admitted_judgments": {}, "confirmed_judgments": {j: {snapshot.judgments[j].block_hash} for j in accepted}}
+        found = rule_table.evaluate(snapshot, dict(self.config(), language="en"), rules, state, TODAY)
+        return {f.binding_key: f.details for f in found.values() if f.rule_id == "basis_recheck"}
+
+    def write_pair(self, basis_conclusion: str = "A and B were run under the same protocol") -> None:
+        pin = lambda ref: f"{ref}@{build_snapshot(self.tmp, self.config())[0].resolve(ref)[1][:8]}"
+        card = "01_knowledge/papers/j.md"
+        self.write(card, "---\ntitle: Notes\n---\n# Notes\n\n> [!judgment] j-basis\n> 结论：" + basis_conclusion
+                   + "\n> 依据：" + pin("01_knowledge/projects/alpha.md") + "\n> 承诺：alpha\n")
+        text = (self.tmp / card).read_text(encoding="utf-8")
+        self.write(card, text + "\n> [!judgment] j-rec\n> 结论：Recommend A\n> 依据：" + pin("01_knowledge/projects/beta.md")
+                   + " · " + pin("j-basis") + "\n> 承诺：alpha\n")
+
+    def test_a_later_judgment_holds_only_while_its_premise_is_established(self) -> None:
+        self.write_pair()
+        self.assertEqual(build_snapshot(self.tmp, self.config())[0].resolve("j-basis")[0], "judgment:j-basis")
+        self.assertEqual(self.premise_findings(), {}, "前提成立、依据都是当前版本：两步都不进复核")
+
+        unaccepted = self.premise_findings(accepted=())
+        self.assertIn("judgment:j-rec", unaccepted, "前提没经她准入或确认：后一步不算成立")
+        self.assertTrue(any("has not been admitted or confirmed" in d for d in unaccepted["judgment:j-rec"]))
+
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nProtocol v2\n")
+        waiting = self.premise_findings()
+        self.assertEqual(sorted(waiting), ["judgment:j-basis"], "前提进复核，后一步不另开一项")
+        self.assertTrue(any(d.startswith("j-rec takes this judgment as its premise") for d in waiting["judgment:j-basis"]))
+        self.assertIn("Recommend A", (self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8"), "不替她改写后一步")
+        self.assertEqual(self.ros("recheck")["groups"][0]["judgments"][0]["waiting"], ["j-rec"], "复核视图列出等待这一前提的后一步")
+
+    def test_a_rewritten_or_withdrawn_premise_reopens_the_later_judgment(self) -> None:
+        self.write_pair()
+        card = self.tmp / "01_knowledge/papers/j.md"
+        text = card.read_text(encoding="utf-8")
+        self.write("01_knowledge/papers/j.md", text.replace("same protocol", "same protocol, except the occlusion split"))
+        self.assertIn("judgment:j-rec", self.premise_findings(), "前提判断本身改写了：后一步所记的版本对不上，进复核")
+
+        self.write("01_knowledge/papers/j.md", text.split("\n> [!judgment] j-rec")[0].replace("> [!judgment] j-basis", "> [!judgment] j-other")
+                   + text[text.index("\n> [!judgment] j-rec"):])
+        withdrawn = self.premise_findings(accepted=("j-other",))
+        self.assertTrue(any("Basis cannot be resolved: j-basis" in d for d in withdrawn["judgment:j-rec"]), "前提不在了：未知，不算成立")
+
+        self.write("01_knowledge/papers/j.md", text.replace(" · j-basis@", " · j-rec@deadbeef · j-basis@"))
+        self.assertIn("judgment:j-rec", self.premise_findings(("j-basis", "j-rec")),
+                      "以自己为前提：所记版本永远对不上自己这一块，检查照常结束并进复核")
+
     def test_section_pin_ignores_edits_elsewhere_in_the_card(self) -> None:
         self.write("01_knowledge/projects/alpha.md", self.SECTIONED.format(log="day one"))
         self.confirmed_judgment("j-scope", "01_knowledge/projects/alpha.md#Scope")
