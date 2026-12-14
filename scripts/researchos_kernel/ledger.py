@@ -491,7 +491,8 @@ class Ledger:
         """HJ-12: a judgment-class commitment field written directly leaves a requirement that stays open
         until the researcher confirms it. Listing the change once is not confirmation — the same rule as a
         judgment block written without admission (HJ-8); only the object differs. The read set names the
-        object and the value that was written, so a later edit is a new generation and opens it again.
+        object and the value that was written, so a later edit is a new generation and opens it again; the
+        value she already confirmed, seen again by a later session's close, is not asked again (R9 B3).
         ``rule`` holds rule_id, rule_version and purpose_version; ``summary(row)`` is the item's text."""
         registered = []
         with self.lock():
@@ -500,8 +501,8 @@ class Ledger:
                 issue_id = digest([subject, rule["purpose_version"]])
                 read_set = {f"commitment:{row['commitment_id']}": digest(row["after"]), "field": row["field"]}
                 state = states.get(issue_id)
-                if state and state["status"] in OPEN_STATUSES and state["read_digest"] == digest(read_set):
-                    continue  # the same unconfirmed value: one requirement, not one per session
+                if state and state["status"] in OPEN_STATUSES | {"resolved"} and state["read_digest"] == digest(read_set):
+                    continue  # the same value, unconfirmed or already confirmed: one requirement, not one per session
                 bound = binding(issue_id, (state or {}).get("generation", 0) + 1,
                                 purpose_version=rule["purpose_version"], source_version_vector=digest(read_set))
                 self.transition(bound, "open", "opened" if state is None else "refreshed", requirement=None if issue_id in registry else {
@@ -570,6 +571,7 @@ class Ledger:
                     # a new generation derived by a rule: the version that derived it
                     state["rule_version"] = str(bound.get("rule_version", ""))
                     state["opened_at"] = row.get("at", "")
+                    state["scope"] = payload.get("scope_object_ids", [])  # what it was raised on, kept once its subject is gone
                 state["summary"] = payload.get("summary") or state.get("summary", "")
             elif kind == "effect" and payload.get("detail", {}).get("transaction_id") not in rolled_back:
                 for change in payload.get("changes", []):

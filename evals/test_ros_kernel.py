@@ -206,13 +206,17 @@ class RosKernelTest(unittest.TestCase):
         cache.pop("spec", None)
         ledger.cache_path.write_text(json.dumps(cache), encoding="utf-8")
 
-    def undecidable(self) -> str:
-        """A basis_recheck requirement whose judgment was then removed: evidence cannot decide it."""
+    def undecidable(self, renamed: bool = True) -> str:
+        """A basis_recheck requirement whose judgment then left under its id. Renamed (another judgment rests on
+        the same basis), evidence cannot tell a rename from a removal; removed outright, nothing is left to check."""
         self.add_alpha_judgment()
         self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         issue = self.open_rules(self.boundary())["basis_recheck"][0]
-        self.write("01_knowledge/papers/j.md", "---\ntitle: Notes\n---\n# Notes\n")
+        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
+        self.write("01_knowledge/papers/j.md", "---\ntitle: Notes\n---\n# Notes\n" + renamed * (
+            f"\n> [!judgment] j-alpha-scope-renamed\n> 结论：Do not extend the benchmark\n"
+            f"> 依据：01_knowledge/projects/alpha.md@{pin}\n> 承诺：alpha\n"))
         return issue
 
     def asks_for(self, issue: str) -> list:
@@ -249,7 +253,8 @@ class RosKernelTest(unittest.TestCase):
         return json.loads((self.tmp / "config/extensions/rules/status-verify.json").read_text(encoding="utf-8"))
 
     def orphaned_judgments(self, *names: str) -> None:
-        """Judgments whose basis then disappears: evidence cannot decide them, so each wants a question."""
+        """Judgments then replaced by one renamed judgment on the same basis: evidence cannot tell that from a
+        removal, so each wants a question."""
         pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
         blocks = "".join(f"> [!judgment] j-{name}\n> 结论：{name}\n> 依据：01_knowledge/projects/alpha.md@{pin}\n"
                          f"> 承诺：alpha\n\n" for name in names)
@@ -258,7 +263,9 @@ class RosKernelTest(unittest.TestCase):
             self.ros("admit", "--confirm", f"j-{name}", answer="y")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         self.boundary()
-        self.write("01_knowledge/papers/j.md", "---\ntitle: Notes\n---\n# Notes\n")
+        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
+        self.write("01_knowledge/papers/j.md", "---\ntitle: Notes\n---\n# Notes\n\n> [!judgment] j-renamed\n> 结论：x\n"
+                   f"> 依据：01_knowledge/projects/alpha.md@{pin}\n> 承诺：alpha\n")
 
     def asked(self) -> list:
         return [row for row in self.ledger().trajectory() if row.get("kind") == "ask" and row["payload"]["state"] == "asked"]
@@ -772,11 +779,18 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(self.revisits(), [], "仍搁置：重新记下版本，这一项关闭")
         self.write("01_knowledge/projects/data.md", self.DATA.format(status="Withdrawn again.", log="day two"))
         self.assertEqual(len(self.revisits()), 1)
+        issue = self.revisits()[0]
         text = (self.tmp / self.CARD).read_text(encoding="utf-8")
         self.write(self.CARD, re.sub(r"^> (重看|Revisit)[:：].*\n", "", text, flags=re.MULTILINE))
-        self.assertEqual(self.revisits(), [], "撤销重看条件：关闭，以后不再打开")
+        state = self.boundary().states["issues"][issue]
+        self.assertEqual((state["status"], state["reopen_trigger"][:7]), ("waiting", "answer:"),
+                         "删掉重看栏不自动关闭（Soul §3：触发条件消失不是检查），转成问她的有界问题")
+        question = self.question_of(issue)
+        self.assertEqual((question["why"], question["options"]), ("revisit_withdrawn", self.OPTIONS), "可取消，不提供「确立满足」")
+        self.ros("answer", question["short_id"], "cancel", "--reason", "no longer watching the release", answer="y")
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "cancelled", "她确认后才关闭，有决定记录")
         self.write("01_knowledge/projects/data.md", self.DATA.format(status="Released.", log="day three"))
-        self.assertEqual(self.revisits(), [])
+        self.assertEqual(self.revisits(), [], "以后不再打开")
 
     def test_reconfirming_a_changed_basis_does_not_also_close_its_revisit(self) -> None:
         self.park_with_revisit()
@@ -918,16 +932,11 @@ class RosKernelTest(unittest.TestCase):
 
     def test_hj11_trigger_disappearance_is_not_a_check(self) -> None:
         """Soul §3：触发条件消失不是检查。要求只在声明的检查对其主体成立时关闭。"""
-        self.add_alpha_judgment()
-        self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
-        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
-        issue = self.open_rules(self.boundary())["basis_recheck"][0]
-
-        # The judgment is removed: the finding disappears, but nothing was checked.
-        self.write("01_knowledge/papers/j.md", "---\ntitle: Notes\n---\n# Notes\n")
+        # The judgment is renamed on the same basis: the finding disappears, but nothing was checked.
+        issue = self.undecidable()
         result = self.boundary()
         self.assertEqual(result.states["issues"][issue]["status"], "waiting",
-                         "主体消失不关闭要求：证据裁不了，以有界问题交给研究者（仍是未关闭要求）")
+                         "改名（同依据的判断还在）不关闭要求：证据裁不了，以有界问题交给研究者（仍是未关闭要求）")
         absent = [row for row in self.ledger().trajectory() if row["kind"] == "check"
                   and row["payload"]["binding"]["issue_id"] == issue]
         self.assertEqual([row["payload"]["result"] for row in absent], ["unknown"])
@@ -938,6 +947,31 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(len(again), 1, "同一代次只登记一次，重跑不追加")
         self.ros("decide", issue[:10], "cancel", "--reason", "judgment withdrawn", answer="y")
         self.assertEqual(self.boundary().states["issues"][issue]["status"], "cancelled", "由研究者裁定")
+
+    def test_a_recheck_whose_judgment_is_gone_closes_unless_a_judgment_on_the_same_basis_remains(self) -> None:
+        """R9 B2: removed outright, the judgment leaves nothing to re-check, so its recheck closes on a recorded
+        check instead of waiting forever. A live judgment resting on every basis it was raised on (a rename, wherever
+        it sits) keeps it a question; one resting on another basis, or kept only as history, does not."""
+        issue = self.undecidable(renamed=False)
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "resolved", "判断不在了、也没有同依据的判断：关闭")
+        check = [row["payload"] for row in self.ledger().trajectory() if row["kind"] == "check"
+                 and row["payload"]["binding"]["issue_id"] == issue][-1]
+        self.assertEqual((check["result"], check["checked_state_ids"]), ("met", ["judgment:j-alpha-scope"]), "关闭留有检查记录")
+        self.assertEqual(self.asks_for(issue), [], "不再提问")
+        self.tearDown(), self.setUp()
+        issue = self.undecidable(renamed=False)
+        self.write("01_knowledge/papers/k.md", "---\ntitle: K\n---\n# K\n\n> [!judgment] j-other\n> 结论：y\n"
+                   "> 依据：01_knowledge/projects/beta.md · 01_knowledge/projects/alpha.md\n> 状态：历史\n\n"
+                   "> [!judgment] j-beta\n> 结论：z\n> 依据：01_knowledge/projects/beta.md\n")
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "resolved", "历史判断、别的依据：都不算改名")
+        self.tearDown(), self.setUp()
+        issue = self.undecidable(renamed=False)
+        self.write("01_knowledge/papers/k.md", "---\ntitle: K\n---\n# K\n\n> [!judgment] j-moved\n> 结论：y\n"
+                   "> 依据：01_knowledge/projects/beta.md · 01_knowledge/projects/alpha.md\n")
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "waiting", "另一张卡上的判断仍压在同一依据上：可能是改名，交给研究者")
+        self.write("01_knowledge/papers/k.md", "---\ntitle: K\n---\n# K\n")
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "resolved", "已在等她回答的一项，依据上再没有判断时也关闭")
+        self.assertEqual([a["state"] for a in self.asks_for(issue)], ["asked", "withdrawn"], "撤回问题，不留悬空")
 
     def test_hj6_undecidable_unknown_is_asked_once_and_waits_outside_open_work(self) -> None:
         issue = self.undecidable()
@@ -1714,6 +1748,23 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual((confirmed[-1]["permission_state"], confirmed[-1]["detail"]["decision_evidence"]),
                          ("researcher_decision", "terminal_confirmation"), "只有终端作答才记为研究者的决定")
         self.assertIn("nothing open to confirm", self.refusal("decide", row["short_id"], "confirm"))
+
+    def test_a_confirmed_field_value_is_not_asked_again_by_a_later_close(self) -> None:
+        """R9 B3: an older session closed later lists the same change again; the value she confirmed stays
+        confirmed. A different value is a new generation and is asked again."""
+        self.ros("today")
+        self.write("06_active_context/research-portfolio.md", PORTFOLIO.replace("- priority: P0", "- priority: P2"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]).startswith("field:"))
+        self.ros("decide", row["short_id"], "confirm", answer="y")
+        issue, ledger = row["issue_id"], self.ledger()
+        rule = {"rule_id": ros.FIELD_CONFIRMATION, "rule_version": ros.KERNEL_VERSION, "purpose_version": ros.PURPOSE_VERSION}
+        again = lambda value: ledger.open_field_confirmations(
+            [{"commitment_id": "alpha", "field": "priority", "before": "P0", "after": value}],
+            ledger.derive_states()["issues"], ledger.requirements(), rule=rule, summary=lambda r: "priority")
+        self.assertEqual(again("P2"), [], "已确认的同一个值：不重开")
+        self.assertEqual(ledger.derive_states()["issues"][issue]["status"], "resolved")
+        self.assertEqual(again("P3"), [issue], "值变了：新一代，重开")
+        self.assertEqual(ledger.derive_states()["issues"][issue]["status"], "open")
 
     def test_b8_only_the_terminal_closes_a_requirement_by_decide(self) -> None:
         issue = self.open_rules(self.boundary())["missing_question"][0]
@@ -2842,8 +2893,11 @@ class RosKernelTest(unittest.TestCase):
         report = self.ros("today")["completion"]
         self.assertFalse(report["done"])
         self.assertIn(issue, [r["issue_id"] for r in report["unfinished"]])
-        decision = self.ledger().derive_states()["issues"][issue]["decision"]
-        self.assertEqual(decision["permission_state"], "invoker_asserted")
+        self.assertEqual(self.ledger().derive_states()["issues"][issue]["status"], "open",
+                         "代理转述的延期不改变状态：deferred 只由研究者直接进入（A10）")
+        decision = [r["payload"] for r in self.ledger().trajectory() if r["kind"] == "decision"][-1]
+        self.assertEqual((decision["operation"], decision["permission_state"], decision["detail"]["in_effect"]),
+                         ("defer", "invoker_asserted", False), "只记一条提议")
         self.assertIn("channel:non_tty", decision["detail"]["decision_evidence"])
         before = self.ledger().trajectory()
         self.assertRegex(self.refusal("decide", item["short_id"], "defer", "--until", "2026-09-30", answer="n"), "declined|在终端拒绝了")
@@ -3171,6 +3225,15 @@ class RosKernelTest(unittest.TestCase):
         self.assertNotIn(f"[{short}]", text, "deferred by the researcher: off the lists until its date")
         self.assertIn(item["issue_id"], [row["issue_id"] for row in data["completion"]["waiting"]])
 
+    def test_a_relayed_defer_leaves_a_waiting_question_as_it_was(self) -> None:
+        """A10: a relayed deferral is only a proposal: it neither defers the item nor withdraws its question."""
+        issue = self.undecidable()
+        self.boundary()
+        self.ros("decide", issue[:10], "defer", "--until", "2026-09-30")
+        state = self.boundary().states["issues"][issue]
+        self.assertEqual((state["status"], state["reopen_trigger"][:7]), ("waiting", "answer:"))
+        self.assertEqual([a["state"] for a in self.asks_for(issue)], ["asked"], "问题照旧等她回答")
+
     def test_an_unevaluated_rule_never_resolves_its_own_requirements(self) -> None:
         """A broken, disabled or out-of-scope descriptor says nothing about the requirements it opened."""
         issue = self.open_rules(self.boundary())["deadline_warning"][0]
@@ -3187,7 +3250,7 @@ class RosKernelTest(unittest.TestCase):
     def test_a_new_due_date_advances_the_same_requirement(self) -> None:
         """Identity is the commitment, not the date; otherwise a deferral is lost to a locator change."""
         issue = self.open_rules(self.boundary())["deadline_warning"][0]
-        self.ros("decide", issue[:10], "defer", "--until", "2026-09-25")
+        self.ros("decide", issue[:10], "defer", "--until", "2026-09-25", answer="y")
         self.assertEqual(self.boundary().states["issues"][issue]["status"], "deferred")
         text = (self.tmp / "06_active_context/research-portfolio.md").read_text(encoding="utf-8")
         self.write("06_active_context/research-portfolio.md", text.replace("2026-09-22", "2026-09-23"))
@@ -3925,7 +3988,9 @@ class RosKernelTest(unittest.TestCase):
         self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         self.ros("today")
-        self.write("06_active_context/research-portfolio.md", portfolio)  # the judgment is withdrawn: its recheck asks
+        renamed = block.replace("j-alpha-scope", "j-alpha-renamed").replace(pin, self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8])
+        self.write("06_active_context/research-portfolio.md", portfolio.replace(  # renamed on the same basis: its recheck asks
+            "- source_path: 01_knowledge/projects/alpha.md\n", f"- source_path: 01_knowledge/projects/alpha.md\n\n{renamed}", 1))
         question = next(q for q in self.ros("today")["questions"])
         closed, text = self.capture_ros("--lang", "en", "close", "--all")
         self.assertTrue(closed["held"][0]["trigger"].startswith("answer:") and len(closed["held"][0]["trigger"]) == 71, "JSON keeps the id")

@@ -1726,26 +1726,27 @@ def cmd_decide(ctx: Context, args) -> int:
                     "permission_state": channel[0]},
              t(ctx.lang, "decide.needs_terminal", id=issue_id[:10], action=args.action, reason_flag=t(ctx.lang, "decide.reason_flag") if args.action == "cancel" else ""))
         return 1
+    # deferred is entered only by the researcher's own decision (architecture, requirement axis): relayed, the
+    # deferral is recorded as a proposal (in_effect False) and the requirement and its question keep their state.
+    relayed = args.action == "defer" and channel[0] != "researcher_decision"
     with ctx.ledger.lock():
         trigger = state.get("reopen_trigger", "")
-        if state["status"] == "waiting" and trigger.startswith("answer:"):
+        if state["status"] == "waiting" and trigger.startswith("answer:") and not relayed:
             question = ctx.ledger.asks().get(trigger[7:])
             if question and question.get("state") == "asked":
                 ctx.ledger.restate_ask(trigger[7:], question, issue_id, "withdrawn",
                                        detail={"reason": f"decided directly with ros decide {args.action}"})
         if args.action == "defer":
-            ctx.ledger.decision("defer", bound=bound, detail={"reason": payload["reason"], "until": until,
-                                                               "decision_evidence": channel[1]},
-                                permission_state=channel[0])
+            ctx.ledger.decision("defer", bound=bound, detail={"reason": payload["reason"], "until": until, "in_effect": not relayed,
+                                                               "decision_evidence": channel[1]}, permission_state=channel[0])
         if args.action == "confirm":
             ctx.ledger.decision("admit", bound=bound, permission_state=channel[0],
                                 detail={"action": "field_confirmed", "binding": registry.get("binding", ""),
                                         "value": state["read_digest"], "reason": payload["reason"],
                                         "decision_evidence": channel[1]})
         to = {"defer": "deferred", "cancel": "cancelled", "reopen": "open", "confirm": "resolved"}[args.action]
-        ctx.ledger.transition(bound, to, f"{channel[0]}:{args.action}", summary=state.get("summary", ""),
-                              until=until)
-    relayed = args.action == "defer" and channel[0] != "researcher_decision"  # on record, exempts nothing: say so
+        if not relayed:
+            ctx.ledger.transition(bound, to, f"{channel[0]}:{args.action}", summary=state.get("summary", ""), until=until)
     return emit(args, {"issue_id": issue_id, **payload, **({"permission_state": channel[0], "in_effect": False} if relayed else {})},
                 t(ctx.lang, "decide.defer_relayed" if relayed else "decide.done", id=issue_id[:10], action=args.action, until=until, reason_flag=f" --reason {json.dumps(args.reason, ensure_ascii=False)}" * bool(args.reason)))
 

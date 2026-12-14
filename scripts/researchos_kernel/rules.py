@@ -300,6 +300,12 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
     if kind == "judgment":
         judgment = snapshot.judgments.get(rest)
         if not judgment:
+            # Gone, so nothing is left to re-check (R9 B2) — unless a live judgment still rests on every basis this
+            # one was raised on: a renamed judgment keeps its basis, so that stays a question for the researcher.
+            raised = set(ledger_state.get("issues", {}).get(digest([rule["id"], key, PURPOSE_VERSION]), {}).get("scope", [])) - {key}
+            if raised and not any(raised <= {ref for _, ref, _, state in _basis_rows(snapshot, other) if state != "unresolved"}
+                                  for other in snapshot.judgments.values() if not other.historical):
+                return MET, "the judgment is gone and no live judgment rests on the basis it was raised on", ""
             return UNKNOWN, "subject_absent", "subject_absent"
         if judgment.historical:
             return MET, "judgment kept as history: its basis is not re-checked", ""
@@ -504,8 +510,11 @@ def _check_revisit(snapshot, config, rule, key, ledger_state, today):
     if not judgment:
         return UNKNOWN, "subject_absent", "subject_absent"
     condition, record = judgment.revisit
-    if judgment.historical or not judgment.fields.get("revisit"):
-        return MET, "no revisit condition is watched", ""
+    if judgment.historical:
+        return MET, "judgment kept as history: no revisit condition is watched", ""
+    if not judgment.fields.get("revisit"):
+        # Soul §3: a trigger that disappears is not a check. The deleted field leaves the item to her (a question).
+        return UNKNOWN, "revisit_withdrawn", "revisit_withdrawn"
     ref, version = snapshot.resolve(record.ref) if record else ("", "")
     if not ref or not record.version:
         # Unknown is not a change: no revisit is proposed for a record that cannot be followed.
@@ -655,9 +664,10 @@ def evaluator_for(rule: dict) -> tuple | None:
 # Report D2: an unknown is undecidable by evidence only when its basis is researcher judgment, its
 # per-check budget is spent, or what blocks it lies outside the scope. A vanished subject and a basis
 # that resolves to nothing are the last case; an unreadable field or a missing basis is fixed at the
-# source, so it stays open work instead of becoming a question. Each check returns its unknown's code
-# with its reason, so a question's identity does not follow the reason's wording.
-UNDECIDABLE_CODES = frozenset({"subject_absent", "basis_unresolved"})
+# source, so it stays open work instead of becoming a question. A revisit field deleted from its judgment is the
+# researcher's to settle: whether the set-aside option still deserves a look is hers, not evidence's.
+# Each check returns its unknown's code with its reason, so a question's identity does not follow the reason's wording.
+UNDECIDABLE_CODES = frozenset({"subject_absent", "basis_unresolved", "revisit_withdrawn"})
 
 
 def check(snapshot, config, rule: dict, key: str, ledger_state: dict, today: date) -> tuple:
