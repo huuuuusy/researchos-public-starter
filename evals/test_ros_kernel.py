@@ -820,6 +820,76 @@ class RosKernelTest(unittest.TestCase):
                          "那一节找不到：未知，不算变了")
         self.assertEqual(self.revisits(), [])
 
+    def on_commitments(self, *blocks: tuple) -> None:
+        """Judgments resting on commitments, each (id, basis line), confirmed at the terminal."""
+        self.write("01_knowledge/papers/j.md", "---\ntitle: Notes\n---\n# Notes\n" + "".join(
+            f"\n> [!judgment] {jid}\n> 结论：{jid} holds\n> 依据：{basis}\n> 承诺：alpha\n" for jid, basis in blocks))
+        for jid, _ in blocks:
+            self.ros("admit", "--confirm", jid, answer="y")
+
+    def rechecks(self) -> list:
+        result = self.boundary()
+        return sorted(result.requirements[i]["binding"] for i in self.open_rules(result).get("basis_recheck", []))
+
+    def test_a_fact_writeback_does_not_unpin_a_judgment_on_its_commitment(self) -> None:
+        """R9 B2: a basis on a commitment pins its judgment-class content; current_stage, next_step, last_verified
+        and the other fact-class fields of the write-class contract are written back without unpinning it."""
+        from researchos_adapters.markdown_repo import FACT_FIELDS
+        contract = json.loads((ROOT / "09_templates/data_contracts/researchos-write-class-v1.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(FACT_FIELDS), sorted(contract["fact"]["commitment_fields"]), "与写入分类契约的事实字段一致")
+        self.on_commitments(("j-on-alpha", f"commitment:alpha@{self.boundary().snapshot.resolve('commitment:alpha')[1][:8]}"))
+        self.assertEqual(self.rechecks(), [])
+        facts = PORTFOLIO.replace("- next_step: Run the occlusion comparison", "- next_step: Write it up\n- current_stage: drafting") \
+            .replace("- last_verified: 2026-09-18", "- last_verified: 2026-09-20").replace("- deadline: 2026-09-22", "- deadline: 2026-09-29")
+        self.write("06_active_context/research-portfolio.md", facts)
+        self.assertEqual(self.rechecks(), [], "事实字段写回：引用它的判断不失钉")
+        self.write("06_active_context/research-portfolio.md", facts.replace("- priority: P0", "- priority: P1"))
+        self.assertEqual(self.rechecks(), ["judgment:j-on-alpha"], "判断类字段变了：照常复核")
+
+    def test_recheck_reads_a_commitment_pin_taken_before_fact_fields_left_the_basis(self) -> None:
+        """A pin taken under the old version (fact fields included) is still found in Git, and shown as a basis
+        reads the commitment now: the diff carries the judgment-class change, not the fact writeback."""
+        for argv in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base"]):
+            subprocess.run(["git", "-C", str(self.tmp), *argv], check=True, capture_output=True)
+        self.on_commitments(("j-legacy", f"commitment:alpha@{self.boundary().snapshot.commitments['alpha'].version[:8]}"))
+        self.write("06_active_context/research-portfolio.md", PORTFOLIO.replace("- priority: P0", "- priority: P1")
+                   .replace("- next_step: Run the occlusion comparison", "- next_step: Write it up"))
+        group = next(g for g in self.ros("recheck")["groups"] if g["source"] == "commitment:alpha")
+        self.assertEqual((group["diff_from"], group["changed_lines"]), ("git", ["-- priority: P0", "+- priority: P1"]))
+
+    @unittest.skipUnless((ROOT / "scripts/migrate_commitment_pins.py").is_file(), "private one-off migration")
+    def test_the_commitment_pin_migration_moves_only_pins_taken_on_the_current_content(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import migrate_commitment_pins as migrate
+        legacy = {cid: c.version[:8] for cid, c in self.boundary().snapshot.commitments.items()}
+        card = f"01_knowledge/projects/alpha.md@{self.boundary().snapshot.resolve('01_knowledge/projects/alpha.md')[1][:8]}"
+        self.on_commitments(("j-current", f"{card} · commitment:alpha@{legacy['alpha']}"),
+                            ("j-changed", "commitment:beta@deadbeef"))
+        self.assertEqual(self.rechecks(), ["judgment:j-changed", "judgment:j-current"], "换算法后旧钉位全部失配：必须迁移")
+        path, ledger = self.tmp / "01_knowledge/papers/j.md", self.ledger()
+        text, rows = path.read_text(encoding="utf-8"), len(ledger.trajectory())
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(migrate.main(["--root", str(self.tmp)]), 0)
+        line = text.splitlines().index(f"> 依据：{card} · commitment:alpha@{legacy['alpha']}") + 1
+        self.assertIn(f"01_knowledge/papers/j.md:{line}: > 依据：{card} · commitment:alpha@{legacy['alpha']}", out.getvalue())
+        self.assertIn("left 01_knowledge/papers/j.md", out.getvalue())
+        self.assertIn("would move the pins of 1 judgment(s) in 1 file(s); 1 pin(s) left for recheck", out.getvalue())
+        self.assertEqual((path.read_text(encoding="utf-8"), len(ledger.trajectory())), (text, rows), "默认只列出，不写")
+        with redirect_stdout(io.StringIO()):
+            migrate.main(["--root", str(self.tmp), "--apply"])
+        self.assertNotIn(legacy["alpha"], path.read_text(encoding="utf-8"))
+        self.assertIn("commitment:beta@deadbeef", path.read_text(encoding="utf-8"), "钉住后内容已变的不动，留给复核")
+        self.assertEqual(self.rechecks(), ["judgment:j-changed"])
+        result = self.boundary()
+        self.assertEqual([result.requirements[i]["binding"] for i in self.open_rules(result).get("confirm_judgment_change", [])], [],
+                         "改钉后的块沿用旧块的确认，不变成待确认的判断改动")
+        self.write("06_active_context/research-portfolio.md", PORTFOLIO.replace("- next_step: Run the occlusion comparison", "- next_step: Write"))
+        self.assertEqual(self.rechecks(), ["judgment:j-changed"], "迁移后事实写回不再解钉")
+        with redirect_stdout(out := io.StringIO()):
+            migrate.main(["--root", str(self.tmp)])
+        self.assertIn("would move the pins of 0 judgment(s)", out.getvalue(), "重跑无事可做")
+
     def test_section_pin_ignores_edits_elsewhere_in_the_card(self) -> None:
         self.write("01_knowledge/projects/alpha.md", self.SECTIONED.format(log="day one"))
         self.confirmed_judgment("j-scope", "01_knowledge/projects/alpha.md#Scope")

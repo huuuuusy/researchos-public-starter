@@ -583,6 +583,12 @@ class Ledger:
                         and payload.get("detail", {}).get("how") in {"confirm_existing_block", "reconfirm_confirmed"})
                     if post_hoc:
                         confirmed.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
+                    elif change.get("change") == "judgment_repinned":
+                        # a mechanical re-pin to the same content (scripts/migrate_commitment_pins.py): the new
+                        # block keeps whatever acceptance its old block had, and gains none of its own
+                        for accepted in (admitted, confirmed, relayed):
+                            if change.get("from_content_id") in accepted.get(change.get("object_id", ""), set()):
+                                accepted[change["object_id"]].add(change.get("content_id", ""))
                     elif change.get("change") == "judgment_admitted":
                         admitted.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
                         # Soul §3: an admission an agent relayed counts, and is shown as relayed, not as hers

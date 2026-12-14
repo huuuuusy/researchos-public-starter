@@ -28,6 +28,9 @@ UNLABELED = "unlabeled"
 CACHE_SCHEMA = "researchos-ros-snapshot-cache-v4"  # v2 containment and episode fields; v3 closure receipt; v4 unlabeled sensitivity
 ITEM_FIELD = re.compile(r"^- ([a-z0-9_]+):[ \t]*(.*)$", re.MULTILINE)
 RESPONSIBILITIES = ("lead", "support")
+# The fact-class commitment fields (09_templates/data_contracts/researchos-write-class-v1.json, "fact"). A basis on a
+# commitment rests on its judgment-class content, so a routine fact writeback does not unpin it (v1.6, R9 B2).
+FACT_FIELDS = ("current_stage", "last_verified", "lifecycle_phase", "next_step", "target_date", "deadline")
 
 
 @dataclass
@@ -52,9 +55,10 @@ class Commitment:
     id: str
     title: str
     fields: dict
-    version: str
+    version: str  # the whole block but its judgments: what changed since the last boundary (attribution, cursor)
     line: int
     span: tuple = (-1, -1)  # (start, end) of its block in the whole portfolio text: where a writer edits
+    basis_version: str = ""  # the version a judgment's basis pins: the block without its fact fields
 
     def get(self, key: str, default: str = "") -> str:
         return str(self.fields.get(key, default) or default).strip()
@@ -100,7 +104,7 @@ class Snapshot:
             return (f"{canonical}#{heading_key(key)}", sha256_text(text)) if text is not None else ("", "")
         if ref.startswith("commitment:"):
             commitment = self.commitments.get(ref.split(":", 1)[1])
-            return (f"commitment:{commitment.id}", commitment.version) if commitment else ("", "")
+            return (f"commitment:{commitment.id}", commitment.basis_version) if commitment else ("", "")
         if ref in self.nodes:
             return ref, self.nodes[ref].version
         slug = ref.split(":", 1)[1] if ":" in ref and "/" not in ref else ref
@@ -124,8 +128,7 @@ class Snapshot:
                 if not commitment:
                     return None
                 start, end = commitment.span
-                block = (self.root / self.portfolio_path).read_text(encoding="utf-8")[start:end]
-                return re.sub(r"^- judgments:.*\n?", "", strip_judgments(block), flags=re.MULTILINE).strip()
+                return commitment_basis_text((self.root / self.portfolio_path).read_text(encoding="utf-8")[start:end])
             path, _, key = ref.partition("#")
             if path not in self.nodes:
                 return None
@@ -181,6 +184,11 @@ class Snapshot:
 
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def commitment_basis_text(block: str) -> str:
+    """The text a basis on a commitment pins: its block without judgment blocks, its judgments line and its fact fields."""
+    return re.sub(rf"^- (judgments|{'|'.join(FACT_FIELDS)}):.*\n?", "", strip_judgments(block), flags=re.MULTILINE).strip()
 
 
 def split_frontmatter(text: str) -> tuple:
@@ -318,7 +326,7 @@ def _parse_portfolio(text: str, problems: list) -> tuple:
         commitments[commitment_id] = Commitment(
             id=commitment_id, title=match.group(1).strip(), fields=fields,
             version=sha256_text(re.sub(r"^- judgments:.*\n?", "", strip_judgments(block), flags=re.MULTILINE).strip()), line=line,
-            span=(offset + match.start(), offset + end),
+            span=(offset + match.start(), offset + end), basis_version=sha256_text(commitment_basis_text(block)),
         )
     ambiguous = set()
     for commitment_id, lines in seen.items():
