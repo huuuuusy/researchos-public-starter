@@ -275,6 +275,14 @@ def _basis_rows(snapshot, judgment) -> list:
     return rows
 
 
+def judgment_status(snapshot, judgment) -> str:
+    """"historical" (kept as history, not re-checked), "stale" (a basis changed or was never pinned, so it
+    awaits a recheck) or "" — the same test ``basis_groups`` uses to open a recheck."""
+    if judgment.historical:
+        return "historical"
+    return "stale" if any(state in {"changed", "unpinned"} for *_, state in _basis_rows(snapshot, judgment)) else ""
+
+
 def basis_groups(snapshot) -> dict:
     """source ref -> [(judgment, every changed source of that judgment)] for each judgment whose basis
     changed or was never pinned, largest group first; a judgment with two changed sources is in both.

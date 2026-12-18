@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
-                                             card_items, change_rows as _change_rows, keep_texts, recheck_card, render_close, reconfirm_by_source, recheck_view,
+                                             card_items, card_marker, change_rows as _change_rows, keep_texts, recheck_card, render_close, reconfirm_by_source, recheck_view,
                                              render_changes as _render_changes)
 from researchos_adapters.context_pack import build_context_pack, excluded_notes  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
@@ -67,7 +67,7 @@ from researchos_kernel.admission_state import initial_admission_state, transitio
 from researchos_kernel.candidate_envelope import normalize_candidate_envelope  # noqa: E402
 from researchos_adapters.filesystem_staging import (FilesystemStagingError, begin_canonical_staging,  # noqa: E402
                                                   rollback_artifact_mutation)
-from researchos_kernel.rules import PURPOSE_VERSION, load_rules, write_class  # noqa: E402
+from researchos_kernel.rules import PURPOSE_VERSION, judgment_status, load_rules, write_class  # noqa: E402
 from researchos_kernel import scope as scope_axis  # noqa: E402
 from researchos_kernel.triage import triage  # noqa: E402
 
@@ -225,16 +225,29 @@ def _session_members(ctx: "Context", session_id: str) -> set:
 FIELD_CONFIRMATION = "field_confirmation"
 
 
+def _field_digest(commitment_id: str, field: str, value) -> str:
+    """The read digest a field confirmation is bound to: the value it was written as (`open_field_confirmations`)."""
+    return digest({f"commitment:{commitment_id}": digest(value), "field": field})
+
+
 def _field_changes(ctx: "Context", started: dict, now: dict, session_id: str) -> tuple:
     """(judgment-class field writes, fact-class field writes) since the session started; the judgment-class
-    ones that no admission covers open a confirmation (HJ-12), from `today` and `close` alike, so both list it."""
+    ones that no admission covers open a confirmation (HJ-12), from `today` and `close` alike, so both list it.
+    A judgment-class field the researcher already confirmed is also compared with that confirmed value, so a
+    change made between sessions is not lost because the next session started from it (`judgments` is left
+    to admissions, which write it)."""
     judged, facts, judgment_fields = [], [], ctx.write_class()["commitment_fields"]
+    issues = ctx.boundary().states["issues"]
     for cid, fields in sorted(now["commitments"].items()):
         before = started["commitments"].get(cid, {})
         for key in sorted(set(fields) | set(before)):
+            confirmed = issues.get(digest([f"field:{cid}#{key}", PURPOSE_VERSION]), {}) if key in judgment_fields and key != "judgments" else {}
             if fields.get(key) != before.get(key):
                 row = {"commitment_id": cid, "field": key, "before": before.get(key, ""), "after": fields.get(key, "")}
                 (judged if key in judgment_fields else facts).append(row)
+            elif confirmed.get("status") == "resolved" and confirmed["read_digest"] != _field_digest(cid, key, fields.get(key, "")):
+                judged.append({"commitment_id": cid, "field": key, "before": t(ctx.lang, "field.last_confirmed"),
+                               "after": fields.get(key, "")})
     judged = ctx.ledger.unadmitted_field_changes(judged, session_id)
     registered = ctx.ledger.open_field_confirmations(
         judged, ctx.boundary().states["issues"], ctx.boundary().requirements,
@@ -614,9 +627,9 @@ def cmd_answer(ctx: Context, args) -> int:
     bound = requirement_binding(issue_id, state, registration)
     channel = _decision_channel(ctx.lang, f"answer:{option}", ask_id[:10])
     summary = state.get("summary", "")
-    if option in {"cancel", "satisfied"} and channel[0] != "researcher_decision":
-        # Closing the requirement by answering is the researcher's alone, as with ros decide cancel:
-        # relayed, the answer is recorded as asserted and the question stays open.
+    if channel[0] != "researcher_decision":
+        # Any answer moves the requirement (closes, narrows, defers, reopens it): the researcher's alone, as with
+        # ros decide cancel and defer. Relayed, the answer is recorded as asserted and the question stays open.
         with ctx.ledger.lock():
             _record_decision(ctx, f"answer:{option}", issue_id, channel, operation="ask", bound=bound,
                              ask_id=ask_id, reason=args.reason or "", action=f"{option}_not_applied")
@@ -1118,6 +1131,14 @@ def _admit_episode_close(ctx: Context, args, candidate_id: str) -> int:
         _decision_channel(ctx.lang, "episode_close", episode, declinable=True)
     if channel[1] == "terminal_declined":
         return _decline_candidate(ctx, args, candidate_id, "episode_close", episode, channel)
+    if channel[0] != "researcher_decision" and ctx.runtime_scope != "public_starter":
+        # Closing an episode leaves the scope, which closes requirements: relayed, it is only recorded as asserted.
+        with ctx.ledger.lock():
+            _record_decision(ctx, "episode_close", episode, channel, candidate_id, operation="retain_if_consistent",
+                             action="close_not_applied")
+        emit(args, {"episode": episode, "applied": False, "permission_state": channel[0]},
+             t(ctx.lang, "admit.episode_needs_terminal", id=episode))
+        return 1
     with ctx.ledger.lock():
         stored = _pending_candidate(ctx, candidate_id)
         close = stored["payload"]["episode_close"]
@@ -1458,7 +1479,7 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
             return landed
         receipt, landed = _land(ctx, decision, relative, new_text, before_sha, record,
                                 what=f"admission of {judgment.id}")
-    return judgment.id, landed, receipt, admission
+    return judgment.id, landed, receipt, admission, channel
 
 
 def cmd_recheck(ctx: Context, args) -> int:
@@ -1473,10 +1494,17 @@ def cmd_recheck(ctx: Context, args) -> int:
 
 
 def _admit_by_source(ctx: Context, args) -> int:
+    relayed = []
+
     def one(judgment_id: str) -> None:
         with redirect_stdout(io.StringIO()):
-            cmd_admit(ctx, argparse.Namespace(**{**vars(args), "reconfirm_source": "", "reconfirm": judgment_id, "json": True}))
+            code = cmd_admit(ctx, argparse.Namespace(**{**vars(args), "reconfirm_source": "", "reconfirm": judgment_id, "json": True}))
+        if code:  # a relay reached it: recorded as a proposal, nothing reconfirmed
+            relayed.append(judgment_id)
+            raise SystemExit(code)
     data, text = reconfirm_by_source(ctx.boundary(), ctx.ledger, args.reconfirm_source, args.except_ids, one, ctx.lang)
+    if relayed:
+        text += "\n" + t(ctx.lang, "admit.source_needs_terminal")
     return emit(args, data, text) if data["reconfirmed"] else emit(args, data, text) + 1
 
 
@@ -1485,19 +1513,28 @@ _CARD_CONFIRMED = ""
 
 def _admit_card(ctx: Context, args) -> int:
     """Run every ticked item of a review card after one answer at this terminal (tick on a card,
-    confirm once, instead of one bare-id question per judgment). Each item is still recorded on its own."""
+    confirm once, instead of one bare-id question per judgment). Each item is still recorded on its own.
+    Before anything runs, each item is checked against the snapshot it was made at: the block and the basis
+    versions its marker names must still be the current ones, else it is not run and the card must be made again."""
     global _CARD_CONFIRMED
     items, snapshot = card_items(Path(args.card).read_text(encoding="utf-8")), ctx.boundary().snapshot
-    for number, (action, ident) in enumerate(items, 1):
+    failed, runnable = [], []
+    for action, ident, marker in items:
+        judgment = snapshot.judgments.get(ident)
+        if action != "admit" and (not marker or not judgment or marker != card_marker(snapshot, judgment)):
+            failed.append(f"{ident}（{t(ctx.lang, 'card.stale' if marker else 'card.no_marker')}）")
+            continue
+        runnable.append((action, ident))
+    for number, (action, ident) in enumerate(runnable, 1):
         print(f"  {number}. {action} {ident}  {(snapshot.judgments[ident].conclusion[:50] if ident in snapshot.judgments else '')}", file=sys.stderr)
-    channel = _decision_channel(ctx.lang, f"card:{len(items)}", str(len(items)))
-    if channel[0] != "researcher_decision":
-        raise SystemExit("a review card runs only from your own terminal, where it asks once")
-    done, failed, base = [], [], {**vars(args), "card": "", "candidate": None, "confirm": None, "reconfirm": None,
-                                  "history": None}
-    _CARD_CONFIRMED = f"{channel[1]}:card:{digest([args.card, items])[:10]}"
+    done, base = [], {**vars(args), "card": "", "candidate": None, "confirm": None, "reconfirm": None, "history": None}
+    if runnable:
+        channel = _decision_channel(ctx.lang, f"card:{len(runnable)}", str(len(runnable)))
+        if channel[0] != "researcher_decision":
+            raise SystemExit("a review card runs only from your own terminal, where it asks once")
+        _CARD_CONFIRMED = f"{channel[1]}:card:{digest([args.card, runnable])[:10]}"
     try:
-        for action, ident in items:
+        for action, ident in runnable:
             try:
                 with redirect_stdout(io.StringIO()):
                     if action == "history":
@@ -1505,13 +1542,9 @@ def _admit_card(ctx: Context, args) -> int:
                     elif action == "admit":
                         cmd_admit(ctx, argparse.Namespace(**{**base, "candidate": ident}))
                     else:
-                        try:
-                            cmd_admit(ctx, argparse.Namespace(**{**base, "reconfirm": ident}))
-                        except SystemExit as refusal:
-                            if "never admitted or confirmed" not in str(refusal):
-                                raise
+                        if action == "confirm_reconfirm":  # named on the card, so the researcher saw both steps
                             cmd_admit(ctx, argparse.Namespace(**{**base, "confirm": ident}))
-                            cmd_admit(ctx, argparse.Namespace(**{**base, "reconfirm": ident}))
+                        cmd_admit(ctx, argparse.Namespace(**{**base, "reconfirm": ident}))
                 done.append(ident)
             except SystemExit as error:
                 failed.append(f"{ident}（{str(error)[:80]}）")
@@ -1540,7 +1573,7 @@ def cmd_admit(ctx: Context, args) -> int:
         admitted = _admit_judgment_candidate(ctx, args, args.candidate, snapshot)
         if isinstance(admitted, int):
             return admitted  # copy fallback or the researcher's refusal: nothing written
-        judgment_id, landed, receipt, admission = admitted
+        judgment_id, landed, receipt, admission, channel = admitted
         how = "admit_candidate"
     else:
         how = "confirm_existing_block" if args.confirm else "reconfirm_basis"
@@ -1579,14 +1612,15 @@ def cmd_admit(ctx: Context, args) -> int:
             if fallback is not None:
                 return fallback
         channel = _decision_channel(ctx.lang, how, judgment_id)
-        if (args.confirm or args.history) and channel[0] != "researcher_decision":
-            # Confirming a block written without admission closes a requirement, which is the researcher's
-            # alone, as with ros decide confirm: relayed, it is recorded as asserted and stays open.
+        if channel[0] != "researcher_decision":
+            # Confirming, reconfirming or retiring what was already written closes a requirement, which is the
+            # researcher's alone, as with ros decide confirm: relayed, it is recorded as asserted and stays open.
             with ctx.ledger.lock():
                 _record_decision(ctx, how, judgment_id, channel, operation="retain_if_consistent",
                                  action="confirm_not_applied")
             emit(args, {"judgment_id": judgment_id, "applied": False, "permission_state": channel[0]},
-                 t(ctx.lang, "admit.history_needs_terminal" if args.history else "admit.confirm_needs_terminal", id=judgment_id))
+                 t(ctx.lang, "admit.history_needs_terminal" if args.history else "admit.confirm_needs_terminal" if args.confirm
+                   else "admit.reconfirm_needs_terminal", id=judgment_id))
             return 1
         post_hoc = how in POST_HOC
         with ctx.ledger.lock():
@@ -1612,7 +1646,7 @@ def cmd_admit(ctx: Context, args) -> int:
     commit = _commit(ctx, landed["path"], f"ros admit: {judgment_id}") if args.commit and how != "confirm_existing_block" else ""
     refreshed = ctx.refresh()  # local boundary: chained effects are recorded in the same round
     keep_texts(ctx.ledger, refreshed.snapshot, [j for j in [refreshed.snapshot.judgments.get(judgment_id)] if j])
-    relayed = landed.get("block_hash") in refreshed.states.get("relayed_judgments", {}).get(judgment_id, set())
+    relayed = channel[0] != "researcher_decision"  # this decision's own channel, not a set derived afterwards
     text = t(ctx.lang, "admit.history" if how.startswith("mark_history") else "admit.confirmed" if how in POST_HOC else "admit.relayed" if relayed else "admit.done",
              id=judgment_id, path=landed["path"], line=landed["line"]) + \
         (t(ctx.lang, "admit.commit", commit=commit) if commit else "")
@@ -1621,6 +1655,18 @@ def cmd_admit(ctx: Context, args) -> int:
                        "receipt_id": receipt.get("receipt_id", ""),
                        "transaction_id": receipt.get("transaction_id", ""),
                        "admission_state": admission}, text)
+
+
+def _admitted_at_terminal(ctx: Context, transaction_id: str) -> bool:
+    """Whether the write of this transaction was decided by the researcher at the terminal; a write whose decision
+    cannot be traced counts as hers, so a relay never undoes what it cannot show was relayed."""
+    rows = ctx.ledger.trajectory()
+    attempts = {row["id"]: row["payload"] for row in rows if row.get("kind") == "attempt"}
+    decisions = {row["id"]: row["payload"] for row in rows if row.get("kind") == "decision"}
+    states = {decisions.get(attempts.get(row["payload"].get("attempt_id"), {}).get("decision_id"), {}).get("permission_state", "")
+              for row in rows if row.get("kind") == "effect" and row["payload"].get("detail", {}).get("transaction_id") == transaction_id
+              and not any(c.get("change") == "writeback_rolled_back" for c in row["payload"].get("changes", []))}
+    return states != {"invoker_asserted"}
 
 
 def _cmd_rollback(ctx: Context, args) -> int:
@@ -1634,6 +1680,13 @@ def _cmd_rollback(ctx: Context, args) -> int:
         raise SystemExit(f"receipt not found: {args.rollback}")
     receipt = json.loads(stored.read_text(encoding="utf-8"))
     channel = _decision_channel(ctx.lang, "rollback", args.rollback)
+    if channel[0] != "researcher_decision" and _admitted_at_terminal(ctx, args.rollback):
+        # A relay may undo only an admission that was itself relayed; what she admitted at her terminal she undoes there.
+        with ctx.ledger.lock():
+            _record_decision(ctx, "rollback", args.rollback, channel, operation="rollback", action="rollback_not_applied")
+        emit(args, {"rolled_back": "", "transaction_id": args.rollback, "applied": False, "permission_state": channel[0]},
+             t(ctx.lang, "admit.rollback_needs_terminal", id=args.rollback))
+        return 1
     with ctx.ledger.lock():
         decision = _record_decision(ctx, "rollback", args.rollback, channel, operation="rollback")
     try:
@@ -1730,6 +1783,13 @@ def cmd_decide(ctx: Context, args) -> int:
     # deferral is recorded as a proposal (in_effect False) and the requirement and its question keep their state.
     relayed = args.action == "defer" and channel[0] != "researcher_decision"
     with ctx.ledger.lock():
+        if args.action == "confirm":
+            # Confirmation is of the value she was shown: read the field as it stands under the lock, not the digest taken when the command began.
+            from researchos_adapters.markdown_repo import parse_portfolio
+            cid, _, key = str(registry["binding"]).partition(":")[2].partition("#")
+            current = parse_portfolio((ctx.root / ctx.boundary().snapshot.portfolio_path).read_text(encoding="utf-8")).get(cid)
+            if _field_digest(cid, key, dict(current.fields).get(key, "") if current else "") != state["read_digest"]:
+                raise SystemExit(t(ctx.lang, "decide.field_changed", id=issue_id[:10]))
         trigger = state.get("reopen_trigger", "")
         if state["status"] == "waiting" and trigger.startswith("answer:") and not relayed:
             question = ctx.ledger.asks().get(trigger[7:])
@@ -1770,7 +1830,8 @@ def cmd_state(ctx: Context, args) -> int:
             "E": evidence,
             "J": [{"id": j.id, "conclusion": j.conclusion, "path": j.path,
                    "admitted": j.block_hash in result.states["admitted_judgments"].get(j.id, set()),
-                   "confirmed_post_hoc": j.block_hash in result.states.get("confirmed_judgments", {}).get(j.id, set())}
+                   "confirmed_post_hoc": j.block_hash in result.states.get("confirmed_judgments", {}).get(j.id, set()),
+                   "stale": judgment_status(snapshot, j) == "stale", "historical": j.historical}
                   for j in judgments],
             "B": [{"id": r["short_id"], "summary": r["summary"]} for r in open_rows], "N": commitment.get("next_step")}
     L = ctx.lang
@@ -1779,6 +1840,7 @@ def cmd_state(ctx: Context, args) -> int:
     lines += [f"  · {ref}" for ref in evidence or [t(L, "none")]]
     lines += [t(L, "state.j")] + [f"  · {j['id']}: {j['conclusion']}" + (
         "" if j["admitted"] else t(L, "state.confirmed_post_hoc") if j["confirmed_post_hoc"] else t(L, "state.unadmitted"))
+                               + ("  " + t(L, "context.stale") if j["stale"] else "  " + t(L, "context.historical") if j["historical"] else "")
                                for j in data["J"]] + (["  " + t(L, "none")] if not data["J"] else [])
     lines += [t(L, "state.b")] + [f"  · [{b['id']}] {b['summary']}" for b in data["B"]] \
         + (["  " + t(L, "none")] if not data["B"] else [])

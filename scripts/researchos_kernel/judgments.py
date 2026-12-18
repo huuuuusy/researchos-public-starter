@@ -86,7 +86,9 @@ class Judgment:
                    raw=data.get("raw", ""))
 
 
-def parse_basis(value: str) -> tuple:
+def parse_basis(value: str, unmatched: list | None = None) -> tuple:
+    """The references of a basis line; a fragment that fits no reference is appended to ``unmatched``
+    (when given) instead of vanishing, so the caller can report it."""
     refs = []
     for part in SPLIT.split(value.strip()):
         part = part.strip().strip("`")
@@ -95,6 +97,8 @@ def parse_basis(value: str) -> tuple:
         match = REF.match(part)
         if match:
             refs.append(BasisRef(match.group("ref"), match.group("version") or ""))
+        elif unmatched is not None:
+            unmatched.append(part)
     return tuple(refs)
 
 
@@ -132,7 +136,7 @@ def parse_judgments(text: str, path: str) -> tuple:
             continue
         block = [line]
         cursor = index + 1
-        while cursor < len(lines) and lines[cursor].lstrip().startswith(">"):
+        while cursor < len(lines) and lines[cursor].lstrip().startswith(">") and not START.match(lines[cursor]):
             block.append(lines[cursor])
             cursor += 1
         fields = {}
@@ -146,9 +150,13 @@ def parse_judgments(text: str, path: str) -> tuple:
         judgment_id = start.group(1)
         if not fields.get("conclusion"):
             problems.append(f"{path}:{index + 1}: judgment {judgment_id} has no conclusion")
+        unmatched = []
+        basis = parse_basis(fields.get("basis", ""), unmatched)
+        problems.extend(f"{path}:{index + 1}: judgment {judgment_id} basis fragment is not a reference: {part}"
+                        for part in unmatched)
         judgments.append(Judgment(
             id=judgment_id, path=path, line=index + 1, fields=fields,
-            basis=parse_basis(fields.get("basis", "")), block_hash=block_hash(block), raw="\n".join(block),
+            basis=basis, block_hash=block_hash(block), raw="\n".join(block),
         ))
         index = cursor
     return tuple(judgments), tuple(problems)
@@ -164,7 +172,7 @@ def strip_judgments(text: str) -> str:
             in_fence = not in_fence
         if not in_fence and START.match(line):
             index += 1
-            while index < len(lines) and lines[index].lstrip().startswith(">"):
+            while index < len(lines) and lines[index].lstrip().startswith(">") and not START.match(lines[index]):
                 index += 1
             continue
         out.append(line)

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from researchos_kernel.context_receipt import AXIS_STATES, CONTEXT_RECEIPT_SCHEMA_ID, normalize_context_receipt
 from researchos_kernel.messages import t
+from researchos_kernel.rules import judgment_status
 
 from .markdown_repo import UNLABELED, split_frontmatter
 
@@ -105,8 +106,9 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
             host = snapshot.nodes.get(judgment.path)
             label = host.sensitivity if host else (portfolio_label if judgment.path == snapshot.portfolio_path
                                                    else "unknown")
+            status = judgment_status(snapshot, judgment)  # one text with the block: a trim keeps or drops both
             blocks.append(("judgment", f"judgment:{judgment.id}", judgment.conclusion or judgment.id, label,
-                           judgment.raw))
+                           (t(config.get("language", "zh-CN"), f"context.{status}") + "\n" if status else "") + judgment.raw))
         refs = [commitment.get("source_path")] + [b.ref for j in judgments for b in j.basis]
     else:
         if not snapshot.resolve(target)[0]:

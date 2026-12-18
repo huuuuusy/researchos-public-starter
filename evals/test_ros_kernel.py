@@ -633,7 +633,7 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("basis_recheck", self.open_rules(opened))
         view = self.ros("today")
         self.assertTrue(any(g["commitment_id"] == "alpha" for g in view["today"] + view["decision"]))
-        self.ros("admit", "--reconfirm", "j-alpha-scope")
+        self.ros("admit", "--reconfirm", "j-alpha-scope", answer="y")
         resolved = self.boundary()
         self.assertNotIn("basis_recheck", self.open_rules(resolved))
         self.assertNotIn("confirm_judgment_change", self.open_rules(resolved), "reconfirm is an admission")
@@ -921,14 +921,14 @@ class RosKernelTest(unittest.TestCase):
         self.confirmed_judgment("j-three", "01_knowledge/projects/alpha.md")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta\n---\n# Beta\nchanged\n")
-        done = self.ros("admit", "--reconfirm-source", "01_knowledge/projects/alpha.md", "--except", "j-three")
+        done = self.ros("admit", "--reconfirm-source", "01_knowledge/projects/alpha.md", "--except", "j-three", answer="y")
         self.assertEqual(done["reconfirmed"], ["j-one"])
         self.assertEqual(sorted(done["skipped"]), ["j-three", "j-two"], "另一依据也变了的、被排除的都不动")
         left = {group["source"]: [j["id"] for j in group["judgments"]] for group in self.ros("recheck")["groups"]}
         self.assertEqual(sorted(left["01_knowledge/projects/alpha.md"]), ["j-three", "j-two"])
         self.assertNotIn("j-one", [i for ids in left.values() for i in ids])
         both = self.ros("admit", "--reconfirm-source", "01_knowledge/projects/alpha.md,01_knowledge/projects/beta.md",
-                        "--except", "j-three")
+                        "--except", "j-three", answer="y")
         self.assertEqual(both["reconfirmed"], ["j-two"], "两个变了的来源都列上，才一起确认")
         self.assertEqual(both["skipped"], ["j-three"])
 
@@ -975,9 +975,9 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("- [ ] 重新确认 `j-old`", text, "内容变了的不预先勾")
         self.assertIn("+rewritten", text, "卡上写明改了什么")
         card.write_text(text.replace("- [ ] 重新确认 `j-old`", "- [x] 作历史 `j-old`"), encoding="utf-8")
+        self.assertIn("a review card runs only from your own terminal", self.refusal("admit", "--card", str(card)))
         self.run_ros("admit", "--card", str(card), answer="y", lang="zh-CN")  # a second question would read no answer and stop
         self.assertNotIn("basis_recheck", self.open_rules(self.boundary()), "一次回答：一条重新确认、一条作历史")
-        self.assertIn("a review card runs only from your own terminal", self.refusal("admit", "--card", str(card)))
         self.assertIn("> 状态：历史（2026-09-20）", (self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8"))
         self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta\n---\n# Beta\nrewritten again\n")
         self.assertNotIn("basis_recheck", self.open_rules(self.boundary()), "定为历史的判断，依据再改也不重开")
@@ -1057,7 +1057,7 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(len(self.asks_for(issue)), 1, "同一依据版本只问一次")
         self.assertIn("after today", self.refusal("answer", question["short_id"], "defer", "--until", "2026-09-10"))
         self.assertIn("real date", self.refusal("answer", question["short_id"], "defer", "--until", "2026-02-30"))
-        self.ros("answer", question["short_id"], "defer", "--until", "2026-09-25")
+        self.ros("answer", question["short_id"], "defer", "--until", "2026-09-25", answer="y")
         state = self.boundary().states["issues"][issue]
         self.assertEqual((state["status"], state["reopen_trigger"]), ("waiting", "date:2026-09-25"))
         self.assertIn(issue, [row["issue_id"] for row in self.ros("today")["waiting_on_trigger"]], "等待项带触发可见")
@@ -1106,8 +1106,11 @@ class RosKernelTest(unittest.TestCase):
         question = self.question_of(issue)
         self.assertIn("not offered", self.refusal("answer", question["short_id"], "satisfied", "--reason", "fine"))
         self.assertIn("needs --reason", self.refusal("answer", question["short_id"], "cancel"))
-        answered = self.ros("answer", question["short_id"], "narrow")
-        self.assertEqual(answered["permission_state"], "invoker_asserted", "回答如实记录是谁作的决定")
+        relayed = json.loads(self.run_ros("answer", question["short_id"], "narrow", expect=1)[1])
+        self.assertEqual((relayed["permission_state"], relayed["applied"]), ("invoker_asserted", False), "转述的回答只记提议，不动事项")
+        self.assertNotEqual(self.boundary().states["issues"][issue]["reopen_trigger"], "next_specification")
+        answered = self.ros("answer", question["short_id"], "narrow", answer="y")
+        self.assertEqual(answered["permission_state"], "researcher_decision", "回答如实记录是谁作的决定")
         state = self.boundary().states["issues"][issue]
         self.assertEqual((state["status"], state["reopen_trigger"]), ("waiting", "next_specification"))
         decision = next(r["payload"] for r in reversed(self.ledger().trajectory())
@@ -1146,7 +1149,7 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual([r["result"] for r in rows], ["unknown"], "未知不写成满足")
         self.assertNotEqual(self.boundary().states["issues"][issue]["status"], "resolved", "未知不关闭要求")
         question = next(q for q in self.ros("today")["questions"] if q["issue_id"] == issue)
-        self.ros("answer", question["short_id"], "unsatisfied")
+        self.ros("answer", question["short_id"], "unsatisfied", answer="y")
         self.assertEqual(self.boundary().states["issues"][issue]["status"], "open", "确立不满足：回到待办，是真实工作")
         # Coverage unknown is a different kind: a disabled rule gives not_evaluated and asks nothing.
         descriptor = self.tmp / "config/extensions/rules/status-verify.json"
@@ -1165,7 +1168,7 @@ class RosKernelTest(unittest.TestCase):
         self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         issue = self.open_rules(self.boundary())["basis_recheck"][0]
-        self.ros("admit", "--reconfirm", "j-alpha-scope")
+        self.ros("admit", "--reconfirm", "j-alpha-scope", answer="y")
         result = self.boundary()
         self.assertEqual(result.states["issues"][issue]["status"], "resolved")
         met = [row["payload"] for row in self.ledger().trajectory() if row["kind"] == "check"
@@ -1374,7 +1377,7 @@ class RosKernelTest(unittest.TestCase):
             with self.subTest(path=path):
                 before = (self.tmp / path).read_bytes()
                 with mock.patch.object(ros, "_record_candidate_state", broken):
-                    self.assertIn("could not be recorded (disk full)", self.refusal("admit", candidate))
+                    self.assertIn("could not be recorded (disk full)", self.refusal("admit", candidate, answer="y"))
                 self.assertEqual((self.tmp / path).read_bytes(), before, "记不下来就撤回，文件回到原样")
                 rows = self.ledger().trajectory()
                 failed = [r["payload"]["detail"]["transaction_id"] for r in rows
@@ -1387,7 +1390,7 @@ class RosKernelTest(unittest.TestCase):
         self.assertTrue(all(row["revoked"] for row in self.ledger().closure_receipts().values()), "回执随回滚作废")
         self.assertNotIn(self.EPISODE, {key for key, place in self.boundary().placements.items() if place.closed})
         self.assertEqual(self.ros("admit", judgment)["admission_state"]["mutation_state"], "applied", "候选仍可再准入")
-        self.assertTrue(self.ros("admit", closure)["closure_receipt"])
+        self.assertTrue(self.ros("admit", closure, answer="y")["closure_receipt"])
 
     def test_reconfirm_never_admits_a_block_edited_since_its_admission(self) -> None:
         pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
@@ -1591,7 +1594,7 @@ class RosKernelTest(unittest.TestCase):
                     path.write_bytes(changed)
                     return planned
                 with mock.patch.object(ros, owner, side_effect=interleaved):
-                    self.assertIn("preimage_conflict", self.refusal(*argv))
+                    self.assertIn("preimage_conflict", self.refusal(*argv, answer="y"))
                 self.assertEqual(changed, path.read_bytes())
 
     def test_new_admission_preserves_crlf_source_outside_the_added_block(self) -> None:
@@ -2103,7 +2106,7 @@ class RosKernelTest(unittest.TestCase):
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         self.assertIn("basis_recheck", self.open_rules(self.boundary()))
         # A reconfirm re-pins the basis; it cannot promote a confirmed block into an admission.
-        self.ros("admit", "--reconfirm", "j-alpha-scope")
+        self.ros("admit", "--reconfirm", "j-alpha-scope", answer="y")
         states = self.boundary().states
         self.assertNotIn("j-alpha-scope", states["admitted_judgments"], "reconfirm 不能把事后确认洗成准入")
         self.assertIn("already confirmed", self.refusal("admit", "--confirm", "j-alpha-scope"), "同一版本不重复确认")
@@ -2493,7 +2496,7 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(path.read_text(encoding="utf-8"), self.EPISODE_TEXT)
         self.assertIn(self.EPISODE, self.live())
 
-        closed = self.ros("admit", candidate)
+        closed = self.ros("admit", candidate, answer="y")
         receipt_id = closed["closure_receipt"]
         self.assertTrue(receipt_id.startswith("episode-close-"))
         self.assertTrue(path.exists(), "关闭是退出取值范围，不是删除")
@@ -2536,7 +2539,7 @@ class RosKernelTest(unittest.TestCase):
         shutil.move(str(self.tmp / "ledger-aside"), str(ledger_dir))
 
         # Reversible through the same staging owner; the rollback revokes the receipt for good.
-        self.ros("admit", "--rollback", closed["transaction_id"])
+        self.ros("admit", "--rollback", closed["transaction_id"], answer="y")  # she closed it at her terminal; undoing needs it too
         self.assertEqual(path.read_text(encoding="utf-8"), self.EPISODE_TEXT)
         self.assertIn(self.EPISODE, self.live())
         self.assertTrue(self.ros("receipt", receipt_id)["revoked"])
@@ -2552,7 +2555,7 @@ class RosKernelTest(unittest.TestCase):
         path.rename(self.tmp / moved)
         self.assertIn(moved, self.live(), "移入 archive 目录不推定关闭")
         candidate = self.ros("propose", "episode-close", "--target", moved, "--reason", "round finished")["candidates"][0]
-        self.ros("admit", candidate)
+        self.ros("admit", candidate, answer="y")
         again = "01_knowledge/projects/later/round-1.md"
         (self.tmp / again).parent.mkdir(parents=True)
         (self.tmp / moved).rename(self.tmp / again)
@@ -2571,13 +2574,13 @@ class RosKernelTest(unittest.TestCase):
             raise OSError("disk full")
         Ledger.effect = broken
         try:
-            message = self.refusal("admit", candidate)
+            message = self.refusal("admit", candidate, answer="y")
         finally:
             Ledger.effect = original
         self.assertIn("rolled back", message)
         self.assertEqual((self.tmp / self.EPISODE).read_bytes(), crlf.encode("utf-8"), "未记账的写入被撤回")
         self.assertFalse(self.ledger().candidates()[candidate]["payload"].get("admitted"))
-        self.ros("admit", candidate)
+        self.ros("admit", candidate, answer="y")
         landed = (self.tmp / self.EPISODE).read_bytes().decode("utf-8")
         self.assertNotIn("\n", landed.replace("\r\n", ""), "行尾保持 CRLF")
         self.assertTrue(landed.endswith("---\r\n# Round 1\r\nWhat this round found.\r\n"))
@@ -2593,7 +2596,7 @@ class RosKernelTest(unittest.TestCase):
         self.write(self.EPISODE, self.EPISODE_TEXT)
         candidate = self.ros("propose", "episode-close", "--target", self.EPISODE, "--reason", "done")["candidates"][0]
         self.write(self.EPISODE, self.EPISODE_TEXT + "A late finding.\n")
-        self.refusal("admit", candidate)
+        self.refusal("admit", candidate, answer="y")
         self.assertIn(self.EPISODE, self.live(), "过期的提议不落地")
         self.assertIn("A late finding.", (self.tmp / self.EPISODE).read_text(encoding="utf-8"))
 
@@ -3002,8 +3005,11 @@ class RosKernelTest(unittest.TestCase):
                     args = ("answer", question["short_id"], option)
                     if option == "defer":
                         args += ("--until", "2026-09-30")
-                    self.ros(*args, answer="y" if terminal else None)
+                    self.run_ros(*args, answer="y" if terminal else None, expect=0 if terminal else 1)  # a relayed answer moves nothing
                     state = self.ledger().derive_states()["issues"][issue]
+                    if not terminal:  # nothing moved: the question is still hers to answer
+                        self.assertTrue(state["reopen_trigger"].startswith("answer:"), state)
+                        continue
                     report = completion({issue: state}, self.ledger().requirements(), frozen, today=TODAY)
                     self.assertEqual(report["done"], terminal)
                     self.assertEqual(len(report["waiting"]), int(terminal))
@@ -3133,7 +3139,7 @@ class RosKernelTest(unittest.TestCase):
         self.write(self.EPISODE, self.EPISODE_TEXT + f"\n> [!judgment] j-ep\n> 结论：x\n> 依据：01_knowledge/projects/alpha.md@{pinned}\n")
         self.ros("admit", "--confirm", "j-ep", answer="y")
         candidate = self.ros("propose", "episode-close", "--target", self.EPISODE, "--reason", "done")["candidates"][0]
-        self.ros("admit", candidate)
+        self.ros("admit", candidate, answer="y")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         result = self.boundary()
         recheck = [i for i, st in result.states["issues"].items()
@@ -3760,8 +3766,8 @@ class RosKernelTest(unittest.TestCase):
         for judgment_id in ("j-alpha-scope", "j-alpha-en"):
             self.ros("admit", "--confirm", judgment_id, answer="y")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
-        self.run_ros("admit", "--reconfirm", "j-alpha-scope", lang="en")
-        self.run_ros("admit", "--reconfirm", "j-alpha-en", lang="zh-CN")
+        self.run_ros("admit", "--reconfirm", "j-alpha-scope", lang="en", answer="y")
+        self.run_ros("admit", "--reconfirm", "j-alpha-en", lang="zh-CN", answer="y")
         chinese = (self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8")
         english = (self.tmp / "01_knowledge/papers/k.md").read_text(encoding="utf-8")
         self.assertIn("> 结论：Do not extend the benchmark\n> 依据：01_knowledge/projects/alpha.md@", chinese)
@@ -4169,6 +4175,288 @@ class RosKernelTest(unittest.TestCase):
         descriptors, problems = load_registry(self.tmp)
         self.assertEqual(descriptors, {})
         self.assertTrue(any("unreadable" in problem for problem in problems), problems)
+
+    # -- R10 repairs (12-18): a stale review card, one diff per pin, field confirmation at its current value,
+    #    what an agent's relay may close ---------------------------------------------------------------------
+    ALPHA = "01_knowledge/projects/alpha.md"
+    NOTES = "01_knowledge/papers/j.md"
+    PORTFOLIO_FILE = "06_active_context/research-portfolio.md"
+
+    def during(self, action, *argv, expect=0) -> tuple:
+        """Run ros at this terminal and answer y; ``action`` runs once the question is on screen, before the answer."""
+        from unittest import mock
+        seen, original = [], ros._decision_channel
+
+        def hook(*args, **kwargs):
+            if not seen:
+                seen.append(True)
+                action()
+            return original(*args, **kwargs)
+        with mock.patch.object(ros, "_decision_channel", hook):
+            result = self.run_ros(*argv, answer="y", expect=expect)
+        self.assertTrue(seen, "the question was never shown")
+        return result
+
+    def append_alpha(self, text: str = "Evidence reversed\n") -> None:
+        self.write(self.ALPHA, (self.tmp / self.ALPHA).read_text(encoding="utf-8") + text)
+
+    def test_an_old_review_card_cannot_repin_a_version_the_researcher_did_not_see(self) -> None:
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha(" \n")
+        card = self.tmp / "card.md"
+        self.ros("recheck", "--card", str(card))
+        card.write_text(card.read_text(encoding="utf-8").replace("- [ ]", "- [x]"), encoding="utf-8")
+        self.assertIn("- [x]", card.read_text(encoding="utf-8"))
+        self.append_alpha()  # the source moves on after the card was made
+        before = (self.tmp / self.NOTES).read_bytes()
+        done = self.ros("admit", "--card", str(card), answer="y")
+        self.assertEqual((self.tmp / self.NOTES).read_bytes(), before, "没看过的新版本不能被钉成依据")
+        self.assertEqual(done["done"], [])
+        self.assertTrue(done["failed"] and done["failed"][0].startswith("j1") and "ros recheck --card" in done["failed"][0], done)
+        self.assertIn("basis_recheck", self.open_rules(self.boundary()), "复核项仍开着")
+        # the same card, run at once, after a fresh look: made again, it runs
+        self.ros("recheck", "--card", str(card))
+        card.write_text(card.read_text(encoding="utf-8").replace("- [ ]", "- [x]"), encoding="utf-8")
+        self.assertEqual(self.ros("admit", "--card", str(card), answer="y")["done"], ["j1"])
+
+    def test_a_review_card_without_version_markers_can_be_read_but_not_run(self) -> None:
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha(" \n")
+        card = self.tmp / "card.md"
+        self.ros("recheck", "--card", str(card))
+        text = re.sub(r" ?<!--ros [^>]*-->", "", card.read_text(encoding="utf-8")).replace("- [ ]", "- [x]")
+        self.assertNotIn("<!--ros", text)
+        card.write_text(text, encoding="utf-8")
+        before = (self.tmp / self.NOTES).read_bytes()
+        done = self.ros("admit", "--card", str(card), answer="y")
+        self.assertEqual((self.tmp / self.NOTES).read_bytes(), before)
+        self.assertEqual(done["done"], [])
+        self.assertIn("j1", done["failed"][0])
+
+    def test_a_card_does_not_confirm_and_reconfirm_a_block_the_researcher_never_saw(self) -> None:
+        # reviewer R10 P23: the old code answered "never admitted or confirmed" with a silent confirm of whatever was there
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha(" \n")
+        card = self.tmp / "card.md"
+        self.run_ros("recheck", "--card", str(card), lang="zh-CN")
+        self.assertIn("重新确认 `j1`", card.read_text(encoding="utf-8"))
+        card.write_text(card.read_text(encoding="utf-8").replace("- [ ]", "- [x]"), encoding="utf-8")
+        notes = (self.tmp / self.NOTES).read_text(encoding="utf-8")
+        self.write(self.NOTES, notes.replace("Keep j1", "Opposite of j1"))  # an edit after the card was made
+        done = self.ros("admit", "--card", str(card), answer="y")
+        self.assertEqual(done["done"], [])
+        self.assertTrue(done["failed"])
+        current = self.boundary().snapshot.judgments["j1"].block_hash
+        self.assertNotIn(current, self.boundary().states.get("confirmed_judgments", {}).get("j1", set()),
+                         "改过的块没有被偷偷确认成她的决定")
+
+    def test_a_card_names_confirm_and_reconfirm_when_the_block_was_never_confirmed(self) -> None:
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha(" \n")
+        notes = (self.tmp / self.NOTES).read_text(encoding="utf-8")
+        self.write(self.NOTES, notes.replace("Keep j1", "Opposite of j1"))
+        for lang, label in (("en", "confirm and reconfirm"), ("zh-CN", "确认并重新确认")):
+            card = self.tmp / f"card-{lang}.md"
+            self.run_ros("recheck", "--card", str(card), lang=lang)
+            self.assertIn(f"- [ ] {label} `j1`", card.read_text(encoding="utf-8"), "两个动作写在卡上，不自动补做；也不预先勾上")
+        card.write_text(card.read_text(encoding="utf-8").replace("- [ ]", "- [x]"), encoding="utf-8")
+        self.assertEqual(self.ros("admit", "--card", str(card), answer="y")["done"], ["j1"])
+        block = self.boundary().snapshot.judgments["j1"].block_hash
+        self.assertIn(block, self.boundary().states["confirmed_judgments"]["j1"])
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()))
+
+    def test_one_source_shows_each_judgment_the_diff_since_its_own_pin(self) -> None:
+        # reviewer R10 contract 11: two pins on one source used to share the first pin's old text
+        original = (self.tmp / self.ALPHA).read_text(encoding="utf-8")
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha()
+        self.confirmed_judgment("j2", self.ALPHA)
+        self.write(self.ALPHA, original + "\n")  # j1's pin saw `original`; j2's pin saw `original` plus a line
+        card = self.tmp / "card.md"
+        self.ros("recheck", "--card", str(card))
+        text = card.read_text(encoding="utf-8")
+        self.assertIn("-Evidence reversed", text, "j2 的差异按它自己的 pin 算")
+        self.assertRegex(text, r"- \[x\] \S+ `j1`")
+        self.assertRegex(text, r"- \[ \] \S+ `j2`")
+        group = self.ros("recheck")["groups"][0]
+        self.assertEqual(len(group["subgroups"]), 2)
+        self.assertEqual(sorted(sorted(sub["judgments"]) for sub in group["subgroups"]), [["j1"], ["j2"]])
+
+    def test_decide_confirm_refuses_a_field_value_the_researcher_was_not_shown(self) -> None:
+        P = self.PORTFOLIO_FILE
+        self.ros("today")
+        self.write(P, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        message = self.during(lambda: self.write(P, PORTFOLIO.replace("priority: P0", "priority: P2")),
+                              "decide", row["short_id"], "confirm", expect=SystemExit)[0]
+        self.assertIn("ros close", message, "说明值变了，请重新列出")
+        self.assertIn(self.boundary().states["issues"][row["issue_id"]]["status"], {"open", "waiting"}, "没有把另一个值确认掉")
+        confirmed = [r for r in self.ledger().records() if r.get("kind") == "decision"
+                     and r["payload"].get("detail", {}).get("action") == "field_confirmed"]
+        self.assertEqual(confirmed, [])
+
+    def test_a_judgment_field_changed_between_sessions_opens_a_confirmation(self) -> None:
+        P = self.PORTFOLIO_FILE
+        self.ros("today")
+        self.write(P, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        self.ros("decide", row["short_id"], "confirm", answer="y")
+        self.write(P, PORTFOLIO.replace("priority: P0", "priority: P2"))  # between sessions: nobody is open
+        self.ros("today")
+        closed = self.ros("close")
+        self.assertEqual([(r["commitment_id"], r["field"], r["after"]) for r in closed["judgment_fields"]],
+                         [("alpha", "priority", "P2")], "已确认过的字段在会话外再改，close 照样列出")
+        self.assertTrue(any(self.binding(r["issue_id"]) == "field:alpha#priority" for r in closed["completion"]["unfinished"]))
+
+    def test_an_unchanged_confirmed_field_is_not_asked_again(self) -> None:
+        P = self.PORTFOLIO_FILE
+        self.ros("today")
+        self.write(P, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        self.ros("decide", row["short_id"], "confirm", answer="y")
+        self.ros("today")
+        again = self.ros("close")
+        self.assertEqual(again["judgment_fields"], [])
+        self.assertFalse([r for r in again["completion"]["unfinished"] if self.binding(r["issue_id"]).startswith("field:")])
+
+    def test_the_relayed_flag_of_an_admission_comes_from_its_own_channel(self) -> None:
+        from unittest import mock
+        from researchos_kernel.ledger import Ledger as L
+        real = L.derive_states
+
+        def without_relayed(self_, *args, **kwargs):
+            return dict(real(self_, *args, **kwargs), relayed_judgments={})
+        with mock.patch.object(L, "derive_states", without_relayed):
+            self.assertTrue(self.ros("admit", self.propose_beta())["relayed"], "转述的准入照实说是转述，不从派生集合反推")
+        self.tearDown(), self.setUp()
+        with mock.patch.object(L, "derive_states", without_relayed):
+            self.assertFalse(self.ros("admit", self.propose_beta(), answer="y")["relayed"])
+
+    def settle_alpha_change(self) -> None:
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha()
+
+    def test_a_relayed_reconfirm_is_only_a_proposal(self) -> None:
+        self.settle_alpha_change()
+        before = (self.tmp / self.NOTES).read_bytes()
+        code, out, _ = self.run_ros("admit", "--reconfirm", "j1", expect=1)
+        self.assertFalse(json.loads(out)["applied"])
+        self.assertEqual((self.tmp / self.NOTES).read_bytes(), before)
+        self.assertIn("basis_recheck", self.open_rules(self.boundary()), "复核项仍开着")
+        decision = self.ledger().trajectory()[-1]["payload"]
+        self.assertEqual((decision["permission_state"], decision["detail"]["action"]), ("invoker_asserted", "confirm_not_applied"))
+        code, out, _ = self.run_ros("admit", "--reconfirm-source", self.ALPHA, expect=1)
+        self.assertEqual(json.loads(out)["reconfirmed"], [])
+        self.assertEqual((self.tmp / self.NOTES).read_bytes(), before)
+        self.ros("admit", "--reconfirm", "j1", answer="y")  # her own terminal still does it
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()))
+
+    def test_a_relayed_answer_that_changes_a_requirement_is_only_a_proposal(self) -> None:
+        question = self.question_of(self.undecidable())["short_id"]
+        issue = next(iter(self.ledger().asks().values()))["issue_ids"][0]
+        for option, extra in (("defer", ("--until", "2026-09-30")), ("narrow", ()), ("unsatisfied", ())):
+            with self.subTest(option=option):
+                code, out, _ = self.run_ros("answer", question, option, *extra, expect=1)
+                self.assertFalse(json.loads(out)["applied"])
+                self.assertEqual(self.boundary().states["issues"][issue]["status"], "waiting")
+                self.assertTrue(any(k.startswith(question) and v["state"] == "asked" for k, v in self.ledger().asks().items()))
+        self.ros("answer", question, "narrow", answer="y")
+        self.assertEqual(self.boundary().states["issues"][issue]["reopen_trigger"], "next_specification")
+
+    def test_a_relayed_episode_close_is_only_a_proposal(self) -> None:
+        self.write(self.EPISODE, self.EPISODE_TEXT)
+        candidate = self.ros("propose", "episode-close", "--target", self.EPISODE, "--reason", "done")["candidates"][0]
+        code, out, _ = self.run_ros("admit", candidate, expect=1)
+        self.assertEqual((self.tmp / self.EPISODE).read_text(encoding="utf-8"), self.EPISODE_TEXT)
+        self.assertIn(self.EPISODE, self.boundary().scope.members)
+        self.assertEqual(self.ledger().candidates()[candidate]["payload"]["admission_state"]["decision_state"], "proposed")
+        self.assertTrue(self.ros("admit", candidate, answer="y")["closure_receipt"])
+
+    def test_rollback_through_a_relay_undoes_only_what_a_relay_admitted(self) -> None:
+        relayed = self.ros("admit", self.propose_beta())
+        self.ros("admit", "--rollback", relayed["transaction_id"])
+        self.assertNotIn("j-beta-next", (self.tmp / self.CARD).read_text(encoding="utf-8"))
+        mine = self.ros("admit", self.propose_beta(), answer="y")
+        code, out, _ = self.run_ros("admit", "--rollback", mine["transaction_id"], expect=1)
+        self.assertFalse(json.loads(out)["applied"])
+        self.assertIn("j-beta-next", (self.tmp / self.CARD).read_text(encoding="utf-8"), "她本人准入的，转述撤不掉")
+        self.ros("admit", "--rollback", mine["transaction_id"], answer="y")
+        self.assertNotIn("j-beta-next", (self.tmp / self.CARD).read_text(encoding="utf-8"))
+
+
+class R10LosslessParsingTest(RosKernelTest):
+    """R10 A4-A6: parsing drops nothing silently, old texts are stored only under their own digest,
+    and ``ros context`` / ``ros state`` say which judgments await a recheck."""
+
+    for _name in dir(RosKernelTest):  # borrow the fixtures and helpers only, do not re-run the parent's tests
+        if _name.startswith("test_"):
+            locals()[_name] = None
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.label_internal("01_knowledge/projects/alpha.md", "06_active_context/research-portfolio.md")
+
+    def test_a4_a_basis_fragment_that_matches_no_reference_is_a_problem(self) -> None:
+        from researchos_kernel.judgments import parse_judgments
+        text = "> [!judgment] j-x\n> 结论：c\n> 依据：01_knowledge/projects/alpha.md@3f2a91c0 · bad ref@@zz · beta\n"
+        found, problems = parse_judgments(text, "n.md")
+        self.assertEqual([b.ref for b in found[0].basis], ["01_knowledge/projects/alpha.md", "beta"])
+        self.assertTrue(any("bad ref@@zz" in problem for problem in problems), problems)
+        draft = self.tmp / "draft.md"
+        draft.write_text(text, encoding="utf-8")
+        refusal = self.refusal("propose", "judgment", "--file", str(draft), "--target", self.CARD)
+        self.assertIn("bad ref@@zz", refusal)
+
+    def test_a4_adjacent_blocks_never_merge_and_the_stripper_agrees(self) -> None:
+        from researchos_kernel.judgments import parse_judgments, strip_judgments
+        text = ("# T\n> [!judgment] j-one\n> 结论：first\n> 依据：alpha-project\n"
+                "> [!judgment] j-two\n> 结论：second\n> 依据：beta\nafter\n")
+        found, problems = parse_judgments(text, "n.md")
+        self.assertEqual([(j.id, j.conclusion) for j in found], [("j-one", "first"), ("j-two", "second")])
+        self.assertEqual(problems, ())
+        self.assertEqual(strip_judgments(text).strip(), "# T\nafter")
+
+    def test_a5_an_old_text_is_kept_only_under_its_own_digest(self) -> None:
+        from researchos_adapters.change_view import keep_texts
+        from researchos_adapters.markdown_repo import sha256_text
+        self.add_alpha_judgment()
+        snapshot = self.boundary().snapshot
+        ledger = self.ledger()
+        real = snapshot.text_of
+        snapshot.text_of = lambda ref: real(ref) + "changed after the scan\n"  # the file moved on after the scan
+        self.assertEqual(keep_texts(ledger, snapshot, snapshot.judgments.values()), 0)
+        self.assertEqual(ledger.basis_texts(), {})
+        snapshot.text_of = real
+        self.assertEqual(keep_texts(ledger, snapshot, snapshot.judgments.values()), 1)
+        (version, row), = ledger.basis_texts().items()
+        self.assertEqual(sha256_text(row["text"]), version)
+
+    def stale_alpha(self) -> None:
+        self.add_alpha_judgment()
+        self.label_internal("01_knowledge/papers/j.md")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nsensitivity: internal\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+
+    def test_a6_context_puts_a_status_line_in_front_of_a_stale_judgment_block(self) -> None:
+        self.stale_alpha()
+        pack = json.loads(self.run_ros("context", "commitment:alpha", lang="zh-CN")[1])["pack"]
+        self.assertRegex(pack, r"\[依据已变，待复核\]\n> \[!judgment\] j-alpha-scope")
+        en = json.loads(self.run_ros("context", "commitment:alpha", lang="en")[1])["pack"]
+        self.assertRegex(en, r"\[basis changed, awaiting recheck\]\n> \[!judgment\] j-alpha-scope")
+        self.assertTrue(self.ros("state", "alpha")["J"][0]["stale"])
+
+    def test_a6_a_current_judgment_has_no_status_line_and_a_historical_one_says_so(self) -> None:
+        self.add_alpha_judgment()
+        self.label_internal("01_knowledge/papers/j.md")
+        pack = json.loads(self.run_ros("context", "commitment:alpha", lang="zh-CN")[1])["pack"]
+        self.assertIn("j-alpha-scope", pack)
+        self.assertNotIn("待复核", pack)
+        self.assertEqual(self.ros("state", "alpha")["J"][0]["stale"], False)
+        self.assertEqual(self.ros("state", "alpha")["J"][0]["historical"], False)
+        path = self.tmp / "01_knowledge/papers/j.md"
+        path.write_text(path.read_text(encoding="utf-8") + "> 状态：历史\n", encoding="utf-8")
+        self.write("01_knowledge/papers/j.md", path.read_text(encoding="utf-8"))
+        self.assertRegex(json.loads(self.run_ros("context", "commitment:alpha", lang="zh-CN")[1])["pack"], r"\[仅作历史\]\n> \[!judgment\] j-alpha-scope")
+        self.assertTrue(self.ros("state", "alpha")["J"][0]["historical"])
 
 
 if __name__ == "__main__":

@@ -27,7 +27,8 @@ def keep_texts(ledger, snapshot, judgments) -> int:
     texts = {}
     for judgment in judgments:
         for _, ref, version, state in _basis_rows(snapshot, judgment):
-            if state == "current" and version not in texts and (text := snapshot.text_of(ref)) is not None:
+            if state == "current" and version not in texts and (text := snapshot.text_of(ref)) is not None \
+                    and sha256_text(text) == version:  # a file that moved on since the scan is not kept under the old version
                 texts[version] = (ref, text)
     return ledger.keep_basis_texts(texts) if texts else 0
 
@@ -86,6 +87,24 @@ def counts(result, ledger) -> dict:
     return {"groups": len(groups), "judgments": len({j.id for rows in groups.values() for j, _ in rows})}
 
 
+def pin_groups(root, snapshot, ref: str, rows: list, kept: dict) -> list:
+    """The judgments on one changed source, split by what each one's own pin saw: [{pins, old, source, changed,
+    blank_only, rows}]. Two pins on one source are two diffs; one old text must not stand in for both."""
+    found: dict = {}
+    for judgment, stale in rows:
+        pins = [basis.version for basis in judgment.basis if basis.version and snapshot.resolve(basis.ref)[0] == ref]
+        old, source = pinned_text(root, snapshot, ref, pins, kept)
+        group = found.setdefault((source, old), {"pins": [], "old": old, "source": source, "rows": []})
+        group["pins"] += [pin[:8] for pin in pins if pin[:8] not in group["pins"]]
+        group["rows"].append((judgment, stale))
+    now = snapshot.text_of(ref) or ""
+    for group in found.values():
+        group["changed"] = [line for line in difflib.unified_diff(group["old"].splitlines(), now.splitlines(), lineterm="", n=0)
+                            if line[:1] in "+-" and not line.startswith(("+++", "---"))] if group["source"] else []
+        group["blank_only"] = bool(group["source"]) and group["old"].split() == now.split()
+    return list(found.values())
+
+
 def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tuple:
     """(data, text) for `ros recheck`: each changed source, what changed since a pin, the judgments on it.
     The copy-only public starter reconfirms one judgment at a time, so its hints name `--reconfirm <id>`."""
@@ -95,34 +114,34 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
     total, sep = counts(result, ledger), ", " if lang == "en" else "、"
     lines, data = [t(lang, "recheck.header", n=total["judgments"], groups=total["groups"]), ""], []
     for ref, rows in groups.items():
-        pins = [basis.version for judgment, _ in rows for basis in judgment.basis
-                if basis.version and snapshot.resolve(basis.ref)[0] == ref]
-        old, source = pinned_text(root, snapshot, ref, pins, kept)
+        subgroups = pin_groups(root, snapshot, ref, rows, kept)
         title = snapshot.title_of(ref if ref.startswith("commitment:") else ref.partition("#")[0])
         lines.append(t(lang, "recheck.group", title=title, ref=ref, n=len(rows)))
-        changed = []
-        if source:
-            changed = [line for line in difflib.unified_diff(old.splitlines(), (snapshot.text_of(ref) or "").splitlines(),
-                                                             lineterm="", n=0)
-                       if line[:1] in "+-" and not line.startswith(("+++", "---"))]
-            lines.append(t(lang, "recheck.diff", source=t(lang, f"recheck.source.{source}")))
-            lines += ["    " + line[:160] for line in changed[:12]]
-            lines += [t(lang, "recheck.more", n=len(changed) - 12)] * (len(changed) > 12)
-        else:
-            lines.append(t(lang, "recheck.nodiff"))
-        for judgment, stale in rows:
-            conclusion = judgment.conclusion if len(judgment.conclusion) <= 60 else judgment.conclusion[:60] + "…"
-            others = [other for other in stale if other != ref]
-            lines.append(t(lang, "recheck.judgment", id=judgment.id, conclusion=conclusion)
-                         + (t(lang, "recheck.other_basis" + "_copy" * copy_only, others=sep.join(others)) if others else ""))
-            lines += [t(lang, "recheck.unresolved", ref=basis.ref) for basis, _, _, state in _basis_rows(snapshot, judgment)
-                      if state == "unresolved"]
-            lines += ["    " + t(lang, "basis.premise_waiting", id=later) for later in _waiting_on(snapshot, judgment)]
+        for sub in subgroups:
+            if len(subgroups) > 1:
+                lines.append(t(lang, "card.pin_since", pins=sep.join(sub["pins"])))
+            if sub["source"]:
+                lines.append(t(lang, "recheck.diff", source=t(lang, f"recheck.source.{sub['source']}")))
+                lines += ["    " + line[:160] for line in sub["changed"][:12]]
+                lines += [t(lang, "recheck.more", n=len(sub["changed"]) - 12)] * (len(sub["changed"]) > 12)
+            else:
+                lines.append(t(lang, "recheck.nodiff"))
+            for judgment, stale in sub["rows"]:
+                conclusion = judgment.conclusion if len(judgment.conclusion) <= 60 else judgment.conclusion[:60] + "…"
+                others = [other for other in stale if other != ref]
+                lines.append(t(lang, "recheck.judgment", id=judgment.id, conclusion=conclusion)
+                             + (t(lang, "recheck.other_basis" + "_copy" * copy_only, others=sep.join(others)) if others else ""))
+                lines += [t(lang, "recheck.unresolved", ref=basis.ref) for basis, _, _, state in _basis_rows(snapshot, judgment)
+                          if state == "unresolved"]
+                lines += ["    " + t(lang, "basis.premise_waiting", id=later) for later in _waiting_on(snapshot, judgment)]
         lines.append(t(lang, "recheck.command_copy" if copy_only else "recheck.command", ref=ref))
         if "#" not in ref and not ref.startswith("commitment:"):
             lines.append(t(lang, "recheck.section_hint", ref=ref))
         lines.append("")
-        data.append({"source": ref, "title": title, "diff_from": source, "changed_lines": changed,
+        first = subgroups[0]
+        data.append({"source": ref, "title": title, "diff_from": first["source"], "changed_lines": first["changed"],
+                     "subgroups": [{"pins": sub["pins"], "diff_from": sub["source"], "changed_lines": sub["changed"],
+                                    "judgments": [j.id for j, _ in sub["rows"]]} for sub in subgroups],
                      "judgments": [{"id": j.id, "other_changed_sources": [o for o in stale if o != ref],
                                     "waiting": _waiting_on(snapshot, j)} for j, stale in rows]})
     return {"groups": data, "judgments": total["judgments"]}, "\n".join(lines).rstrip()
@@ -134,60 +153,73 @@ def _waiting_on(snapshot, judgment) -> list:
         snapshot.resolve(basis.ref)[0] == f"judgment:{judgment.id}" for basis in j.basis))
 
 
-CARD_ITEM = re.compile(r"^- \[([ xX])\] (\S+) `([^`]+)`")
+CARD_ITEM = re.compile(r"^- \[([ xX])\] (.+?) `([^`]+)`")
+CARD_MARKER = re.compile(r"<!--ros (b=\S* v=\S*)-->")
 CARD_ACTIONS = {"重新确认": "reconfirm", "reconfirm": "reconfirm", "作历史": "history", "history": "history",
-                "准入": "admit", "admit": "admit"}
+                "准入": "admit", "admit": "admit", "确认并重新确认": "confirm_reconfirm",
+                "confirm and reconfirm": "confirm_reconfirm"}
+
+
+def card_marker(snapshot, judgment) -> str:
+    """The block and the versions of its basis as a card shows them: what a ticked item is checked against when it runs."""
+    return f"b={judgment.block_hash[:8]} v={','.join(version[:8] for _, _, version, _ in _basis_rows(snapshot, judgment))}"
 
 
 def recheck_card(root, result, ledger, lang: str, today: str) -> str:
-    """A Markdown card of every judgment whose basis re-check is open: what changed in each source, one
-    tick box per judgment. The researcher ticks or changes the action; `ros admit --card` runs the ticked ones
-    after one confirmation at their terminal (one question per judgment, as bare ids, could not be followed).
-    A judgment whose source changed by blank lines only is pre-ticked to reconfirm."""
+    """A Markdown card of every judgment whose basis re-check is open: what changed in each source since each
+    judgment's own pin, one tick box per judgment. The researcher ticks or changes the action; `ros admit --card`
+    runs the ticked ones after one confirmation at their terminal (one question per judgment, as bare ids, could not
+    be followed). Each item ends with a marker of the block and basis versions it was made at, so an item whose
+    source has moved on since is not run. A judgment whose own pinned text differs from the current text by
+    whitespace only is pre-ticked to reconfirm; one whose block was never confirmed reads "confirm and reconfirm"."""
     snapshot, kept, groups = result.snapshot, ledger.basis_texts(), open_groups(result, ledger)
     lines = [t(lang, "card.title", date=today), "", t(lang, "card.howto"), ""]
     colon, sep = (": ", ", ") if lang == "en" else ("：", "、")
+    accepted = {jid: result.states["admitted_judgments"].get(jid, set()) | result.states.get("confirmed_judgments", {}).get(jid, set())
+                for jid in snapshot.judgments}
     first = {}
     for number, (ref, rows) in enumerate(groups.items(), 1):
-        pins = [basis.version for judgment, _ in rows for basis in judgment.basis
-                if basis.version and snapshot.resolve(basis.ref)[0] == ref]
-        old, source = pinned_text(root, snapshot, ref, pins, kept)
-        changed = [line for line in difflib.unified_diff(old.splitlines(), (snapshot.text_of(ref) or "").splitlines(),
-                                                         lineterm="", n=0)
-                   if line[:1] in "+-" and not line.startswith(("+++", "---"))] if source else []
-        blank_only = bool(source) and all(not line[1:].strip() for line in changed)
         title = snapshot.title_of(ref if ref.startswith("commitment:") else ref.partition("#")[0])
         lines += [f"## {number}. {title}", "", f"`{ref}`", ""]
-        if not source:
-            lines += [t(lang, "recheck.nodiff").strip(), ""]
-        elif blank_only:
-            lines += [t(lang, "card.blank_only"), ""]
-        else:
-            lines += [t(lang, "card.changed"), "", "```diff", *[line[:200] for line in changed[:20]],
-                      *([t(lang, "recheck.more", n=len(changed) - 20).strip()] if len(changed) > 20 else []), "```", ""]
-        for judgment, stale in rows:
-            if judgment.id in first:
-                lines.append(t(lang, "card.seen", id=judgment.id, n=first[judgment.id]))
-                continue
-            first[judgment.id] = number
-            others = [other for other in stale if other != ref]
-            unresolved = [basis.ref for basis, _, _, state in _basis_rows(snapshot, judgment) if state == "unresolved"]
-            tick = "x" if blank_only and not others and not unresolved else " "
-            conclusion = judgment.conclusion if len(judgment.conclusion) <= 120 else judgment.conclusion[:120] + "…"
-            lines.append(f"- [{tick}] {t(lang, 'card.act.reconfirm')} `{judgment.id}`{colon}{conclusion}")
-            lines += [t(lang, "card.also_changed", others=sep.join(others))] * bool(others)
-            lines += [t(lang, "card.unresolved", ref=ref_) for ref_ in unresolved]
+        subgroups = pin_groups(root, snapshot, ref, rows, kept)
+        for sub in subgroups:
+            if len(subgroups) > 1:
+                lines += [t(lang, "card.pin_since", pins=sep.join(sub["pins"])), ""]
+            if not sub["source"]:
+                lines += [t(lang, "recheck.nodiff").strip(), ""]
+            elif sub["blank_only"]:
+                lines += [t(lang, "card.blank_only"), ""]
+            else:
+                changed = sub["changed"]
+                lines += [t(lang, "card.changed"), "", "```diff", *[line[:200] for line in changed[:20]],
+                          *([t(lang, "recheck.more", n=len(changed) - 20).strip()] if len(changed) > 20 else []), "```", ""]
+            for judgment, stale in sub["rows"]:
+                if judgment.id in first:
+                    lines.append(t(lang, "card.seen", id=judgment.id, n=first[judgment.id]))
+                    continue
+                first[judgment.id] = number
+                others = [other for other in stale if other != ref]
+                unresolved = [basis.ref for basis, _, _, state in _basis_rows(snapshot, judgment) if state == "unresolved"]
+                confirmed = judgment.block_hash in accepted[judgment.id]
+                tick = "x" if sub["blank_only"] and confirmed and not others and not unresolved else " "
+                conclusion = judgment.conclusion if len(judgment.conclusion) <= 120 else judgment.conclusion[:120] + "…"
+                action = t(lang, "card.act.reconfirm" if confirmed else "card.act.confirm_reconfirm")
+                lines.append(f"- [{tick}] {action} `{judgment.id}`{colon}{conclusion} <!--ros {card_marker(snapshot, judgment)}-->")
+                lines += [t(lang, "card.also_changed", others=sep.join(others))] * bool(others)
+                lines += [t(lang, "card.unresolved", ref=ref_) for ref_ in unresolved]
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
 
 def card_items(text: str) -> list:
-    """(action, id) for each ticked line of a review card, in order; unticked and unknown lines are ignored."""
+    """(action, id, marker) for each ticked line of a review card, in order; unticked and unknown lines are ignored.
+    ``marker`` is what the card recorded of the block and its basis versions ("" on an old card)."""
     items = []
     for line in text.splitlines():
         match = CARD_ITEM.match(line.strip())
         if match and match.group(1) in "xX" and match.group(2) in CARD_ACTIONS:
-            items.append((CARD_ACTIONS[match.group(2)], match.group(3)))
+            marker = CARD_MARKER.search(line)
+            items.append((CARD_ACTIONS[match.group(2)], match.group(3), marker.group(1) if marker else ""))
     return items
 
 
