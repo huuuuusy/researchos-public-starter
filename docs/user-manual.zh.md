@@ -652,7 +652,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 ### 可选的 Dashboard
 
-Dashboard 是可选的，处于冻结状态：可以按这里的说明使用，但不在开发之中。
+Dashboard 是可选的，处于冻结状态：可以按这里的说明使用，但不在开发之中。**弃用预告：** 它将在 v1.7 移除；日常使用走 `ros today`、`ros context` 与 Markdown 卡片。
 
 调度器和 Dashboard 用的是两个互不相干的虚构世界。`examples/scheduler-demo/`（中文版是 `examples/scheduler-demo-zh/`）里的调度器演示库是一个关于遮挡论文的库：两项承诺、两张卡片和一条判断。Dashboard 演示显示 `08_exports/public_starter/demo-research-agenda.zh.md` 里的六个虚构议程事项。两者互不引用。
 

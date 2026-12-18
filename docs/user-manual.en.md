@@ -652,7 +652,7 @@ If you, or someone helping you, can run one command now and then, `python3 scrip
 
 ### The optional Dashboard
 
-The Dashboard is optional and frozen: it can be used as described here, but it is not under development.
+The Dashboard is optional and frozen: it can be used as described here, but it is not under development. **Deprecation notice:** it will be removed in v1.7; daily use goes through `ros today`, `ros context` and Markdown cards.
 
 The scheduler and the Dashboard use two separate fictional worlds. The scheduler's demo vault in `examples/scheduler-demo/` is one vault about an occlusion paper: two commitments, two cards and one judgment. The Dashboard demo shows six fictional agenda items from `08_exports/public_starter/demo-research-agenda.md`. Neither refers to the other.
 
