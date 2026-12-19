@@ -40,7 +40,7 @@ These files do not represent real research projects, real people, real papers, r
 
 | File | Description |
 | --- | --- |
-| `onboarding-step-by-step.md` | First-run path: the scheduler demo, one loop in an agent client, a personal vault with one commitment and one card, and an optional page to look at. |
+| `onboarding-step-by-step.md` | First-run path: the scheduler demo, one loop in an agent client, and a personal vault with one commitment and one card. |
 | `demo-research-agenda.md` | The six fictional agenda items that `query_research_agenda.py` counts, set on a fixed fictional date. |
 | `onboarding-intake-note-example.md` | Example answers to the first intake note. |
 | `onboarding-card-maturity-rubric.md` | General Level 1, Level 2, and Level 3 maturity criteria. |
