@@ -50,21 +50,6 @@ class PositioningConsistencyTest(unittest.TestCase):
             failures = validate(root)
             self.assertTrue(any("AGENTS.md contains stale positioning" in failure for failure in failures))
 
-    def test_task_packet_page_claim_fails_closed(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            for relative_path, markers in REQUIRED_MARKERS.items():
-                path = root / relative_path
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text("\n".join(markers), encoding="utf-8")
-            target = root / "dashboard/src/services/work-session-router.js"
-            target.write_text(
-                target.read_text(encoding="utf-8") + "\nreturn the complete readable result to the page\n",
-                encoding="utf-8",
-            )
-            failures = validate(root)
-            self.assertTrue(any("work-session-router.js contains stale positioning" in failure for failure in failures))
-
     def test_public_local_codex_claim_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

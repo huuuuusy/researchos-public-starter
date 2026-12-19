@@ -104,10 +104,6 @@ REQUIRED_MARKERS = {
         "copy-only 公开运行态",
         "不是 agent 的前置条件",
     ),
-    "dashboard/src/services/work-session-router.js": (
-        "结果返回当前助手会话",
-        "result in the current assistant conversation",
-    ),
     "08_exports/public_starter/onboarding-step-by-step.md": (
         "creates a bounded work session and routes it from now into work",
         "needs review shows the returned result explicitly",
@@ -205,7 +201,7 @@ SURFACE_CONTRACTS = {
         "forbidden": ("项目判断、资产、今日处理",),
     },
     "scripts/start_researchos.py": {
-        "required": ('("dashboard_required", "false")', "optional"),
+        "required": ('("runtime", "copy_only")', '("cancel", "unsupported")'),
         "forbidden": (
             "Start / Library / Work attention and control surface",
             "Today / Assets / Preview / Inbox / Codex visual surface",
@@ -219,8 +215,6 @@ def validate(root: Path = ROOT) -> list[str]:
     for relative_path, markers in REQUIRED_MARKERS.items():
         path = root / relative_path
         if not path.exists():
-            if relative_path.startswith("dashboard/") and not (root / "dashboard").is_dir():
-                continue  # v1.7: the Dashboard is being retired
             failures.append(f"missing active positioning document: {relative_path}")
             continue
         normalized = path.read_text(encoding="utf-8").lower()

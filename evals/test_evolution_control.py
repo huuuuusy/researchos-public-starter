@@ -61,19 +61,9 @@ class SymlinkSwapRunner:
 
 
 class EvolutionControlTest(unittest.TestCase):
-    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
-    def test_live_evolution_validator_rejects_cache_queries_and_missing_assets(self) -> None:
+    def test_live_evolution_validator_passes(self) -> None:
         import validate_evolution_control as validator
         self.assertEqual([], validator.failures())
-        with tempfile.TemporaryDirectory() as directory:
-            index = Path(directory) / "index.html"
-            source = validator.INDEX_PATH.read_text()
-            index.write_text(source.replace('src="src/plugins/unified-research-desk.js"', 'src="src/plugins/unified-research-desk.js?v=stale"'))
-            with patch.object(validator, "INDEX_PATH", index):
-                self.assertIn("public dashboard assets must not carry hand-maintained ?v= cache queries", validator.failures())
-            index.write_text(source.replace('<script src="src/plugins/unified-research-desk.js"></script>', ""))
-            with patch.object(validator, "INDEX_PATH", index):
-                self.assertIn("public evolution-specific UI assets must stay loaded by index.html", validator.failures())
 
     def test_change_token_detects_metadata_replacement_with_same_size_and_mtime(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -110,7 +100,7 @@ class EvolutionControlTest(unittest.TestCase):
         self.assertNotIn("build_public_starter_data", personal["selected_step_ids"])
 
     def test_code_change_selects_validation(self) -> None:
-        plan = maintenance_plan(["dashboard/app.js"], runtime_mode="public_starter")
+        plan = maintenance_plan(["scripts/start_researchos.py"], runtime_mode="public_starter")
         self.assertIn("validate_agent_architecture", plan["selected_step_ids"])
         self.assertIn("validate_public_safety", plan["selected_step_ids"])
         self.assertEqual(plan["risk_tier"], "E0")

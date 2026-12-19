@@ -1019,22 +1019,23 @@ def ownership_overlay_failures(root: Path) -> list[str]:
     duplicate_declarations({**STYLE_CORE_OWNER_IDS, **STYLE_PLUGIN_OWNER_IDS}, "style")
     duplicate_declarations({**DATA_CORE_OWNER_MODULES, **DATA_PLUGIN_OWNER_MODULES}, "data")
 
-    failures.extend(
-        _overlay_failures(
-            root=root,
-            label="frontend",
-            ownership=frontend_logical_ownership(),
-            active_paths=set(frontend_script_load_order()),
+    if (root / "dashboard").is_dir():  # v1.7: the Dashboard is gone, so its frontend and style owners have nothing to own
+        failures.extend(
+            _overlay_failures(
+                root=root,
+                label="frontend",
+                ownership=frontend_logical_ownership(),
+                active_paths=set(frontend_script_load_order()),
+            )
         )
-    )
-    failures.extend(
-        _overlay_failures(
-            root=root,
-            label="style",
-            ownership=style_logical_ownership(),
-            active_paths={entry["path"] for entry in STYLE_LAYER_IMPORTS},
+        failures.extend(
+            _overlay_failures(
+                root=root,
+                label="style",
+                ownership=style_logical_ownership(),
+                active_paths={entry["path"] for entry in STYLE_LAYER_IMPORTS},
+            )
         )
-    )
     data_ownership = data_logical_ownership(root)
     failures.extend(
         _overlay_failures(

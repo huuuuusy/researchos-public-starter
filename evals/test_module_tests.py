@@ -22,7 +22,7 @@ BEGIN, END = "<!-- module-test-index:begin -->", "<!-- module-test-index:end -->
 # Modules without a test_<name>.py, and where they are tested instead (or why they are not).
 # The table covers both editions; an entry for a module this edition does not ship is ignored.
 EXEMPT = {
-    "researchos_kernel/atomic_files.py": "covered by test_runtime_state_atomicity.py and test_filesystem_staging.py",
+    "researchos_kernel/atomic_files.py": "covered by test_filesystem_staging.py",
     "researchos_kernel/boundary.py": "covered by test_ros_kernel.py (the kernel's end-to-end suite) and test_scope_axis.py",
     "researchos_kernel/candidate_envelope.py": "covered by test_admission_state.py",
     "researchos_kernel/judgments.py": "covered by test_ros_kernel.py",
@@ -43,19 +43,10 @@ EXEMPT = {
     "researchos_adapters/writeback.py": "covered by test_ros_kernel.py (`ros admit` and `ros close`)",
     "researchos_server/attention_schedule_store.py": "covered by test_attention_schedule.py",
     "researchos_server/auto_update_runner.py": "covered by test_evolution_control.py and test_maintenance_composition.py",
-    "researchos_server/card_group_store.py": "no direct test; a Dashboard server store",
     "researchos_server/codex_runner.py": "covered by test_codex_runner_usage.py",
-    "researchos_server/dashboard_config.py": "no direct test; port and content-security-policy helpers of the Dashboard server",
     "researchos_server/evolution_planner.py": "covered by test_evolution_control.py",
-    "researchos_server/inbox_cleanup_store.py": "frozen Inbox store",
-    "researchos_server/inbox_store.py": "frozen Inbox store",
-    "researchos_server/maintenance_facade.py": "no direct test; public evolution view checked by validate_evolution_control.py",
-    "researchos_server/material_pipeline_store.py": "no direct test; a Dashboard server store",
-    "researchos_server/research_scout_runner.py": "frozen Research Scout",
-    "researchos_server/review_inbox_store.py": "frozen Inbox store; atomic writes in test_runtime_state_atomicity.py",
     "researchos_server/runner_prompt_policy.py": "no direct test; read by codex_runner.py and covered only through test_codex_runner_usage.py",
-    "researchos_server/runtime_retention.py": "no direct test; log retention behind the Dashboard runner",
-    "researchos_server/source_tree_store.py": "covered by test_local_file_bridge.py and test_runtime_read_boundary.py",
+    "researchos_server/runtime_retention.py": "no direct test; log retention behind the runner",
 }
 
 

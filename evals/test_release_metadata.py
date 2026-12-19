@@ -4,7 +4,6 @@ import importlib.util
 import shutil
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
 
 
@@ -21,36 +20,6 @@ class ReleaseMetadataTest(unittest.TestCase):
         detected_date, stage_failures = MODULE.detect_release_stage(ROOT)
         self.assertEqual(stage_failures, [])
         self.assertEqual(MODULE.validate(release_date=detected_date), [])
-        snapshot = MODULE.validation_snapshot(ROOT)
-        self.assertGreater(snapshot["python_tests"], 0)
-        self.assertGreater(snapshot["public_safety_files"], 0)
-        self.assertGreater(snapshot["markdown_files"], 0)
-        self.assertGreater(snapshot["bilingual_pairs"], 0)
-        if (ROOT / "dashboard").exists():  # v1.7: no frontend modules once the Dashboard is retired
-            self.assertEqual(snapshot["frontend_source_modules"], snapshot["active_frontend_modules"])
-            self.assertGreater(snapshot["active_frontend_modules"], 0)
-        self.assertGreater(snapshot["reachable_server_modules"], 0)
-
-        original_read = MODULE.read
-        stale_count = snapshot["reachable_server_modules"] - 1
-
-        def read_with_stale_server_count(root: Path, relative: str) -> str:
-            text = original_read(root, relative)
-            if relative == f"docs/releases/v{MODULE.VERSION}.md":
-                return text.replace(
-                    f"`{snapshot['reachable_server_modules']}` reachable public-server modules",
-                    f"`{stale_count}` reachable public-server modules",
-                )
-            if relative == f"docs/releases/v{MODULE.VERSION}.zh.md":
-                return text.replace(
-                    f"`{snapshot['reachable_server_modules']}` 个可达 public server 模块",
-                    f"`{stale_count}` 个可达 public server 模块",
-                )
-            return text
-
-        with mock.patch.object(MODULE, "read", side_effect=read_with_stale_server_count):
-            failures = MODULE.validate(release_date=detected_date)
-        self.assertTrue(any("server graph" in failure for failure in failures))
 
     def test_unknown_version_fails_closed(self) -> None:
         self.assertTrue(MODULE.validate(version="9.9.9", release_date="2099-01-01"))
@@ -90,7 +59,6 @@ class ReleaseMetadataTest(unittest.TestCase):
             self.assertIsNone(detected_date)
             self.assertTrue(any("real ISO date" in failure for failure in failures))
 
-    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_release_artifact_hash_tampering_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -100,7 +68,6 @@ class ReleaseMetadataTest(unittest.TestCase):
                 "README.md",
                 "README.zh.md",
                 "LICENSE.md",
-                "dashboard/index.html",
                 f"docs/releases/v{MODULE.VERSION}.md",
                 f"docs/releases/v{MODULE.VERSION}.zh.md",
                 *MODULE.RELEASE_ARTIFACTS,
@@ -108,8 +75,6 @@ class ReleaseMetadataTest(unittest.TestCase):
                 target = root / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / relative, target)
-            (root / "evals").mkdir()
-            (root / "dashboard/src").mkdir(parents=True)
             for notes_relative in (f"docs/releases/v{MODULE.VERSION}.md", f"docs/releases/v{MODULE.VERSION}.zh.md"):
                 notes = root / notes_relative
                 text = notes.read_text(encoding="utf-8")

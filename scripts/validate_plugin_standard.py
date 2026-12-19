@@ -240,7 +240,7 @@ def validate_manifest_surface_contracts(root: Path, manifests: dict[str, dict[st
         for field in ("commands", "behavior_tests"):
             for command in validation.get(field, []):
                 target = _command_target(root, str(command))
-                if target is not None and not target.is_file():
+                if target is not None and not target.is_file() and not _retired_js(root, target):
                     failures.append(f"{source}: {field} target does not exist: {command}")
     for alias, owners in sorted(alias_owners.items()):
         if alias and len(owners) > 1:
@@ -252,6 +252,11 @@ def validate_manifest_surface_contracts(root: Path, manifests: dict[str, dict[st
         if len(owners) > 1:
             failures.append(f"state namespace collision {namespace}: {owners}")
     return failures
+
+
+def _retired_js(root: Path, target: Path) -> bool:
+    """A JavaScript test that went away with the Dashboard (v1.7); the plugin manifests still name it until the plugin slice."""
+    return target.suffix == ".js" and not (root / "dashboard").is_dir()
 
 
 def validate_capability_registry(root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]:
@@ -465,7 +470,7 @@ def validate_repository(root: Path) -> tuple[list[str], dict[str, dict[str, Any]
                         raise ValueError(f"{source}: source candidate snapshot differs for {source_ref['candidate_id']}.{field}")
             for proof_ref in governance["admission"]["proof_refs"]:
                 proof_path = root / proof_ref
-                if not proof_path.is_file():
+                if not proof_path.is_file() and not _retired_js(root, proof_path):
                     raise ValueError(f"{source}: governance proof_ref does not exist: {proof_ref}")
             value_field = "capability_value" if archetype == "capability_led" else "task_contract"
             for evidence_ref in governance[value_field]["evidence_refs"]:

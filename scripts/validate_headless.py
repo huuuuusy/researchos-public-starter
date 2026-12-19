@@ -104,7 +104,7 @@ def main() -> int:
     startup = run_python(("scripts/start_researchos.py", "--mode", "cli"))
     startup_output = combined_output(startup)
     startup_passed = startup.returncode == 0 and all(
-        token in startup_output for token in ("dashboard_required: false", "runtime: copy_only")
+        token in startup_output for token in ("runtime: copy_only", "cancel: unsupported")
     )
     receipts.append(
         {

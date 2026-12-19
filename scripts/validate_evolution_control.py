@@ -23,15 +23,6 @@ PLANNER_PATH = ROOT / "scripts/researchos_server/evolution_planner.py"
 RUNNER_PATH = ROOT / "scripts/researchos_server/auto_update_runner.py"
 CLI_PATH = ROOT / "scripts/plan_evolution.py"
 PLUGIN_MANIFEST_PATH = ROOT / "config/plugins/system-stewardship.json"
-SERVER_PATH = ROOT / "scripts/serve_dashboard.py"
-MAINTENANCE_CLIENT_PATH = ROOT / "dashboard/src/services/maintenance-client.js"
-MAINTENANCE_WORKBENCH_PATH = ROOT / "dashboard/src/services/maintenance-workbench.js"
-MAINTENANCE_VIEW_PATH = ROOT / "dashboard/src/views/maintenance.js"
-MAINTENANCE_FACADE_PATH = ROOT / "scripts/researchos_server/maintenance_facade.py"
-INDEX_PATH = ROOT / "dashboard/index.html"
-STYLE_PATH = ROOT / "dashboard/style.css"
-APP_PATH = ROOT / "dashboard/app.js"
-SYSTEM_PLUGIN_PATH = ROOT / "dashboard/src/plugins/system-stewardship.js"
 EXECUTION_POLICIES = {"observe", "safe_refresh", "manual_heavy", "network_manual"}
 COSTS = {"small", "medium", "large"}
 
@@ -43,9 +34,7 @@ def relative_write_allowed(path: str, allowed_prefixes: tuple[str, ...]) -> bool
 
 def failures() -> list[str]:
     issues: list[str] = []
-    dashboard_paths = (MAINTENANCE_CLIENT_PATH, MAINTENANCE_WORKBENCH_PATH, MAINTENANCE_VIEW_PATH, INDEX_PATH, STYLE_PATH, APP_PATH, SYSTEM_PLUGIN_PATH)
-    has_dashboard = (ROOT / "dashboard").is_dir()  # v1.7: the Dashboard is being retired
-    required_paths = (CONTRACT_PATH, DOC_EN, DOC_ZH, PLANNER_PATH, RUNNER_PATH, CLI_PATH, PLUGIN_MANIFEST_PATH, SERVER_PATH, MAINTENANCE_FACADE_PATH) + (dashboard_paths if has_dashboard else ())
+    required_paths = (CONTRACT_PATH, DOC_EN, DOC_ZH, PLANNER_PATH, RUNNER_PATH, CLI_PATH, PLUGIN_MANIFEST_PATH)
     for path in required_paths:
         if not path.exists():
             issues.append(f"missing public evolution control file: {path.relative_to(ROOT)}")
@@ -106,9 +95,9 @@ def failures() -> list[str]:
         issues.append("public generated projection refresh must remain E1")
     if "build_personal_vault_data" not in personal_plan.get("selected_step_ids", []) or "build_public_starter_data" in personal_plan.get("selected_step_ids", []):
         issues.append("personal-vault plan must select only the local projection owner")
-    code_plan = maintenance_plan(["dashboard/app.js"], runtime_mode="public_starter")
+    code_plan = maintenance_plan(["scripts/start_researchos.py"], runtime_mode="public_starter")
     if "validate_agent_architecture" not in code_plan.get("selected_step_ids", []):
-        issues.append("public dashboard changes must select Agent architecture validation")
+        issues.append("public code changes must select Agent architecture validation")
     if code_plan.get("risk_tier") != "E0":
         issues.append("read-only validation of public code changes must remain E0")
     traversal_plan = maintenance_plan(["../outside.md", "/absolute/path.md"], runtime_mode="public_starter")
@@ -125,114 +114,12 @@ def failures() -> list[str]:
         issues.append("public system evolution task must have one native system_stewardship manifest owner")
     if "06_active_context/work_state/evolution/" not in (ROOT / ".gitignore").read_text(encoding="utf-8"):
         issues.append("public evolution checkpoint must remain Git-ignored")
-    server_source = SERVER_PATH.read_text(encoding="utf-8")
-    for token in (
-        '"/evolution-plan": ResearchOSDashboardHandler.evolution_plan',
-        '"/evolution-decision": (ResearchOSDashboardHandler.evolution_decision',
-        "EVOLUTION_PLANNER.confirmed(plan, plan_id)",
-        "EVOLUTION_PLANNER.decide_manual",
-        "AUTO_UPDATE_RUNNER.run(step_ids)",
-    ):
-        if token not in server_source:
-            issues.append(f"public dashboard evolution integration missing: {token}")
-    if '"execution_allowed": not demo_read_only' not in MAINTENANCE_FACADE_PATH.read_text(encoding="utf-8"):
-        issues.append("public evolution facade must keep demo projection read-only")
     runner_source = RUNNER_PATH.read_text(encoding="utf-8")
-    if has_dashboard:
-        client_source = MAINTENANCE_CLIENT_PATH.read_text(encoding="utf-8")
-        workbench_source = MAINTENANCE_WORKBENCH_PATH.read_text(encoding="utf-8")
-        view_source = MAINTENANCE_VIEW_PATH.read_text(encoding="utf-8")
-        if "loadEvolutionPlan" not in client_source or "JSON.stringify({ plan_id: planId })" not in client_source:
-            issues.append("public maintenance client must confirm an exact current plan")
-        if "decideEvolutionPlan" not in client_source or "JSON.stringify({ plan_id: planId, decision })" not in client_source:
-            issues.append("public maintenance client must send an exact manual-candidate decision")
-        if "bindEvolutionDecisionEvents" not in workbench_source or 'querySelectorAll("[data-evolution-decision]")' not in workbench_source:
-            issues.append("public maintenance workbench must bind explicit manual-candidate decisions")
-        app_source = APP_PATH.read_text(encoding="utf-8")
-        plugin_source = SYSTEM_PLUGIN_PATH.read_text(encoding="utf-8")
-        if "evolutionDecisionRunning" not in plugin_source or "evolutionDecisionRunning = false" not in plugin_source:
-            issues.append("public system stewardship adapter must keep an in-flight decision lock across UI re-renders")
-        if "evolutionDecisionRunning" in app_source or "renderSystemChecks" in app_source:
-            issues.append("public application shell must not retain system stewardship decision or rendering branches")
-        if "renderEvolutionPlanHtml" not in view_source or "evolutionPlan.demoReadOnlyHint" not in view_source:
-            issues.append("public maintenance view must expose candidate and demo read-only boundaries")
-        if 'data-evolution-decision="deferred"' not in view_source or 'data-evolution-decision="rejected"' not in view_source:
-            issues.append("public maintenance view must expose defer and reject candidate decisions")
     if "WriteSnapshot.capture" not in runner_source or '"rollback": rollback' not in runner_source:
         issues.append("public maintenance runner must capture declared writes and report recovery after failed safe refresh")
-    if has_dashboard:
-        if "autoUpdate.rollbackComplete" not in view_source:
-            issues.append("public maintenance view must expose rollback completion")
-    # Evolution-specific UI assets must stay loaded. index.html and style.css carry no ?v= cache
-    # query: serve_dashboard.py sends Cache-Control: no-store.
-    evolution_assets = (
-        "src/core/contracts.js",
-        "src/services/action-gateway.js",
-        "src/core/service-mode.js",
-        "src/core/interactions.js",
-        "src/core/surface-contract.js",
-        "src/services/inbox.js",
-        "src/services/doing-board-state.js",
-        "src/services/command-list-workbench.js",
-        "src/services/preview-pdf-workbench.js",
-        "src/services/maintenance-workbench.js",
-        "src/services/maintenance-client.js",
-        "src/services/daily-profile-refresh-client.js",
-        "src/services/plugin-runtime.js",
-        "src/services/request-auth.js",
-        "src/services/preview-markdown.js",
-        "src/services/preview-workbench.js",
-        "src/core/ui-copy.js",
-        "src/core/ui-copy-work-session.js",
-        "src/services/onboarding-workbench.js",
-        "src/plugins/material-pipeline.js",
-        "src/views/onboarding.js",
-        "src/services/handoff-receipt-projection.js",
-        "src/services/handoff-admit-surface.js",
-        "src/views/handoff-receipt.js",
-        "src/views/handoff-admit-surface.js",
-        "src/views/work-session.js",
-        "src/views/unified-inbox.js",
-        "src/services/result-envelope.js",
-        "src/services/runtime-profile-projection.js",
-        "src/views/runtime-profile.js",
-        "src/services/codex-runner-client.js",
-        "src/services/work-session-state.js",
-        "src/services/context-pack-projection.js",
-        "src/services/task-intent.js",
-        "src/services/work-session-router.js",
-        "src/services/work-session-client.js",
-        "src/services/work-session-workbench.js",
-        "src/services/asset-overview-workbench.js",
-        "src/services/item-composition-model.js",
-        "src/services/codex-thread-router.js",
-        "src/services/handoff-composer.js",
-        "src/services/workspace-shell-workbench.js",
-        "src/views/asset-overview.js",
-        "src/plugins/research-assets.js",
-        "src/views/home-command-center.js",
-        "src/plugins/research-portfolio-copy.js",
-        "src/plugins/research-portfolio-model.js",
-        "src/plugins/research-portfolio-view.js",
-        "src/plugins/research-portfolio-workbench.js",
-        "src/plugins/research-portfolio.js",
-        "src/plugins/unified-research-desk.js",
-        "src/views/maintenance.js",
-        "src/plugins/system-stewardship.js",
-    )
-    if has_dashboard:
-        index_source = INDEX_PATH.read_text(encoding="utf-8")
-        style_source = STYLE_PATH.read_text(encoding="utf-8")
-        if any(f'<script src="{asset}"></script>' not in index_source for asset in evolution_assets):
-            issues.append("public evolution-specific UI assets must stay loaded by index.html")
-        if "?v=" in index_source + style_source:
-            issues.append("public dashboard assets must not carry hand-maintained ?v= cache queries")
     planner_source = PLANNER_PATH.read_text(encoding="utf-8")
     if "merge_pending_manual" not in planner_source or "ctime_ns" not in planner_source:
         issues.append("public evolution planner must preserve pending candidates and fingerprint metadata changes")
-    allowed = server_source.split("PUBLIC_DEMO_ALLOWED_POST_PATHS = frozenset(", 1)[-1].split(")", 1)[0]
-    if "PUBLIC_DEMO_ALLOWED_POST_PATHS = frozenset(" not in server_source or '"/evolution-decision"' in allowed:
-        issues.append("public demo must block manual-candidate decision writes")
     cli_source = CLI_PATH.read_text(encoding="utf-8")
     if 'choices=("public_starter", "personal_vault")' not in cli_source or 'default="public_starter"' not in cli_source:
         issues.append("public evolution CLI must not expose private runtime mode")
