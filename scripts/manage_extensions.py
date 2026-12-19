@@ -21,9 +21,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Manage bundled ResearchOS task-extension examples safely.")
     parser.add_argument("action", choices=("list", "status", "install", "enable", "disable", "uninstall", "upgrade"))
     parser.add_argument("extension_id", nargs="?")
-    parser.add_argument("--language", choices=("zh-CN", "en"), default="zh-CN")
+    parser.add_argument("--language", choices=("zh-CN", "en"), help="default: the language in config/ros.json")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args()
+    if args.language is None:
+        try:
+            configured = json.loads((ROOT / "config" / "ros.json").read_text(encoding="utf-8")).get("language")
+        except (OSError, ValueError):
+            configured = None
+        args.language = configured if configured in ("zh-CN", "en") else "zh-CN"
 
     try:
         if args.action == "list":
@@ -47,11 +53,17 @@ def main() -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     entries = result if isinstance(result, list) else [result]
+    zh = args.language == "zh-CN"
     for item in entries:
-        state = "已启用" if item["enabled"] else ("已安装但停用" if item["installed"] else "未安装")
-        managed = "" if item["managed"] else " · 本地已改动，不覆盖"
+        if item["enabled"]:
+            state = "已启用" if zh else "enabled"
+        elif item["installed"]:
+            state = "已安装但停用" if zh else "installed, disabled"
+        else:
+            state = "未安装" if zh else "not installed"
+        managed = "" if item["managed"] else (" · 本地已改动，不覆盖" if zh else " · changed locally, not overwritten")
         print(f"{item['id']} · {item['title']} · {state}{managed}")
-        print("  不访问网络，不直接写入长期记忆。")
+        print("  不访问网络，不直接写入长期记忆。" if zh else "  No network access; never writes long-term memory directly.")
     return 0
 
 

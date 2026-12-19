@@ -18,9 +18,9 @@ def authority_contract(language: str) -> dict[str, Any]:
         "requires_human_confirmation": True,
         "writeback_route": "review",
         "summary": (
-            "写进长期记忆或公开之前，要你先看过并确认；对话先给出回答、成果或写回候选，Dashboard 和导出只是展示，不算定论。"
+            "写进长期记忆或公开之前，要你先看过并确认；对话先给出回答、成果或写回候选，生成的数据和导出只是展示，不算定论。"
             if zh
-            else "Nothing becomes durable memory or public until you have reviewed and confirmed it. A conversation first gives an answer, an artifact or a writeback candidate; the Dashboard and exports only display, they never decide."
+            else "Nothing becomes durable memory or public until you have reviewed and confirmed it. A conversation first gives an answer, an artifact or a writeback candidate; generated data and exports only display, they never decide."
         ),
     }
 

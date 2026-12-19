@@ -196,12 +196,12 @@ def parse_list_field(card: Path, key: str) -> list[str]:
 DO_NOT_READ = {
     "en": [
         "files in the other language",
-        "dashboard/data/ and 08_exports/public_starter/generated-public-starter-data.json",
+        "08_exports/public_starter/generated-public-starter-data.json",
         "the ros run records under the vault's work_state folder",
     ],
     "zh-CN": [
         "另一种语言的文件",
-        "dashboard/data/ 与 08_exports/public_starter/generated-public-starter-data.json",
+        "08_exports/public_starter/generated-public-starter-data.json",
         "库里 work_state 文件夹下 ros 的运行记录",
     ],
 }
@@ -409,7 +409,7 @@ def main() -> int:
         ),
         epilog=(
             "Run with --list to see valid IDs. For a natural-language task, work "
-            "directly with a file-aware agent or use the optional dashboard."
+            "directly with a file-aware agent."
         ),
     )
     parser.add_argument(
@@ -459,7 +459,7 @@ def main() -> int:
         raise SystemExit(
             f"Unknown task ID: {args.task}. The extension may be disabled or removed; previous results remain valid records, but this route cannot resume. Known task IDs: {known}. "
             "Run `python3 scripts/plan_context.py --list` to inspect valid IDs. "
-            "Natural-language research requests belong in a file-aware agent or the optional dashboard."
+            "Natural-language research requests belong in a file-aware agent."
         )
     if args.expected_extension_version and (not task.get("extension_id") or task.get("extension_version") != args.expected_extension_version):
         raise SystemExit("Task extension version changed; preserve the previous result and review the current plan before starting a new task.")

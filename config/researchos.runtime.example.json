@@ -1,9 +1,6 @@
 {
   "schema_id": "researchos-runtime-config-v1",
   "default_provider": "codex",
-  "dashboard": {
-    "host": "127.0.0.1"
-  },
   "providers": {
     "codex": {
       "type": "local_codex",
