@@ -13,18 +13,17 @@ body:
     attributes:
       label: Summary
       description: What went wrong?
-      placeholder: "The dashboard fails to load after running..."
+      placeholder: "The CLI check fails after running..."
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Include the smallest reproducible command or UI path.
+      description: Include the smallest reproducible command.
       placeholder: |
         1. Run `python3 scripts/build_public_starter_data.py --write`
-        2. Run `python3 scripts/start_researchos.py --mode dashboard --port 8880`
-        3. Open `http://127.0.0.1:8880/`
+        2. Run `python3 scripts/start_researchos.py --mode cli`
     validations:
       required: true
   - type: textarea
@@ -45,8 +44,8 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Operating system, Python version, browser, and relevant runtime mode.
-      placeholder: "macOS 15, Python 3.13, Chrome, dashboard mode"
+      description: Operating system, Python version, and relevant runtime mode.
+      placeholder: "macOS 15, Python 3.13, cli mode"
   - type: dropdown
     id: demo_cases
     attributes:

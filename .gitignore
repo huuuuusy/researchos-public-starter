@@ -17,7 +17,6 @@ __pycache__/
 .pytest_cache/
 output/
 .playwright-cli/
-dashboard/data/researchos-local.json
 personal_vault/
 06_active_context/work_state/runner-logs/
 06_active_context/work_state/uploads/

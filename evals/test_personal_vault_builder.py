@@ -62,7 +62,7 @@ class PersonalVaultBuilderTest(unittest.TestCase):
                 failures,
             )
 
-    def test_complete_onboarding_outputs_become_expected_dashboard_assets(self) -> None:
+    def test_complete_onboarding_outputs_become_expected_starter_assets(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             vault = root / "personal_vault"
@@ -79,11 +79,10 @@ class PersonalVaultBuilderTest(unittest.TestCase):
 
             data, failures = MODULE.build_personal_vault_data(root=root, content_language="en", vault_root=vault)
             self.assertEqual(failures, [])
-            projection = MODULE.build_personal_dashboard_projection(data, root=root)
-            self.assertEqual(len(projection["asset_graph"]["people"]), 1)
-            self.assertEqual(len(projection["asset_graph"]["papers"]), 1)
-            self.assertEqual(len(projection["asset_graph"]["projects"]), 1)
-            self.assertEqual(projection["asset_graph"]["papers"][0]["analysis_state"], "M1_registered")
+            assets = [record for record in data["records"] if MODULE.is_starter_asset(record)]
+            self.assertEqual(sorted(record["asset_kind"] for record in assets), ["paper", "person", "project"])
+            paper = next(record for record in assets if record["asset_kind"] == "paper")
+            self.assertEqual(paper["analysis_state"], "M1_registered")
 
             write_card(
                 vault,
@@ -96,8 +95,8 @@ class PersonalVaultBuilderTest(unittest.TestCase):
                 vault_root=vault,
             )
             self.assertEqual(upgraded_failures, [])
-            upgraded_projection = MODULE.build_personal_dashboard_projection(upgraded_data, root=root)
-            self.assertEqual(upgraded_projection["asset_graph"]["papers"][0]["analysis_state"], "M2_refined_read")
+            upgraded_paper = next(record for record in upgraded_data["records"] if record["asset_kind"] == "paper")
+            self.assertEqual(upgraded_paper["analysis_state"], "M2_refined_read")
 
     def test_a_note_that_is_not_utf8_is_named_instead_of_crashing_the_build(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -138,13 +137,8 @@ class PersonalVaultBuilderTest(unittest.TestCase):
             )
             self.assertNotIn("public-demo.md", str(data["records"]))
 
-            projection = MODULE.build_personal_dashboard_projection(data, root=root)
-            agenda = projection["home_command_center"]["research_portfolio"]
-            self.assertTrue(agenda["available"])
-            self.assertEqual(projection["personal_vault"]["record_count"], 2)
-
     def test_scheduler_demo_copy_is_a_personal_vault_without_runtime_state(self) -> None:
-        """`ros_demo.py --init personal_vault` gives the dashboard its agenda; ros runtime state stays out."""
+        """`ros_demo.py --init personal_vault` gives ros its agenda; ros runtime state stays out."""
         import io
         from contextlib import redirect_stdout
 
@@ -162,27 +156,11 @@ class PersonalVaultBuilderTest(unittest.TestCase):
             self.assertNotIn("work_state", str([record["path"] for record in data["records"]]))
             self.assertIn("personal_vault/06_active_context/research-portfolio.md",
                           {record["path"] for record in data["records"]})
-            agenda = MODULE.build_personal_dashboard_projection(data, root=root)["home_command_center"]["research_portfolio"]
-            self.assertTrue(agenda["available"])
-            self.assertEqual(agenda["path"], "personal_vault/06_active_context/research-portfolio.md")
-            self.assertEqual(len(agenda["items"]), 2)
-            # source_path is read against the vault, as `ros --root personal_vault` reads it, and the
-            # fixture's commitments carry every field the Dashboard asks for.
-            self.assertEqual([item["quality_issues"] for item in agenda["items"]], [[], []])
-            self.assertTrue(all(item["source_available"] for item in agenda["items"]))
-            (vault / "01_knowledge" / "projects" / "occlusion-tracking.md").unlink()
-            data, _ = MODULE.build_personal_vault_data(root=root, content_language="en", vault_root=vault)
-            agenda = MODULE.build_personal_dashboard_projection(data, root=root)["home_command_center"]["research_portfolio"]
-            self.assertIn("source_path_unavailable", agenda["items"][0]["quality_issues"])
 
-    def test_disabled_cases_do_not_leave_demo_agenda_on_the_home_page(self) -> None:
+    def test_disabled_cases_leave_no_demo_records(self) -> None:
         data, failures = MODULE.build_public_starter_data(force_cases=False, content_language="en")
         self.assertEqual(failures, [])
         self.assertEqual(data["record_count"], 0)
-        projection = MODULE.build_dashboard_projection(data)
-        agenda = projection["home_command_center"]["research_portfolio"]
-        self.assertFalse(agenda["available"])
-        self.assertEqual(agenda["items"], [])
 
     def test_personal_cards_are_indexed_without_public_only_filter(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -213,17 +191,6 @@ related_projects:
             self.assertEqual("en", data["case_materials"]["language_freeze"]["active_language"])
             self.assertEqual(["zh-CN"], data["case_materials"]["language_freeze"]["frozen_languages"])
 
-            projection = MODULE.build_personal_dashboard_projection(data, root=root)
-            self.assertEqual(projection["runtime_mode"], "personal_vault")
-            self.assertEqual(projection["boundary"], "local_private_material")
-            self.assertEqual(projection["asset_graph"]["papers"][0]["analysis_state"], "M2_refined_read")
-            self.assertEqual(projection["asset_graph"]["asset_relation_matrix"][0]["relation_count"], 2)
-            agenda = projection["home_command_center"]["research_portfolio"]
-            self.assertTrue(agenda["available"])
-            self.assertEqual(agenda["presentation_mode"], "personal_vault")
-            self.assertIn("local Research Agenda item", agenda["items"][0]["action_prompt"])
-            self.assertNotIn("fictional Research Agenda item", agenda["items"][0]["action_prompt"])
-
     def test_official_template_fields_inline_lists_and_aliases_work(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -249,12 +216,6 @@ related_projects:
             self.assertEqual(by_path["04_people/dr-rivera.md"]["title"], "Dr. Rivera")
             self.assertEqual(by_path["01_knowledge/projects/climate-lab.md"]["title"], "Climate Lab")
             self.assertEqual(by_path["01_knowledge/papers/field-study.md"]["related_people"], ["dr-rivera"])
-
-            projection = MODULE.build_personal_dashboard_projection(data, root=root)
-            relation = projection["asset_graph"]["asset_relation_matrix"][0]
-            self.assertEqual(relation["relation_count"], 2)
-            self.assertEqual(relation["people"][0]["title"], "Dr. Rivera")
-            self.assertEqual(relation["projects"][0]["title"], "Climate Lab")
 
 
 if __name__ == "__main__":
