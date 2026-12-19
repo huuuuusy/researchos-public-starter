@@ -1,8 +1,8 @@
 {
   "version": "researchos-interaction-semantics-v1",
   "authority": {
-    "surface_roles": "researchos-product-design.md",
-    "attention_and_commitment": "researchos-attention-kernel-interaction-architecture-v1.md",
+    "surface_roles": "researchos-product-manifesto.md",
+    "attention_and_commitment": "researchos-product-manifesto.md",
     "state_action_and_admission": "researchos-kernel-extension-architecture-v1.md",
     "primitive_types": "researchos-primitive-rule-model.md",
     "precedence": [
@@ -14,7 +14,7 @@
     ]
   },
   "client_profiles": {
-    "owner": "researchos-product-design.md",
+    "owner": "researchos-product-manifesto.md",
     "default_by_runtime_scope": {
       "private": "private_compact_v1",
       "public_starter": "public_explanatory_v1",
