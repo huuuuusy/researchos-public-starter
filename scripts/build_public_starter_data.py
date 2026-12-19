@@ -58,8 +58,6 @@ AUTO_LOADED_ENTRY_FILES = {"AGENTS.md"}
 
 def should_write_public_dashboard(root: Path = ROOT) -> bool:
     """Keep an embedded public demo from replacing a private authority dashboard."""
-    if not (root / "dashboard").is_dir():  # v1.7: the Dashboard is being retired; no projection without it
-        return False
     return not ((root / "START_HERE.md").is_file() and (root / "00_identity").is_dir())
 
 
@@ -969,10 +967,10 @@ def retain_source_timestamp(data: dict[str, Any], output: Path) -> dict[str, Any
     return data
 
 
-def projection_freshness_failures(data: dict[str, Any], root: Path = ROOT) -> list[str]:
+def projection_freshness_failures(data: dict[str, Any], root: Path = ROOT, *, dashboard: bool = True) -> list[str]:
     """Compare source-derived payloads, including policy and task fields."""
     expected = {"08_exports/public_starter/generated-public-starter-data.json": data}
-    if should_write_public_dashboard(root):
+    if dashboard and should_write_public_dashboard(root):
         expected["dashboard/data/researchos-dashboard.json"] = build_dashboard_projection(data)
     failures: list[str] = []
     for relative, fresh in expected.items():
@@ -1030,7 +1028,7 @@ def main() -> int:
             print(f"- {failure}")
         return 1
     if args.check:
-        failures = projection_freshness_failures(data)
+        failures = projection_freshness_failures(data, dashboard=(ROOT / "dashboard").is_dir())  # v1.7: no Dashboard, no projection to check
         if failures:
             print("\n".join(failures))
             return 1
@@ -1039,7 +1037,7 @@ def main() -> int:
     if args.write:
         OUTPUT.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         print("Wrote public starter data.")
-        if should_write_public_dashboard():
+        if should_write_public_dashboard() and DASHBOARD_OUTPUT.parent.is_dir():
             DASHBOARD_OUTPUT.write_text(json.dumps(build_dashboard_projection(data), ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"Wrote dashboard projection: {DASHBOARD_OUTPUT.relative_to(ROOT)}")
         else:
