@@ -162,6 +162,9 @@ def _waiting_on(snapshot, judgment) -> list:
         snapshot.resolve(basis.ref)[0] == f"judgment:{judgment.id}" for basis in j.basis))
 
 
+# The labels of a commitment that a hand edit tends to change together: one line and one confirm per commitment
+# when more than one of them waits (D.1, v1.8 K3); `question` is prose and keeps its own line.
+MERGED_FIELDS = ("priority", "responsibility", "state")
 CARD_ITEM = re.compile(r"^- \[([ xX])\] (.+?) `([^`]+)`")
 CARD_MARKER = re.compile(r"<!--ros (b=\S* v=\S*)-->")
 CARD_ACTIONS = {"重新确认": "reconfirm", "reconfirm": "reconfirm", "作历史": "history", "history": "history",
@@ -298,7 +301,8 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
     L = lang
     report, scope, coverage, details = data["completion"], data["scope"], data["coverage"], data["change_details"]
     listed, asked_held = report["unfinished"] + data["held"], {row["trigger"][7:] for row in data["held"] if row["trigger"].startswith("answer:")}
-    lines = [t(L, "close.header", session=data["session_id"]), "",
+    lines = [t(L, "close.header", session=data["session_id"])] + \
+        ["  ! " + t(L, "close.services", services=", ".join(data["services"]))] * (len(data.get("services", [])) > 1) + ["",
              t(L, "close.outcome", outcome=data["outcome"], label=t(L, "outcome." + data["outcome"]), unfinished=len(report["unfinished"]),
                held=len(data["held"]), listed=t(L, "close.outcome.listed") if listed else "")]
     # The scope line is for checking the report: with --all, or when something in it is not zero; --json always has it.
@@ -348,13 +352,20 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
             hint = f"ros admit --confirm {row['judgment_id']}"
         lines.append("  · " + t(L, "close.block", id=row["judgment_id"], change=t(L, f"change.{row['change']}"),
                                  conclusion=row.get("conclusion") and row["conclusion"] + " " or "", hint=hint))
-    for row in data["judgment_fields"]:  # HJ-12: its own confirmation, by the id _register_field_confirmations gave it
-        lines.append("  · " + t(L, "close.field.confirm", id=row["commitment_id"], field=row["field"],
-                                 before=row["before"] or t(L, "empty"), after=row["after"] or t(L, "empty"),
-                                 issue=digest([f"field:{row['commitment_id']}#{row['field']}", PURPOSE_VERSION])[:10]))
+    issue = lambda row: digest([f"field:{row['commitment_id']}#{row['field']}", PURPOSE_VERSION])[:10]
+    merged = {}  # HJ-12: each its own confirmation, by the id _register_field_confirmations gave it
+    for row in data["judgment_fields"]:
+        merged.setdefault((row["commitment_id"], row["field"] in MERGED_FIELDS), []).append(row)
+    for (cid, labels), rows in merged.items():
+        if labels and len(rows) > 1:
+            lines.append("  · " + t(L, "close.field.merged", id=cid, issues=" ".join(issue(row) for row in rows),
+                                     changes=t(L, "field.sep").join(t(L, "field.change", field=row["field"], before=row["before"] or t(L, "empty"),
+                                                                 after=row["after"] or t(L, "empty")) for row in rows)))
+            continue
+        lines += ["  · " + t(L, "close.field.confirm", id=row["commitment_id"], field=row["field"], issue=issue(row),
+                             before=row["before"] or t(L, "empty"), after=row["after"] or t(L, "empty")) for row in rows]
     if len(data["judgment_fields"]) > 1:  # one answer for all of them at the researcher's terminal
-        lines.append("  " + t(L, "close.field.batch", ids=" ".join(digest([f"field:{row['commitment_id']}#{row['field']}",
-                                                                          PURPOSE_VERSION])[:10] for row in data["judgment_fields"])))
+        lines.append("  " + t(L, "close.field.batch", ids=" ".join(issue(row) for row in data["judgment_fields"])))
     for ref in data["judgment_paths"]:
         lines.append("  · " + t(L, "close.path", path=ref))
     if data["declined_candidates"]:

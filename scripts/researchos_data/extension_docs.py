@@ -1,6 +1,4 @@
-"""Validate the repository-local README contract of every ResearchOS task extension.
-
-The README still lives under docs/plugins/<extension>/ until the v1.8 data migration."""
+"""Validate the repository-local README contract of every ResearchOS task extension."""
 
 from __future__ import annotations
 
@@ -38,7 +36,7 @@ def validate_documentation(
     *,
     root: Path,
     source: Path,
-    plugin_id: str,
+    extension_id: str,
     fail: Callable[[Path, str], Exception],
 ) -> dict[str, str]:
     """Return a normalized README reference or fail closed.
@@ -50,7 +48,7 @@ def validate_documentation(
     if not isinstance(value, dict) or set(value) != {"readme"}:
         raise fail(source, "documentation must define exactly one readme")
     readme = str(value.get("readme") or "").strip()
-    expected = f"docs/plugins/{plugin_id.replace('_', '-')}/README.md"
+    expected = f"docs/extensions/{extension_id.replace('_', '-')}/README.md"
     if readme != expected:
         raise fail(source, f"documentation.readme must be {expected}")
     relative = Path(readme)

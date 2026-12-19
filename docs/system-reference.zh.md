@@ -236,7 +236,7 @@ builder 写入 `08_exports/public_starter/generated-public-starter-data.json`；
 | 今日与待判断（`ros today`） | `scripts/researchos_kernel/triage.py` | 只读；两份清单都由 `06_active_context/research-portfolio.md` 与未关闭的要求推出 |
 | Markdown 元数据 profile | `scripts/researchos_data/metadata_profiles.py` | metadata-profile 数据合同及其 eval；只读投影，不写 Markdown |
 | 声明式任务 DIY | `config/extensions/*.json`、`scripts/researchos_data/task_extensions.py` | `scripts/plan_context.py`、任务扩展 schema 与 validator |
-| 扩展治理与文档 | `scripts/researchos_data/extension_governance.py`、`extension_docs.py` | 治理 schema、`docs/plugins/<extension>/` 下的 README（路径在 v1.8 迁移）、`scripts/validate_task_extensions.py` |
+| 扩展治理与文档 | `scripts/researchos_data/extension_governance.py`、`extension_docs.py` | 治理 schema、`docs/extensions/<extension>/` 下的 README、`scripts/validate_task_extensions.py` |
 | 随附扩展生命周期 | `scripts/manage_extensions.py`、`scripts/researchos_data/extension_lifecycle.py` | Git 忽略的本地 descriptor、扩展校验 |
 | Codex 执行和用量报告 | `scripts/researchos_server/codex_runner.py` | `scripts/researchos_adapters/command_runner.py`；v1.7 起没有顶层调用方，作为边界保留 |
 | 低冗余运行保留 | `scripts/researchos_server/runtime_retention.py` | 压缩可重建的日志；从不删除材料 |

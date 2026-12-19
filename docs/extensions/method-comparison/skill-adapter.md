@@ -13,7 +13,7 @@ source_sha256: "3e3c566956494a4a68518149ce5f3c4138cd31962e367762fb39042c93133ca8
 ## Agent Summary
 
 This read-plan entry projects the reviewed [source skill](researchos-method-comparison/SKILL.md)
-into ResearchOS Markdown. First run `python3 docs/plugins/method-comparison/build_adapter.py --check`
+into ResearchOS Markdown. First run `python3 docs/extensions/method-comparison/build_adapter.py --check`
 from the repository root. If it fails, stop this extension's execution and review or regenerate
 the adapter; do not present a stale method as current. Use the source hash above in the result
 receipt, alongside the extension ID and version supplied by the plan. The check establishes

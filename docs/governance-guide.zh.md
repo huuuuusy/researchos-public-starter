@@ -95,7 +95,7 @@ python3 scripts/manage_extensions.py install method_comparison
 
 随附的 `cross_domain_scientific_entry` 扩展用同样方式安装（`python3 scripts/manage_extensions.py install cross_domain_scientific_entry`），它把进入陌生领域组织成一个有边界的 Case Pack：Case Charter、最小领域地图、路线注册表、候选谱系、准入回执、保持/迁移报告和案例结算。它提供的是工作流和权威边界，不提供领域专业性，也不携带任何私有研究记忆；它的实际价值取决于你的来源、判断、模型能力、领域反馈和执行纪律。personal vault 可以在运行时把同一内核与你的本地材料结合，但这些材料不会被复制进扩展。
 
-如果希望在 ChatGPT 或另一个 MCP 客户端中续接本地 Codex task，`python3 scripts/manage_extensions.py install codex_thread_handoff` 只安装声明式 ReSearchOS 任务合同。它不会暴露本机、创建 tunnel、安装 bridge 或注册 ChatGPT 连接器；还需要由用户独立运行并配置一个经过验证、带认证的只读 MCP 连接器。只有[其 README](plugins/codex-thread-handoff/README.zh.md#可用性与一致性)中的四个就绪状态都分别核对过，才可称为已就绪。
+如果希望在 ChatGPT 或另一个 MCP 客户端中续接本地 Codex task，`python3 scripts/manage_extensions.py install codex_thread_handoff` 只安装声明式 ReSearchOS 任务合同。它不会暴露本机、创建 tunnel、安装 bridge 或注册 ChatGPT 连接器；还需要由用户独立运行并配置一个经过验证、带认证的只读 MCP 连接器。只有[其 README](extensions/codex-thread-handoff/README.zh.md#可用性与一致性)中的四个就绪状态都分别核对过，才可称为已就绪。
 
 管理器只接受仓库随附、经过审查的 `local_installable` `*.example.json` descriptor。它把公开安全版本复制到 Git 忽略的 `config/extensions.local/`，再重新校验该扩展的任务合同与文件。它不管理内嵌的 foundation 或 bundled capability，不联网、不接受 URL、不下载或执行远程代码，也不写 canonical Markdown。长期变化仍须通过 Review 和人类确认。如果你手动修改了已安装的 manifest，管理器会拒绝覆盖或删除它。
 

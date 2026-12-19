@@ -3,13 +3,15 @@ what left and where (Soul §4).
 
 Every executor — the session Agent, a provider, a copy packet — receives context only through
 ``build_context_pack``. Only public and internal sources are delivered; sensitive ones need the
-researcher's own terminal confirmation; private and unrecognised labels are excluded. Whole sources
-are delivered or excluded, never cut mid-text.
+researcher's own terminal confirmation; private and unrecognised labels are excluded. A whole card or
+a whole section (``card#heading``) is delivered or excluded, never cut mid-text; a card longer than the
+limit by itself is delivered as its header, Agent Summary and table of contents, on its own receipt row.
 """
 
 from __future__ import annotations
 
 import hashlib
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -18,7 +20,7 @@ from researchos_kernel.context_receipt import AXIS_STATES, CONTEXT_RECEIPT_SCHEM
 from researchos_kernel.messages import t
 from researchos_kernel.rules import judgment_status
 
-from .markdown_repo import UNLABELED, split_frontmatter
+from .markdown_repo import HEADING, UNLABELED, heading_key, section_text, split_frontmatter
 
 DELIVERABLE = {"public", "internal"}
 
@@ -46,6 +48,44 @@ def excluded_notes(lang: str, excluded: list) -> str:
         kind = kind if kind in {"budget", "sensitive", "private"} else "unlabeled"  # any other label is not recognised
         lines.append("\n  " + t(lang, f"context.why.{kind}", ref=row["ref"]))
     return "".join(lines)
+
+
+def pack_notes(lang: str, delivered: list) -> str:
+    """What a delivered outline or section leaves out, and how to get it."""
+    lines = ["\n  " + t(lang, "context.why.outline", ref=ref[8:]) for ref in delivered if ref.startswith("outline:")]
+    if any("#" in ref and not ref.startswith(("commitment:", "judgment:", "outline:")) for ref in delivered):
+        lines.append("\n  " + t(lang, "context.section_note"))
+    return "".join(lines)
+
+
+def headings(text: str) -> list:
+    """(line index, level, key, heading) of every heading outside a code fence."""
+    found, in_fence = [], False
+    for index, line in enumerate(text.splitlines()):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+        match = None if in_fence else HEADING.match(line)
+        if match:
+            found.append((index, len(match.group(1)), heading_key(match.group(2)), match.group(2)))
+    return found
+
+
+def outline(text: str, title: str, where: str, limit: int, lang: str) -> str:
+    """A card too long for the limit by itself: its header, its Agent Summary and its second-level headings
+    with their sizes, so the reader can ask for one section (`ros context <card>#<heading>`)."""
+    lines, found = text.splitlines(), headings(text)
+    end = text.find("\n---", 3) if text.startswith("---") else -1
+    keys = [key for _, level, key, _ in found if level == 2]
+    toc = []
+    for index, level, key, heading in found:
+        if level == 2:
+            stop = next((i for i, lvl, *_ in found if i > index and lvl <= 2), len(lines))
+            toc.append(t(lang, "context.outline.entry", heading=heading, chars=len("\n".join(lines[index:stop])),
+                         duplicate=t(lang, "context.outline.duplicate") if keys.count(key) > 1 else ""))
+    summary = section_text(text, "Agent Summary")
+    return "\n".join(part for part in (
+        f"# {title}{where} " + t(lang, "context.outline.head", chars=len(text), limit=limit),
+        text[:end + 4] if end != -1 else "", summary or "", t(lang, "context.outline.toc"), *toc) if part)
 
 
 def receipt_axes(**states) -> dict:
@@ -112,19 +152,38 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
         refs = [commitment.get("source_path")] + [b.ref for j in judgments for b in j.basis]
     else:
         if not snapshot.resolve(target)[0]:
+            base, _, key = target.partition("#")
+            card = snapshot.resolve(base)[0] if key else ""
+            if card and card in snapshot.nodes:  # a named section that is missing or not unique: say which
+                text = (root / card).read_text(encoding="utf-8")
+                count = sum(1 for row in headings(text) if row[2] == heading_key(key))
+                raise SystemExit(t(config.get("language", "zh-CN"), "context.section.duplicate" if count > 1
+                                   else "context.section.missing", ref=card, heading=key))
             raise SystemExit(f"not found in the scanned graph: {target}")
         refs = [target]
     seen = {ref for _, ref, *_ in cards + blocks}
     heading = " ({})" if config.get("language") == "en" else "（{}）"
+    lang = config.get("language", "zh-CN")
+    sections = []
     for ref in refs:
-        resolved, _ = snapshot.resolve(ref) if ref else ("", "")
-        node = snapshot.nodes.get(resolved)
+        resolved, version = snapshot.resolve(ref) if ref else ("", "")
+        path, _, key = resolved.partition("#")
+        node = snapshot.nodes.get(path) if not resolved.startswith(("commitment:", "judgment:")) else None
         if not node or resolved in seen:
             continue
         seen.add(resolved)
+        if key:  # one section of a card (a `card#heading` target or basis): its own receipt row
+            sections.append(("section", resolved, f"{node.title} § {key}", node.sensitivity,
+                             f"# {node.title} § {key}{heading.format(f'{resolved}@{version[:8]}')}\n"
+                             + snapshot.text_of(resolved)))
+            continue
         body = (root / node.path).read_text(encoding="utf-8")
-        cards.append(("node", resolved, node.title, node.sensitivity,
-                      f"# {node.title}{heading.format(f'{node.path}@{node.version[:8]}')}\n{body}"))
+        where = heading.format(f"{node.path}@{node.version[:8]}")
+        cards.append(("node", resolved, node.title, node.sensitivity, f"# {node.title}{where}\n{body}"))
+        if len(cards[-1][4]) > limit:  # never fits: it stays a not-delivered row, its outline is offered instead
+            cards.append(("outline", f"outline:{resolved}", node.title, node.sensitivity,
+                          outline(body, node.title, where, limit, lang)))
+    cards += sections  # after the whole cards, so a section of a card already delivered is skipped below
     sources = cards + blocks  # the cards a judgment rests on come before the judgments
     dropped = [ref for _, ref, *_ in sources[20:]]  # one receipt records at most 20 sources
     sources = sources[:20]
@@ -132,6 +191,8 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
     egress = ("egressed", f"{service} ({service_source})") if service else None
     parts, delivered, excluded, rows, used = [], [], [], [], 0
     for kind, ref, label, sensitivity, text in sources:
+        if kind == "section" and ref.partition("#")[0] in delivered:
+            continue  # the whole card is already in the pack
         grant = f"session_scope:{sensitivity}" if sensitivity in DELIVERABLE else \
             ("source_declared_fields:" + ",".join(released) if sensitivity == "declared_fields" else "")
         if sensitivity == "sensitive" and terminal_confirms(ref, label, destination, config.get("language", "zh-CN")):

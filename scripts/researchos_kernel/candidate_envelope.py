@@ -83,7 +83,6 @@ def normalize_candidate_envelope(candidate: object) -> dict[str, object]:
     ]
     return {
         "candidate_id": str(candidate.get("candidate_id", "") or candidate.get("id", "")).strip()[:240],
-        "plugin_id": str(candidate.get("plugin_id", "researchos_core")).strip()[:80],
         "candidate_type": str(candidate.get("candidate_type", "candidate")).strip()[:80],
         "source_refs": safe_source_refs,
         "summary": str(candidate.get("summary", "") or candidate.get("claim_or_task", "")).strip()[:800],

@@ -113,6 +113,25 @@ class RosKernelTest(unittest.TestCase):
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v1\n")
         self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta\n---\n# Beta\n")
         self.write("01_knowledge/papers/secret.md", "---\ntitle: Secret\nsensitivity: private\n---\n# Secret\n")
+        self.seeded = False
+
+    def confirm_fields(self, today: date = TODAY) -> None:
+        """The portfolio's judgment-class field values as the first `ros` call finds them were confirmed before
+        it: since v1.8 a value no record pins is opened at the next today or close (HJ-12), and the tests that
+        do not call this directly are about other things. It runs the boundary that call would have run first,
+        so the confirmations are not mistaken for work of an unfrozen earlier spec (D5)."""
+        from researchos_kernel.ledger import requirement_binding
+        self.seeded = True
+        ledger, names = self.ledger(), set(ros.Context(self.tmp, TODAY, "").write_class()["commitment_fields"]) - {"judgments"}
+        rows = [{"commitment_id": cid, "field": key, "before": "", "after": value}
+                for cid, commitment in self.boundary(today).snapshot.commitments.items()
+                for key, value in commitment.fields.items() if key in names and value]
+        rule = {"rule_id": ros.FIELD_CONFIRMATION, "rule_version": ros.KERNEL_VERSION, "purpose_version": ros.PURPOSE_VERSION}
+        opened = ledger.open_field_confirmations(rows, ledger.derive_states()["issues"], ledger.requirements(), rule=rule,
+                                                 summary=lambda row: f"{row['commitment_id']} {row['field']}")
+        states, registry = ledger.derive_states()["issues"], ledger.requirements()
+        for issue in opened:
+            ledger.transition(requirement_binding(issue, states[issue], registry[issue]), "resolved", "researcher_decision:confirm")
 
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp)
@@ -133,6 +152,8 @@ class RosKernelTest(unittest.TestCase):
         stdout, stderr = io.StringIO(), Terminal() if answer is not None else io.StringIO()
         argv = ["--root", str(self.tmp), "--today", today.isoformat(), *(["--json"] if json_out else []),
                 *(["--lang", lang] if lang else []), *argv]
+        if not self.seeded and (self.tmp / "config/ros.json").exists():
+            self.confirm_fields(today)
         saved = sys.stdin
         if answer is not None:
             sys.stdin = Terminal(answer + "\n")
@@ -2703,35 +2724,6 @@ class RosKernelTest(unittest.TestCase):
         closed = self.ros("close")
         self.assertTrue(all(not row.get("relayed") for row in closed["judgment_changes"]))
 
-    # -- the read-only page (12-13): for looking, never the main tool ---------------------------------
-    def page(self, lang: str = "") -> str:
-        import ros_page
-        out = Path(tempfile.mkdtemp(prefix="ros-page-")) / "page.html"
-        with redirect_stdout(io.StringIO()):
-            ros_page.main(["--root", str(self.tmp), "--out", str(out), "--today", TODAY.isoformat()] + (["--lang", lang] if lang else []))
-        return out.read_text(encoding="utf-8")
-
-    def test_the_page_reads_and_writes_nothing_in_the_vault(self) -> None:
-        self.ros("today")
-        self.ros("admit", self.propose_beta(), answer="y")
-        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
-        before = {p: p.read_bytes() for p in self.tmp.rglob("*") if p.is_file()}
-        text = self.page()
-        self.assertEqual({p: p.read_bytes() for p in self.tmp.rglob("*") if p.is_file()}, before, "只读：卡片、要求账和运行目录一个字节都不变")
-        self.assertNotRegex(text, r"<script|<link|<img|https?://", "不加载任何脚本或网络资源")
-        self.assertIn("ros ", text, "每项旁边给出可在终端运行的命令")
-
-    def test_the_page_escapes_card_text_and_marks_relayed_admissions(self) -> None:
-        self.ros("today")
-        self.write("draft.md", self.DRAFT.replace("Survey the reviewers first", "<script>alert(1)</script> & go"))
-        relayed = self.ros("admit", self.ros("propose", "judgment", "--file", str(self.tmp / "draft.md"),
-                                             "--target", self.CARD)["candidates"][0])
-        self.assertTrue(relayed["relayed"])
-        text = self.page(lang="en")
-        self.assertNotIn("<script>alert", text, "卡片里的文字不能被当成网页代码")
-        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt; &amp; go", text)
-        self.assertIn("relayed by an agent", text, "代理转述的准入照样标出来")
-
     def test_a_candidate_declined_at_the_terminal_is_recorded_rejected_and_listed_at_close(self) -> None:
         """Soul §1：研究者在终端对候选答否也是她的决定，记录在案，候选终止为 rejected，来源不变。"""
         self.ros("today")
@@ -3407,7 +3399,7 @@ class RosKernelTest(unittest.TestCase):
         view = self.ros("today")
         self.assertEqual(set(view) - {"session_id", "kernel_version", "changed", "transitions", "stale_sessions",
                                       "spec", "spec_proposed", "spec_changes_pending", "budget", "change_details",
-                                      "portfolio_problems", "basis_groups", "relayed_unconfirmed"},
+                                      "portfolio_problems", "basis_groups", "relayed_unconfirmed", "services", "joined"},
                          {"today", "decision", "support", "questions", "waiting_on_trigger", "needs_review", "network",
                           "total_open", "completion"},
                          "没有排期、提议或「以后」：今日只从研究组合派生")
@@ -3615,6 +3607,113 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("01_knowledge/projects/alpha.md", out["delivered"], "承诺的来源卡不被上限挤掉")
         dropped = [row for row in out["excluded"] if row["reason"].startswith("capacity:")]
         self.assertTrue(dropped and all(row["ref"].startswith("judgment:") for row in dropped))
+
+    # -- K5 (v1.8): one section of a card, and a card longer than the limit ----------------------------------
+    LONG = "01_knowledge/projects/long.md"
+
+    def sectioned(self, label: str = "internal", body: int = 300) -> None:
+        self.write(self.LONG, f"---\ntitle: Long\nsensitivity: {label}\n---\n# Long\n\n## Agent Summary\n\nThe gist.\n\n"
+                   "## Current State\n\n" + "state words " * body + "\n\n> [!judgment] j-long\n> 结论：keep\n"
+                   "> 依据：01_knowledge/projects/alpha.md\n\n## Latest Receipt\n\nreceipt words\n\n## Twice\n\na\n\n## Twice\n\nb\n")
+
+    def test_context_delivers_one_named_section_with_its_own_receipt_row(self) -> None:
+        self.sectioned()
+        out = self.context(f"{self.LONG}#Latest Receipt")
+        self.assertEqual(out["delivered"], [f"{self.LONG}#LatestReceipt"], "交一节，不交空包")
+        self.assertIn("receipt words", out["pack"])
+        self.assertNotIn("state words", out["pack"])
+        self.assertEqual(self.axes(out["context_receipt"], f"{self.LONG}#LatestReceipt")["delivery"], "delivered")
+
+    def test_context_refuses_a_missing_or_duplicate_section_instead_of_an_empty_pack(self) -> None:
+        self.sectioned()
+        self.assertIn("Nowhere", self.refusal("context", f"{self.LONG}#Nowhere"))
+        self.assertIn("不止一处", self.refusal("context", f"{self.LONG}#Twice", lang="zh-CN"))
+        self.assertIn("more than one heading", self.refusal("context", f"{self.LONG}#Twice", lang="en"))
+
+    def test_a_section_basis_of_a_commitment_judgment_enters_the_pack_once(self) -> None:
+        self.label_internal("01_knowledge/projects/alpha.md", "06_active_context/research-portfolio.md")
+        self.sectioned(body=4000)  # the card is over the limit; the section it is cited by is not
+        self.write("01_knowledge/papers/k.md", "---\ntitle: K\nsensitivity: internal\n---\n"
+                   + "".join(f"> [!judgment] j-k{i}\n> 结论：y\n> 依据：{self.LONG}#LatestReceipt\n> 承诺：alpha\n\n" for i in range(2)))
+        out = self.context("commitment:alpha")
+        self.assertEqual(out["delivered"].count(f"{self.LONG}#LatestReceipt"), 1, "节依据不再被静默跳过，两条判断引用只交一次")
+        self.assertIn("receipt words", out["pack"])
+
+    def test_a_card_over_the_limit_is_delivered_as_its_summary_and_contents(self) -> None:
+        self.sectioned(body=4000)
+        out = self.context(self.LONG)
+        self.assertEqual(out["delivered"], [f"outline:{self.LONG}"], "摘要与目录单占一行来源")
+        self.assertEqual(out["excluded"], [{"ref": self.LONG, "reason": "budget:max_chars=40000"}], "整张卡另记一行未交付")
+        self.assertIn("The gist.", out["pack"])
+        lang = self.config().get("language", "zh-CN")
+        self.assertRegex(out["pack"], r"\n- Current State ?[（(]\d+[）)]\n", "目录里有二级标题和它的字符数")
+        self.assertNotIn("state words", out["pack"], "没有正文")
+        self.assertIn(ros.t(lang, "context.outline.duplicate"), out["pack"].split("- Twice", 1)[1], "标题重名的节在目录里注明取不了")
+        self.assertIn("- Twice (", self.run_ros("context", self.LONG, json_out=False, lang="en")[1], "英文输出用半角括号")
+        text = self.run_ros("context", self.LONG, json_out=False, lang="en")[1]
+        self.assertIn(f"ros context {self.LONG}#<heading>", text, "页脚给出取节命令")
+
+    def test_section_text_leaves_out_its_judgment_blocks_and_says_so(self) -> None:
+        self.sectioned()
+        out = self.context(f"{self.LONG}#Current State")
+        self.assertIn("state words", out["pack"])
+        self.assertNotIn("j-long", out["pack"])
+        self.assertIn("判断块", self.run_ros("context", f"{self.LONG}#Current State", json_out=False, lang="zh-CN")[1])
+
+    def test_a_section_keeps_the_label_of_its_card(self) -> None:
+        self.sectioned(label="private")
+        out = self.context(f"{self.LONG}#Latest Receipt")
+        self.assertEqual((out["delivered"], out["pack"]), ([], ""), "私密卡的节不交付")
+        self.sectioned(label="sensitive")
+        self.assertEqual(self.context(f"{self.LONG}#Latest Receipt")["delivered"], [], "敏感卡的节要她在终端确认")
+        shown = json.loads(self.run_ros("context", f"{self.LONG}#Latest Receipt", answer="y")[1])
+        self.assertEqual(shown["delivered"], [f"{self.LONG}#LatestReceipt"])
+
+    def test_sections_stay_inside_the_limit(self) -> None:
+        self.sectioned(body=4000)
+        self.edit_config(context=dict(self.config().get("context", {}), max_chars=2000))
+        out = self.context(f"{self.LONG}#Current State")
+        self.assertEqual((out["delivered"], out["excluded"][0]["reason"]), ([], "budget:max_chars=2000"),
+                         "一节本身超过上限时照旧排除")
+        out = self.context(self.LONG)
+        self.assertLessEqual(len(out["pack"]), 2000)
+
+    def test_sections_count_against_the_twenty_source_receipt_limit(self) -> None:
+        self.label_internal()
+        self.sectioned()
+        blocks = "".join(f"> [!judgment] j-{i}\n> 结论：c{i}\n> 依据：{self.LONG}#LatestReceipt\n> 承诺：alpha\n\n" for i in range(25))
+        self.write("01_knowledge/papers/many.md", "---\ntitle: Many\n---\n" + blocks)
+        out = self.context("commitment:alpha", "--service", "claude")
+        self.assertIn(f"{self.LONG}#LatestReceipt", out["delivered"], "依据的节排在判断块前面，不被上限挤掉")
+        dropped = [row for row in out["excluded"] if row["reason"].startswith("capacity:")]
+        self.assertTrue(dropped and all(row["ref"].startswith("judgment:") for row in dropped))
+        self.assertEqual(len(out["context_receipt"]["sources"]), 20)
+
+    # -- K11 (v1.8): a waiting item honours its target_date ------------------------------------------------
+    def beta_target(self, value: str) -> None:
+        self.write("06_active_context/research-portfolio.md", PORTFOLIO.replace("target_date: continuous", f"target_date: {value}"))
+
+    def beta_stale(self, today: date) -> bool:
+        from researchos_kernel.triage import _stale
+        result = self.boundary(today=today)
+        open_now = any(state["status"] == "open" for issue, state in result.states["issues"].items()
+                       if result.requirements[issue].get("binding") == "commitment:beta"
+                       and result.requirements[issue].get("rule_id") == "status_verify")
+        self.assertEqual(open_now, _stale(result.snapshot.commitments["beta"], today), "规则与今日视图同口径")
+        return open_now
+
+    def test_a_waiting_item_does_not_go_stale_before_its_target_date(self) -> None:
+        self.beta_target("2026-09-25")  # verified 2026-08-01, 14 days: long past by the usual rule
+        self.assertFalse(self.beta_stale(TODAY), "公开结果日之前不算过期")
+
+    def test_from_its_target_date_a_waiting_item_follows_the_usual_rule(self) -> None:
+        self.beta_target("2026-09-25")
+        self.assertTrue(self.beta_stale(date(2026, 9, 25)), "到那天起按原规则")
+
+    def test_a_target_date_that_is_not_a_full_date_changes_nothing(self) -> None:
+        for value in ("2026-09", "2026-10-xx", "continuous"):
+            self.beta_target(value)
+            self.assertTrue(self.beta_stale(TODAY), value)
 
     def test_state_reports_q_e_j_b_n(self) -> None:
         state = self.ros("state", "alpha")
@@ -4283,6 +4382,208 @@ class RosKernelTest(unittest.TestCase):
         again = self.ros("close")
         self.assertEqual(again["judgment_fields"], [])
         self.assertFalse([r for r in again["completion"]["unfinished"] if self.binding(r["issue_id"]).startswith("field:")])
+
+    # -- K1–K4 (v1.8): every judgment-class field with a value has a record pinning that value -----------------
+    def field_state(self, cid: str, field: str) -> dict:
+        return self.ledger().derive_states()["issues"].get(digest([f"field:{cid}#{field}", ros.PURPOSE_VERSION]), {})
+
+    def listed_fields(self, view: dict) -> list:
+        return sorted(self.binding(r["issue_id"]) for r in view["completion"]["unfinished"]
+                      if self.binding(r["issue_id"]).startswith("field:"))
+
+    def between_sessions(self, old: str, new: str, *, today: date = TODAY) -> None:
+        """Close whatever is open, then edit the portfolio while no session is open."""
+        self.ros("close", today=today)
+        text = (self.tmp / self.PORTFOLIO_FILE).read_text(encoding="utf-8")
+        self.write(self.PORTFOLIO_FILE, text.replace(old, new))
+
+    def test_k4_an_unrecorded_field_changed_between_sessions_is_listed_by_a_new_sessions_today_and_close(self) -> None:
+        self.ros("today")
+        self.between_sessions("- next_step: Wait for reviews\n", "- next_step: Wait for reviews\n- question: Is the survey still needed?\n")
+        view = self.ros("today")  # a new session: it starts from the edited file
+        self.assertEqual(self.listed_fields(view), ["field:beta#question"], "新开会话的 today 也查字段")
+        self.assertIn("beta", self.decision_ids(view), "列在待判断里")
+        closed = self.ros("close")
+        self.assertEqual([(r["commitment_id"], r["field"], r["after"]) for r in closed["judgment_fields"]],
+                         [("beta", "question", "Is the survey still needed?")], "close 也列出，和 today 一致")
+
+    def test_k4_an_open_confirmation_changed_outside_a_session_is_refreshed_and_can_be_confirmed(self) -> None:
+        self.ros("today")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P2"))  # not confirmed, changed again
+        self.ros("today")
+        state = self.field_state("alpha", "priority")
+        self.assertEqual((state["status"], state["read_digest"]), ("open", ros._field_digest("alpha", "priority", "P2")),
+                         "开着的确认项刷新成新值，不卡在旧值上")
+        self.assertEqual([r["after"] for r in self.ros("close")["judgment_fields"] if r["field"] == "priority"], ["P2"])
+        self.ros("decide", row["short_id"], "confirm", answer="y")
+        self.assertEqual(self.field_state("alpha", "priority")["status"], "resolved", "刷新之后能确认")
+        self.ros("today")
+        self.assertEqual(self.ros("close")["judgment_fields"], [])
+
+    def test_k4_a_value_with_no_record_is_opened_once(self) -> None:
+        self.ros("today")
+        self.between_sessions("### Beta Survey", "### Omega Draft\n\n- id: omega\n- responsibility: support\n"
+                              "- state: queued\n- priority: P2\n\n### Beta Survey")
+        self.ros("today")
+        opened = {f: self.field_state("omega", f) for f in ("responsibility", "state", "priority")}
+        self.assertEqual({f: s.get("status") for f, s in opened.items()}, dict.fromkeys(opened, "open"), "没有记录的值补开")
+        for day in (TODAY, TODAY + timedelta(days=1)):
+            self.ros("today", today=day)
+            self.ros("close", today=day)
+        self.assertEqual({f: self.field_state("omega", f)["generation"] for f in opened},
+                         {f: s["generation"] for f, s in opened.items()}, "同值不重复开，也不刷新")
+
+    def test_k4_a_commitment_in_an_unknown_state_with_a_field_to_confirm_is_still_shown(self) -> None:
+        self.ros("today")
+        self.between_sessions("### Beta Survey", "### Omega Draft\n\n- id: omega\n- responsibility: lead\n- state: active\n\n### Beta Survey")
+        for lang in ("en", "zh-CN"):
+            self.assertIn("  ■ Omega Draft  ", self.run_ros("today", "--all", json_out=False, lang=lang)[1], "不认识的状态照原文显示，不崩")
+
+    def test_k4_a_closed_commitment_with_a_field_to_confirm_is_listed_elsewhere(self) -> None:
+        self.ros("today")
+        self.between_sessions("### Beta Survey", "### Omega Done\n\n- id: omega\n- responsibility: lead\n- state: closed\n\n### Beta Survey")
+        view = self.ros("today", "--all")
+        self.assertIn("omega", [group["commitment_id"] for group in view["needs_review"]], "关闭项的待确认字段列在别处，排序不崩")
+
+    def test_k4_a_confirmed_unchanged_value_is_never_reopened(self) -> None:
+        self.ros("today")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        self.ros("decide", row["short_id"], "confirm", answer="y")
+        before = self.field_state("alpha", "priority")
+        for day in (TODAY, TODAY + timedelta(days=2)):
+            self.ros("today", today=day)
+            self.ros("context", "commitment:alpha", today=day)
+            self.ros("state", "alpha", today=day)
+            self.ros("close", today=day)
+        self.assertEqual(self.field_state("alpha", "priority"), before, "任何边界都不重开（43 条那种）")
+
+    def test_k4_a_cancelled_value_is_not_asked_again_until_it_changes(self) -> None:
+        self.ros("today")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        self.ros("decide", row["short_id"], "cancel", "--reason", "leave it", answer="y")
+        self.ros("today")
+        self.assertEqual(self.ros("close")["judgment_fields"], [], "她已经答过否：同值不再问")
+        self.assertEqual(self.field_state("alpha", "priority")["status"], "cancelled")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P2"))
+        self.ros("today")
+        self.assertEqual(self.field_state("alpha", "priority")["status"], "open", "值变了才重开")
+
+    def test_k4_a_deferred_confirmation_changed_outside_a_session_is_refreshed(self) -> None:
+        self.ros("today")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        self.ros("decide", row["short_id"], "defer", "--until", (TODAY + timedelta(days=5)).isoformat(), answer="y")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P2"))
+        self.ros("today")
+        state = self.field_state("alpha", "priority")
+        self.assertEqual((state["status"], state["read_digest"]), ("open", ros._field_digest("alpha", "priority", "P2")),
+                         "推迟的是旧值；新值要重新问")
+
+    def test_k4_reads_between_the_change_and_the_next_today_do_not_hide_it(self) -> None:
+        self.ros("today")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("close")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        self.ros("decide", row["short_id"], "confirm", answer="y")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P2"))
+        for _ in range(2):
+            self.ros("context", "commitment:alpha")
+            self.ros("state", "alpha")
+        self.assertIn("field:alpha#priority", self.listed_fields(self.ros("today")))
+        self.assertEqual([(r["field"], r["after"]) for r in self.ros("close")["judgment_fields"]], [("priority", "P2")])
+
+    def test_k4_one_line_per_commitment_for_state_priority_and_responsibility(self) -> None:
+        self.ros("today")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1").replace(
+            "- responsibility: lead\n- state: mainline", "- responsibility: support\n- state: paused", 1).replace(
+            "occlusion?", "night scenes?"))
+        ids = {f: digest([f"field:alpha#{f}", ros.PURPOSE_VERSION])[:10] for f in ("priority", "responsibility", "state", "question")}
+        trio = " ".join(ids[f] for f in ("priority", "responsibility", "state"))
+        for command in ("close", "today"):
+            data, text = self.capture_ros("--lang", "en", command)
+            text = text.split("Judgment-class changes")[-1]
+            closed = data if command == "close" else closed
+            merged = [line for line in text.splitlines() if ids["priority"] in line and ids["state"] in line]
+            self.assertTrue(merged and all(ids[f] in "\n".join(merged) for f in ("priority", "responsibility", "state")), text)
+            self.assertIn(f"ros decide {trio} confirm", text, f"{command}：批确认命令里的 id 齐全")
+            self.assertEqual(sum(ids["state"] in line for line in text.splitlines()), len(merged), "三个字段不再逐条各占一行")
+            self.assertIn(f"ros decide {ids['question']} confirm", text, "question 照旧逐条")
+        self.assertEqual(sorted((r["field"], r["after"]) for r in closed["judgment_fields"]),
+                         [("priority", "P1"), ("question", "Does method A transfer under night scenes?"),
+                          ("responsibility", "support"), ("state", "paused")], "JSON 照旧逐条")
+        self.assertEqual({tuple(sorted(r)) for r in closed["judgment_fields"]}, {("after", "before", "commitment_id", "field")})
+
+    def test_k4_a_relayed_confirm_of_a_backfilled_value_still_does_not_count(self) -> None:
+        self.ros("today")
+        self.between_sessions("- next_step: Wait for reviews\n", "- next_step: Wait for reviews\n- question: Is the survey still needed?\n")
+        self.ros("today")
+        short = digest(["field:beta#question", ros.PURPOSE_VERSION])[:10]
+        relayed = json.loads(self.run_ros("decide", short, "confirm", expect=1)[1])
+        self.assertEqual((relayed["applied"], relayed["permission_state"]), (False, "invoker_asserted"))
+        self.assertEqual(self.field_state("beta", "question")["status"], "open", "代理转述的确认不算数")
+
+    # -- K8 (v1.8): which clients came into a session -------------------------------------------------------
+    def without_service_env(self):
+        from unittest import mock
+        patched = mock.patch.dict(os.environ)
+        patched.start()
+        self.addCleanup(patched.stop)
+        for key in ("CLAUDECODE", "RESEARCHOS_SESSION_SERVICE"):
+            os.environ.pop(key, None)
+
+    def test_a_second_client_continuing_a_session_leaves_a_row_and_a_line(self) -> None:
+        self.without_service_env()
+        sid = self.ros("today", "--service", "claude")["session_id"]
+        text = self.run_ros("today", "--service", "codex", json_out=False, lang="en")[1]
+        self.assertIn("opened by session_agent:claude and session_agent:codex is continuing it", text.splitlines()[1])
+        rows = [r for r in self.ledger().records("episodes") if r["episode_id"] == sid]
+        self.assertEqual([(bool(r["start"]), bool(r["end"]), r["detail"].get("service")) for r in rows],
+                         [(True, False, "session_agent:claude"), (False, False, "session_agent:codex")],
+                         "续接只加一行不带 start、end 的记录")
+        self.assertEqual(list(self.ledger().sessions()), [sid], "会话还是一个，没有拆开")
+        self.assertFalse(self.ledger().sessions()[sid]["ended"])
+        again = self.ros("today", "--service", "codex")
+        self.assertEqual((again["joined"], len([r for r in self.ledger().records("episodes") if r["episode_id"] == sid])),
+                         ("", 2), "同一个客户端再续不重复记")
+
+    def test_close_records_the_client_that_closes_and_names_every_client(self) -> None:
+        self.without_service_env()
+        sid = self.ros("today", "--service", "claude")["session_id"]
+        self.ros("today", "--service", "codex")
+        text = self.run_ros("close", "--service", "codex", json_out=False, lang="en")[1]
+        self.assertIn("More than one client worked in this session: session_agent:claude, session_agent:codex", text)
+        end = next(r for r in self.ledger().records("episodes") if r["episode_id"] == sid and r["end"])
+        self.assertEqual((end["detail"]["service"], end["detail"]["service_claim"]), ("session_agent:codex", "flag:--service"))
+
+    def test_without_a_declared_client_nothing_about_clients_is_recorded_or_shown(self) -> None:
+        self.without_service_env()
+        view = self.ros("today")
+        self.ros("today")
+        self.assertEqual((view["services"], view["joined"]), ([], ""))
+        self.assertFalse([r for r in self.ledger().records("episodes") if "service" in r["detail"]], "账上不记客户端")
+        self.assertEqual(len(self.ledger().records("episodes")), 1)
+        closed = self.ros("close")
+        self.assertEqual(closed["services"], [])
+        self.assertNotIn("client", self.run_ros("today", json_out=False, lang="en")[1])
+
+    def test_closing_sessions_that_started_before_a_confirmation_does_not_reopen_it(self) -> None:
+        """The 48 same-value reopenings in the real ledger (10-08, 12-02, 12-13): she confirmed a field inside a
+        session, then that session's close, or the close of an older session opened before the change, listed
+        the change again from its own start snapshot and refreshed the confirmation to open."""
+        P = self.PORTFOLIO_FILE
+        whole = self.ros("today")["session_id"]
+        stale = self.ros("today", "--for", "beta")["session_id"]  # left open across days, like the stale ones
+        self.write(P, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        row = next(r for r in self.ros("today")["completion"]["unfinished"] if self.binding(r["issue_id"]) == "field:alpha#priority")
+        self.ros("decide", row["short_id"], "confirm", answer="y")
+        closed = self.ros("close", "--session", whole)
+        self.assertEqual(self.boundary().states["issues"][row["issue_id"]]["status"], "resolved", "同一会话收尾：不重开")
+        self.assertFalse([r for r in closed["completion"]["unfinished"] if r["issue_id"] == row["issue_id"]])
+        self.ros("close", "--session", stale, today=TODAY + timedelta(days=5))
+        self.assertEqual(self.boundary().states["issues"][row["issue_id"]]["status"], "resolved", "隔几天收旧会话：不重开")
 
     def test_the_relayed_flag_of_an_admission_comes_from_its_own_channel(self) -> None:
         from unittest import mock

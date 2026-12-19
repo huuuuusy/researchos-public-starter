@@ -16,7 +16,7 @@ import plan_context
 from researchos_data.extension_lifecycle import apply_action
 from researchos_data.task_extensions import TaskExtensionError, load_task_extensions
 
-PACKAGE = Path('docs/plugins/method-comparison')
+PACKAGE = Path('docs/extensions/method-comparison')
 DESCRIPTOR = Path('config/extensions/method-comparison.example.json')
 ADAPTER = (PACKAGE / 'skill-adapter.md').as_posix()
 

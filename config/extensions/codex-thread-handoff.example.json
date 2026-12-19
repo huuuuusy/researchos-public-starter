@@ -11,13 +11,13 @@
   ],
   "public_safe": true,
   "sensitivity_default": "local_only",
-  "documentation": {"readme": "docs/plugins/codex-thread-handoff/README.md"},
+  "documentation": {"readme": "docs/extensions/codex-thread-handoff/README.md"},
   "governance": {
-    "schema_id": "researchos-plugin-governance-v1",
+    "schema_id": "researchos-extension-governance-v1",
     "contract_id": "researchos.contribution.codex_thread_handoff",
     "archetype": "task_led",
     "distribution": {"variant": "universal", "parity_policy": "exact", "allowed_divergence_fields": []},
-    "lineage": {"prototype_id": "researchos_plugin_task_v1", "derivation_mode": "native", "reuse_policy": "native", "source_refs": [], "external_runtime_dependency": "runtime_required", "transformation_summary": "Native ResearchOS handoff protocol that consumes a separately configured, read-only MCP connector without copying private thread data or provider credentials into the plugin.", "current_placement": "plugin", "proposed_absorption_target": "none", "absorption_gate": "review_required"},
+    "lineage": {"prototype_id": "researchos_extension_task_v1", "derivation_mode": "native", "reuse_policy": "native", "source_refs": [], "external_runtime_dependency": "runtime_required", "transformation_summary": "Native ResearchOS handoff protocol that consumes a separately configured, read-only MCP connector without copying private thread data or provider credentials into the plugin.", "current_placement": "extension", "proposed_absorption_target": "none", "absorption_gate": "review_required"},
     "task_contract": {
       "task_id": "codex_thread_handoff",
       "user_job": "Continue a local Codex task in another AI client from a bounded, redacted, provenance-aware thread projection.",
@@ -78,19 +78,19 @@
     "budget": "quick/standard/evidence; page only until the named continuation question is supported",
     "read": {
       "quick": [
-        "docs/plugins/codex-thread-handoff/README.md"
+        "docs/extensions/codex-thread-handoff/README.md"
       ],
       "standard": [
-        "docs/plugins/codex-thread-handoff/README.md",
-        "docs/plugins/codex-thread-handoff/BRIDGE_CONTRACT.md",
-        "docs/plugins/codex-thread-handoff/SETUP.md"
+        "docs/extensions/codex-thread-handoff/README.md",
+        "docs/extensions/codex-thread-handoff/BRIDGE_CONTRACT.md",
+        "docs/extensions/codex-thread-handoff/SETUP.md"
       ],
       "evidence": [
-        "docs/plugins/codex-thread-handoff/README.md",
-        "docs/plugins/codex-thread-handoff/BRIDGE_CONTRACT.md",
-        "docs/plugins/codex-thread-handoff/SETUP.md",
-        "docs/plugins/codex-thread-handoff/SECURITY.md",
-        "docs/plugins/codex-thread-handoff/TROUBLESHOOTING.md"
+        "docs/extensions/codex-thread-handoff/README.md",
+        "docs/extensions/codex-thread-handoff/BRIDGE_CONTRACT.md",
+        "docs/extensions/codex-thread-handoff/SETUP.md",
+        "docs/extensions/codex-thread-handoff/SECURITY.md",
+        "docs/extensions/codex-thread-handoff/TROUBLESHOOTING.md"
       ]
     },
     "locales": {

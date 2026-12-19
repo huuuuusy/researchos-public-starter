@@ -29,7 +29,7 @@ exportable_to:
 
 ## Plugin Host（已退役）
 
-`researchos-plugin-v1` 宿主、`config/plugins/` 下经审查的 manifest、candidate adapter 与 work item 端口，以及插件校验器，已随插件体系在 v1.7 退役。下面的任务扩展保留治理卡（[Plugin Governance v1](researchos-plugin-governance-v1.schema.json)，其 schema id 与 `docs/plugins/<extension>/` 的 README 路径在 v1.8 迁移），用 `python3 scripts/manage_extensions.py` 安装。本仓库的 Codex 交接只生成可复制交接，不启动本地或远程执行器。
+`researchos-plugin-v1` 宿主、`config/plugins/` 下经审查的 manifest、candidate adapter 与 work item 端口，以及插件校验器，已随插件体系在 v1.7 退役。下面的任务扩展保留治理卡（[Extension Governance v1](researchos-extension-governance-v1.schema.json)；v1.8 由插件时期的 schema id 改名，README 在 `docs/extensions/<extension>/` 下），用 `python3 scripts/manage_extensions.py` 安装。本仓库的 Codex 交接只生成可复制交接，不启动本地或远程执行器。
 
 ## 可执行任务扩展端口
 

@@ -42,7 +42,7 @@ Requires `researchos_core`, a file-aware execution host and Python 3 for the loc
 From the repository root:
 
 ```bash
-python3 docs/plugins/method-comparison/build_adapter.py --check
+python3 docs/extensions/method-comparison/build_adapter.py --check
 python3 scripts/manage_extensions.py install method_comparison
 python3 scripts/plan_context.py method_comparison --lang en --mode standard --headless-json
 ```
@@ -53,7 +53,7 @@ Give the plan to your agent with the question, selected source paths and desired
 
 > Use the method_comparison plan. Compare my two selected tracker reports for occluded targets. Preserve evaluation conditions and tell me what remains untested. Return an answer; do not modify the sources.
 
-The plan's `read_now` includes `docs/plugins/method-comparison/skill-adapter.md`. The host checks its consistency, reads the method and works on the supplied sources. `plan_context.py` itself produces a plan, not a comparison. Retain the extension ID/version, method source hash, source versions and actual output with the result. Before resuming, run the returned `extension.resume_command`; a version mismatch or missing extension stops that route.
+The plan's `read_now` includes `docs/extensions/method-comparison/skill-adapter.md`. The host checks its consistency, reads the method and works on the supplied sources. `plan_context.py` itself produces a plan, not a comparison. Retain the extension ID/version, method source hash, source versions and actual output with the result. Before resuming, run the returned `extension.resume_command`; a version mismatch or missing extension stops that route.
 
 ```bash
 python3 scripts/manage_extensions.py disable method_comparison
@@ -68,8 +68,8 @@ Disable removes the active task contribution. Uninstall removes a managed local 
 For a different comparison strategy under the same job, edit the source skill, advance its `metadata.version`, rebuild the adapter and review the generated diff:
 
 ```bash
-python3 docs/plugins/method-comparison/build_adapter.py --write
-python3 docs/plugins/method-comparison/build_adapter.py --check
+python3 docs/extensions/method-comparison/build_adapter.py --write
+python3 docs/extensions/method-comparison/build_adapter.py --check
 ```
 
 Then advance the descriptor version, run the checks below and explicitly upgrade the installed example. Recheck old evidence against the new method. The descriptor version identifies the contribution; the recorded skill hash identifies the actual method text. The current host's extension-version check alone does not lock every file the host might subsequently read.
@@ -84,7 +84,7 @@ Create a separate plugin when it owns a different recurring job, such as checkin
 | Evidence and retirement | Comparison target/status, evidence references, admission proof references and retirement condition |
 | Distribution and effects | Applicable runtime scope, source/derivation/license record, dependencies and declared effects |
 
-Use a unique ID; do not shadow an existing route. Put the derivative descriptor at `config/extensions/<your-name>.example.json` and its README at `docs/plugins/<id-with-hyphens>/README.md`. Preserve the required README sections shown here. `quick` allows one entry file; `standard` up to five and `evidence` up to eight, with each tier retaining the preceding one. User source selection is a separate task input. Keep `researchos_core` as storage owner and `review` as the writeback route. Change content and assembly first; this example needs no branch in the dashboard, Inbox or core loader.
+Use a unique ID; do not shadow an existing route. Put the derivative descriptor at `config/extensions/<your-name>.example.json` and its README at `docs/extensions/<id-with-hyphens>/README.md`. Preserve the required README sections shown here. `quick` allows one entry file; `standard` up to five and `evidence` up to eight, with each tier retaining the preceding one. User source selection is a separate task input. Keep `researchos_core` as storage owner and `review` as the writeback route. Change content and assembly first; this example needs no branch in the dashboard, Inbox or core loader.
 
 For an existing external skill, first inspect its instructions, scripts, dependencies, license and side effects. Preserve its source and revision in the contribution's lineage, then map its required inputs, preservation conditions, outputs and checks to the task contract. The supplied builder is specific to this already reviewed, text-only example; it is not a public-safety classifier for arbitrary skills. A skill requiring network access, native code or a different permission contract needs the corresponding host integration before execution. Leave it independent if the task cannot be mapped faithfully.
 
@@ -95,7 +95,7 @@ The plugin defaults to an answer. An artifact uses the requested output location
 ## Verification
 
 ```bash
-python3 docs/plugins/method-comparison/build_adapter.py --check
+python3 docs/extensions/method-comparison/build_adapter.py --check
 python3 scripts/validate_task_extensions.py
 python3 -m unittest evals.test_method_comparison_example evals.test_task_extensions evals.test_extension_lifecycle
 ```

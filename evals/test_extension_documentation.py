@@ -29,7 +29,7 @@ class ExtensionDocumentationTest(unittest.TestCase):
         source = root / "config/extensions/fixture.example.json"
         source.parent.mkdir(parents=True)
         source.write_text("{}", encoding="utf-8")
-        readme = root / "docs/plugins/fixture-plugin/README.md"
+        readme = root / "docs/extensions/fixture-extension/README.md"
         readme.parent.mkdir(parents=True)
         headings = [heading for heading in README_SECTIONS if heading != omit]
         readme.write_text(
@@ -42,40 +42,40 @@ class ExtensionDocumentationTest(unittest.TestCase):
         context, root, source = self.fixture()
         with context:
             result = validate_documentation(
-                {"readme": "docs/plugins/fixture-plugin/README.md"},
+                {"readme": "docs/extensions/fixture-extension/README.md"},
                 root=root,
                 source=source,
-                plugin_id="fixture_plugin",
+                extension_id="fixture_extension",
                 fail=fail,
             )
-        self.assertEqual("docs/plugins/fixture-plugin/README.md", result["readme"])
+        self.assertEqual("docs/extensions/fixture-extension/README.md", result["readme"])
 
     def test_wrong_or_escaping_path_fails_closed(self) -> None:
         context, root, source = self.fixture()
         with context:
-            with self.assertRaisesRegex(DocumentationError, "must be docs/plugins"):
+            with self.assertRaisesRegex(DocumentationError, "must be docs/extensions"):
                 validate_documentation(
                     {"readme": "../README.md"}, root=root, source=source,
-                    plugin_id="fixture_plugin", fail=fail,
+                    extension_id="fixture_extension", fail=fail,
                 )
-            readme = root / "docs/plugins/fixture-plugin/README.md"
-            target = root / "docs/plugins/fixture-plugin/actual.md"
+            readme = root / "docs/extensions/fixture-extension/README.md"
+            target = root / "docs/extensions/fixture-extension/actual.md"
             readme.replace(target)
             readme.symlink_to(target)
             with self.assertRaisesRegex(DocumentationError, "must not use symlinks"):
                 validate_documentation(
-                    {"readme": "docs/plugins/fixture-plugin/README.md"}, root=root,
-                    source=source, plugin_id="fixture_plugin", fail=fail,
+                    {"readme": "docs/extensions/fixture-extension/README.md"}, root=root,
+                    source=source, extension_id="fixture_extension", fail=fail,
                 )
 
     def test_missing_required_section_fails_closed(self) -> None:
         context, root, source = self.fixture(omit="Failure recovery")
         with context, self.assertRaisesRegex(DocumentationError, "Failure recovery"):
             validate_documentation(
-                {"readme": "docs/plugins/fixture-plugin/README.md"},
+                {"readme": "docs/extensions/fixture-extension/README.md"},
                 root=root,
                 source=source,
-                plugin_id="fixture_plugin",
+                extension_id="fixture_extension",
                 fail=fail,
             )
 

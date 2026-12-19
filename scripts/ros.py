@@ -45,9 +45,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
-                                             card_items, card_marker, change_rows as _change_rows, keep_texts, recheck_card, render_close, reconfirm_by_source, recheck_view,
+                                             MERGED_FIELDS, card_items, card_marker, change_rows as _change_rows, keep_texts, recheck_card, render_close, reconfirm_by_source, recheck_view,
                                              render_changes as _render_changes)
-from researchos_adapters.context_pack import build_context_pack, excluded_notes  # noqa: E402
+from researchos_adapters.context_pack import build_context_pack, excluded_notes, pack_notes  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
 from researchos_adapters.writeback import (WritebackError, closed_episode, episode_state_of,  # noqa: E402
                                           landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm)
@@ -230,26 +230,29 @@ def _field_digest(commitment_id: str, field: str, value) -> str:
 def _field_changes(ctx: "Context", started: dict, now: dict, session_id: str) -> tuple:
     """(judgment-class field writes, fact-class field writes) since the session started; the judgment-class
     ones that no admission covers open a confirmation (HJ-12), from `today` and `close` alike, so both list it.
-    A judgment-class field the researcher already confirmed is also compared with that confirmed value, so a
-    change made between sessions is not lost because the next session started from it (`judgments` is left
-    to admissions, which write it)."""
+    Every judgment-class field with a value has a record pinning that value, so a change made between sessions
+    is not lost because the next session started from it: a field with no record is opened, one whose latest
+    record pins another value is refreshed (a cancelled one too, for another value only: she said no to this
+    one). `judgments` is left to admissions, which write it."""
     judged, facts, judgment_fields = [], [], ctx.write_class()["commitment_fields"]
     issues = ctx.boundary().states["issues"]
     for cid, fields in sorted(now["commitments"].items()):
         before = started["commitments"].get(cid, {})
         for key in sorted(set(fields) | set(before)):
-            confirmed = issues.get(digest([f"field:{cid}#{key}", PURPOSE_VERSION]), {}) if key in judgment_fields and key != "judgments" else {}
+            value = fields.get(key, "")
             if fields.get(key) != before.get(key):
-                row = {"commitment_id": cid, "field": key, "before": before.get(key, ""), "after": fields.get(key, "")}
+                row = {"commitment_id": cid, "field": key, "before": before.get(key, ""), "after": value}
                 (judged if key in judgment_fields else facts).append(row)
-            elif confirmed.get("status") == "resolved" and confirmed["read_digest"] != _field_digest(cid, key, fields.get(key, "")):
-                judged.append({"commitment_id": cid, "field": key, "before": t(ctx.lang, "field.last_confirmed"),
-                               "after": fields.get(key, "")})
+            elif key in judgment_fields and key != "judgments":
+                record = issues.get(digest([f"field:{cid}#{key}", PURPOSE_VERSION]))
+                if record is None and value or record and record["read_digest"] != _field_digest(cid, key, value):
+                    label = "field.unrecorded" if record is None else "field.last_confirmed" if record["status"] == "resolved" else "field.last_recorded"
+                    judged.append({"commitment_id": cid, "field": key, "before": t(ctx.lang, label), "after": value})
     judged = ctx.ledger.unadmitted_field_changes(judged, session_id)
     registered = ctx.ledger.open_field_confirmations(
         judged, ctx.boundary().states["issues"], ctx.boundary().requirements,
         rule={"rule_id": FIELD_CONFIRMATION, "rule_version": KERNEL_VERSION, "purpose_version": PURPOSE_VERSION},
-        summary=lambda row: t(ctx.lang, "field.unconfirmed" if row["before"] else "field.written", commitment=row["commitment_id"],
+        summary=lambda row: t(ctx.lang, "field.written" if row["before"] in ("", t(ctx.lang, "field.unrecorded")) else "field.unconfirmed", commitment=row["commitment_id"],
                               field=row["field"], after=str(row["after"])[:80] or t(ctx.lang, "empty")))
     return judged, facts, registered
 
@@ -340,15 +343,25 @@ def _session_to_close(ctx: Context, args) -> str:
     return pool[0]
 
 
+def _session_services(ctx: Context, session_id: str) -> list:
+    """The clients that declared themselves on a session's episode rows, in order (each once)."""
+    return list(dict.fromkeys(row["detail"]["service"] for row in ctx.ledger.records("episodes")
+                              if row.get("episode_id") == session_id and row.get("detail", {}).get("service")))
+
+
 def cmd_today(ctx: Context, args) -> int:
     intent = _intent(args.for_commitment)
+    service, claim = _session_service(args)
+    declared = {"service": service, "service_claim": claim} if service else {}
     known = ctx.ledger.sessions()
     if not any(known[sid]["intent"] == intent for sid in _open_today(ctx, known)):
         ctx.opening_budget = declared_budget(ctx.config)  # this boundary is the new session's first (CC-10)
     result = ctx.boundary()
-    # A continued session lists the judgment-class field writes since its start, as its close will (HJ-12).
-    if (same := [sid for sid in _open_today(ctx, known) if known[sid]["intent"] == intent]) and (started := _session_start(ctx, same[-1])) \
-            and _field_changes(ctx, started, session_snapshot(result), same[-1])[2]:
+    # The judgment-class field writes are listed as close will list them (HJ-12): since the start of a continued
+    # session, and for every session, a field whose value no record pins yet.
+    same, snap = [sid for sid in _open_today(ctx, known) if known[sid]["intent"] == intent], session_snapshot(result)
+    fields, _, registered = _field_changes(ctx, same and _session_start(ctx, same[-1]) or snap, snap, same[-1] if same else "")
+    if registered:
         result = ctx.refresh()
     view = triage(result, ctx.config, ctx.today, only_commitment=args.for_commitment or "")
     view["questions"] = _open_questions(ctx, result, args.for_commitment or "")
@@ -370,18 +383,26 @@ def cmd_today(ctx: Context, args) -> int:
     scope_detail = scope.to_dict() if scope else {}
     spec = _episode_spec(ctx, result, intent, scope_detail)
     coverage = {key: value for key, value in result.coverage.items() if key != "uncovered_keys"}
+    joined = ""
     with ctx.ledger.lock():  # look up and open under one lock: two `today` calls cannot both open one intent
         known = ctx.ledger.sessions()
         same = [sid for sid in _open_today(ctx, known) if known[sid]["intent"] == intent]
         continuing = bool(same)
         if continuing:
             session_id = same[-1]
+            if service and service not in (seen := _session_services(ctx, session_id)):
+                # Another client continues this session: a row with neither start nor end, so `sessions()` and the
+                # start lookups ignore it; close lists every client's judgment-class changes together.
+                ctx.ledger.episode(session_id, detail={**declared, "joined_from": seen[0] if seen else ""})
+                joined = seen[0] if seen else t(ctx.lang, "today.joined.unknown")
         else:
-            atomic_write_text(sessions / f"{session_id}.json",
-                         json.dumps(dict(session_snapshot(result, scope), scope=scope_detail), ensure_ascii=False))
+            baseline = dict(session_snapshot(result, scope), scope=scope_detail)
+            for row in fields:  # listed at the start, so close lists it too: its baseline is the record, not the value
+                baseline["commitments"][row["commitment_id"]][row["field"]] = row["before"]
+            atomic_write_text(sessions / f"{session_id}.json", json.dumps(baseline, ensure_ascii=False))
             ctx.ledger.episode(session_id, start=now_iso(), object_ids=[intent] if intent != SCOPE_INTENT else [],
                                detail={"open": view["total_open"], "scope": scope_detail, "coverage": coverage,
-                                       "day": ctx.today.isoformat(), "spec": spec})
+                                       "day": ctx.today.isoformat(), "spec": spec, **declared})
     if not continuing:
         _record_round(ctx, result, [session_id])  # the opening boundary is this session's first
     start = ctx.ledger.session_start(session_id).get("detail", {})
@@ -410,6 +431,8 @@ def cmd_today(ctx: Context, args) -> int:
             "relayed_unconfirmed": sorted(j.id for j in result.snapshot.judgments.values()
                                           if not j.historical and relayed_only(j, result.states)), **view}
     shown = frozen_spec.get("scope_declaration") and start.get("scope") or scope_detail
+    data.update(services=_session_services(ctx, session_id),
+                joined=t(ctx.lang, "today.joined", first=joined, service=service) if joined else "")
     return emit(args, data, _render_today(ctx, data, shown=shown, coverage=coverage, continuing=continuing,
                                           problems=len(result.problems), show_all=args.all))
 
@@ -419,7 +442,8 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
     """The text of `today`, from the same data its --json prints (one boundary, one emit)."""
     L = ctx.lang
     changed, status, budget = data["changed"], data["completion"], data["budget"]
-    lines = [t(L, "today.header", date=ctx.today.isoformat(), session=data["session_id"]),
+    lines = [t(L, "today.header", date=ctx.today.isoformat(), session=data["session_id"])] + \
+        ["  ! " + data["joined"]] * bool(data["joined"]) + [
              t(L, "today.since", added=changed["added"], modified=changed["modified"],
                removed=changed["removed"], transitions=data["transitions"], open=data["total_open"]), ""]
     change_rows = data["change_details"]["items"]
@@ -525,8 +549,8 @@ def _marker(lang: str, group: dict) -> str:
     """What sets a commitment apart in its region: a deadline within a week, why it waits on a decision,
     and a state other than mainline."""
     days, parts = group.get("deadline_days"), []
-    if group.get("state", "mainline") not in {"mainline", ""}:
-        parts.append(t(lang, "today.state." + group["state"]))
+    if group.get("state", "mainline") not in {"mainline", ""}:  # a state the portfolio does not know is shown as written
+        parts.append(t(lang, "today.state." + group["state"]) if "today.state." + group["state"] in MESSAGES[language(lang)] else group["state"])
     if days is not None and days <= DEADLINE_SOON_DAYS:
         parts.append(t(lang, "today.due.past", n=-days) if days < 0 else t(lang, "today.due.today") if days == 0
                      else t(lang, "today.due.soon", n=days))
@@ -541,7 +565,19 @@ def _render_group(lang: str, group: dict, *, marker: str) -> list:
         lines.append("    " + (t(lang, "today.next_step", step=group["next_step"]) if group.get("next_step")
                                 else t(lang, "today.no_next_step") if "no_next_step" in group.get("reasons", [])
                                 else t(lang, "today.no_items")))
+    labels = {digest([f"field:{group.get('commitment_id')}#{field}", PURPOSE_VERSION]): field for field in MERGED_FIELDS}
+    merged = sorted((row for row in group["items"] if row["issue_id"] in labels), key=lambda row: labels[row["issue_id"]])
+    merged = merged if len(merged) > 1 and group.get("commitment_id") else []
+    if merged:  # K3: a commitment's labels changed by hand are one line with one confirm
+        ids, fields = " ".join(row["short_id"] for row in merged), [labels[row["issue_id"]] for row in merged]
+        lines += [f"    · [{ids}] " + t(lang, "field.merged", commitment=group["commitment_id"], fields=t(lang, "field.sep").join(
+                      t(lang, "field.value", field=field, value=group[field]) if group.get(field) else field for field in fields)),
+                  f"        A {t(lang, 'field.opt.confirm_all')} → ros decide {ids} confirm",
+                  f"        B {t(lang, 'field.opt.one')} → ros decide {t(lang, 'ph.requirement')} cancel --reason {t(lang, 'ph.reason')}"
+                  f" / defer --until {t(lang, 'ph.date')}"]
     for row in group["items"]:
+        if row in merged:
+            continue
         lines.append(f"    · [{row['short_id']}] {row['summary']}")
         lines += [f"        {detail}" for detail in row["details"][:3]]
         lines += [f"        {chr(65 + i)} {option['label']} → {_fill(lang, option['action'], row)}"
@@ -740,6 +776,8 @@ def cmd_close(ctx: Context, args) -> int:
     coverage = {key: value for key, value in result.coverage.items() if key != "uncovered_keys"}
     held = [dict(row, kind="question") for row in report["held"]] + [dict(row, kind="trigger") for row in report["waiting"]]
     held_note = cache_note or ("" if report["scope_frozen"] else t(ctx.lang, "close.unfrozen"))
+    service, claim = _session_service(args)
+    services = list(dict.fromkeys(_session_services(ctx, session_id) + [service] * bool(service)))
     with ctx.ledger.lock():
         ctx.ledger.episode(session_id, end=now_iso(), outcome=out, held=held, asked=asked, detail={
             "judgment_changes": len(judgment_changes), "judgment_fields": len(field_changes),
@@ -749,13 +787,14 @@ def cmd_close(ctx: Context, args) -> int:
             "pending_questions": len(pending_questions), "note": held_note,
             "runs_unknown": report["runs_unknown"], "unknown_kinds": report["unknown_kinds"],
             "budget": session_budget, "budget_spent": spent,
-            "budget_exhausted": spent_out})
+            "budget_exhausted": spent_out, **({"service": service, "service_claim": claim} if service else {})})
     data = {"session_id": session_id, "outcome": out, "completion": report, "held": held, "asked": asked,
             "change_details": change_details,
             "pending_questions": pending_questions, "open_runs": report["runs_unknown"], "note": held_note,
             "scope": scope_detail, "coverage": coverage, "fact_files": fact_files, "fact_fields": fact_fields,
             "judgment_changes": judgment_changes, "judgment_fields": field_changes, "judgment_paths": judgment_paths,
-            "declined_candidates": declined, "pending_candidates": pending, "confirmed_candidates": by_hand}
+            "declined_candidates": declined, "pending_candidates": pending, "confirmed_candidates": by_hand,
+            "services": services}
     return emit(args, data, render_close(ctx.lang, data, _budget_line(ctx.lang, session_budget, spent, spent_out), args.all))
 
 
@@ -844,7 +883,7 @@ def _new_candidate(candidate_type: str, summary: str, source_refs: list, writeba
     """A fresh CandidateEnvelope for anything ros proposes: the researcher must confirm it, and it is
     proposed, not admitted (HJ-2). Every proposal path builds its envelope here."""
     return normalize_candidate_envelope({
-        "candidate_id": f"c-{uuid.uuid4().hex[:8]}", "plugin_id": "researchos_core",
+        "candidate_id": f"c-{uuid.uuid4().hex[:8]}",
         "candidate_type": candidate_type, "summary": summary, "source_refs": source_refs,
         "proposed_writeback": writeback, "required_confirmation": "researcher",
         "validation": {"workflow_status": "proposed", "evidence_state": "candidate"},
@@ -1805,8 +1844,8 @@ def cmd_context(ctx: Context, args) -> int:
     """Deliver a bounded context pack to the session Agent and record what left (Soul §4).
 
     Only public and internal sources are delivered; sensitive ones need the researcher's own
-    terminal confirmation; private and unrecognised labels are excluded. Whole sources are
-    delivered or excluded, never cut mid-text. Observation and citation stay unknown, and so
+    terminal confirmation; private and unrecognised labels are excluded. A whole card or a whole
+    section (`card#heading`) is delivered or excluded, never cut mid-text. Observation and citation stay unknown, and so
     does egress when the destination service cannot be named. The session Agent's own direct
     reads of the repository do not pass through here and are not covered by this receipt."""
     service, service_source = _session_service(args)
@@ -1815,7 +1854,7 @@ def cmd_context(ctx: Context, args) -> int:
                               delivery="ros_context:stdout")
     footer = "\n\n" + t(ctx.lang, "context.footer", delivered=len(data["delivered"]), excluded=len(data["excluded"]),
                          truncated=t(ctx.lang, "context.capacity", n=data["dropped"]) if data["dropped"] else "") + \
-        excluded_notes(ctx.lang, data["excluded"]) + \
+        excluded_notes(ctx.lang, data["excluded"]) + pack_notes(ctx.lang, data["delivered"]) + \
         t(ctx.lang, "context.receipt", receipt=data["receipt_id"], service=service or t(ctx.lang, "context.no_service"))
     return emit(args, {key: value for key, value in data.items() if key != "dropped"}, data["pack"] + footer)
 
@@ -2011,13 +2050,16 @@ def main(argv=None) -> int:
     def command(name: str) -> argparse.ArgumentParser:
         return sub.add_parser(name, parents=[common])  # every command also takes --json and --lang
 
+    service_help = "the client this session Agent runs in (e.g. codex); recorded on the session"
     p = command("today")
     p.add_argument("--for", dest="for_commitment")
     p.add_argument("--all", action="store_true")
+    p.add_argument("--service", default="", help=service_help)
     p = command("close")
     p.add_argument("--session")
     p.add_argument("--for", dest="for_commitment")
     p.add_argument("--all", action="store_true", help="also print the scope line when nothing in it needs you")
+    p.add_argument("--service", default="", help=service_help)
     p = command("propose")
     p.add_argument("kind", choices=["judgment", "episode-close", "rule"])
     p.add_argument("--file")

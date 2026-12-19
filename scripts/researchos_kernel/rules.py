@@ -447,6 +447,18 @@ def _verified_age(commitment, today: date) -> tuple | None:
     return verified, (today - verified).days, limit
 
 
+def awaiting_result(commitment, today: date) -> bool:
+    """A waiting item with a full YYYY-MM-DD target_date (a public result day) does not go stale before that
+    day; from that day on the usual stale_after_days rule applies (Shiyu 12-19)."""
+    target = commitment.get("target_date")
+    if commitment.state != "waiting" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", target):
+        return False
+    try:
+        return today < date.fromisoformat(target)
+    except ValueError:
+        return False
+
+
 def _check_status(snapshot, config, rule, key, ledger_state, today):
     commitment = _commitment(snapshot, key)
     if not commitment:
@@ -457,6 +469,8 @@ def _check_status(snapshot, config, rule, key, ledger_state, today):
     _, age, limit = parsed
     if age < 0:  # a date after today is a typo or a guess, not a check (R11 Q2-04)
         return UNMET, f"last_verified is {-age} day(s) in the future", ""
+    if awaiting_result(commitment, today):
+        return MET, f"waiting for its target_date {commitment.get('target_date')}", ""
     return (MET, f"verified {age} day(s) ago, within {limit}", "") if age <= limit else \
         (UNMET, f"verified {age} day(s) ago, beyond {limit}", "")
 

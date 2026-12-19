@@ -236,7 +236,7 @@ The builder writes `08_exports/public_starter/generated-public-starter-data.json
 | Today and To decide (`ros today`) | `scripts/researchos_kernel/triage.py` | Read-only; derives both lists from `06_active_context/research-portfolio.md` and the open requirements |
 | Markdown metadata profile | `scripts/researchos_data/metadata_profiles.py` | metadata-profile data contract and its eval; read-only projection, never a Markdown writer |
 | Declarative task DIY | `config/extensions/*.json`, `scripts/researchos_data/task_extensions.py` | `scripts/plan_context.py`, task extension schema and validator |
-| Extension governance and documentation | `scripts/researchos_data/extension_governance.py`, `extension_docs.py` | governance schema, `docs/plugins/<extension>/` READMEs (path migrates in v1.8), `scripts/validate_task_extensions.py` |
+| Extension governance and documentation | `scripts/researchos_data/extension_governance.py`, `extension_docs.py` | governance schema, `docs/extensions/<extension>/` READMEs, `scripts/validate_task_extensions.py` |
 | Bundled extension lifecycle | `scripts/manage_extensions.py`, `scripts/researchos_data/extension_lifecycle.py` | Git-ignored local descriptors, extension validation |
 | Codex execution and usage reporting | `scripts/researchos_server/codex_runner.py` | `scripts/researchos_adapters/command_runner.py`; kept as a boundary with no top-level caller since v1.7 |
 | Low-redundancy runtime retention | `scripts/researchos_server/runtime_retention.py` | compact rebuildable logs; never delete material |

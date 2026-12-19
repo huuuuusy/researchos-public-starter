@@ -29,7 +29,7 @@ Add a new category only when it changes how the researcher judges, acts, validat
 
 ## Plugin Host (retired)
 
-The `researchos-plugin-v1` host, its reviewed manifests under `config/plugins/`, the candidate-adapter and work-item ports, and the plugin validators retired with the plugin system in v1.7. Task extensions below keep their governance card ([Plugin Governance v1](researchos-plugin-governance-v1.schema.json), whose schema id and `docs/plugins/<extension>/` README paths migrate in v1.8) and are installed with `python3 scripts/manage_extensions.py`. In this repository a Codex handoff produces a copy-ready handoff and never starts a local or remote executor.
+The `researchos-plugin-v1` host, its reviewed manifests under `config/plugins/`, the candidate-adapter and work-item ports, and the plugin validators retired with the plugin system in v1.7. Task extensions below keep their governance card ([Extension Governance v1](researchos-extension-governance-v1.schema.json); renamed from the plugin-era schema id in v1.8, READMEs under `docs/extensions/<extension>/`) and are installed with `python3 scripts/manage_extensions.py`. In this repository a Codex handoff produces a copy-ready handoff and never starts a local or remote executor.
 
 ## Executable Task Extension Port
 

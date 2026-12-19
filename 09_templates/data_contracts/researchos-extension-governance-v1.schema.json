@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "researchos-plugin-governance-v1.schema.json",
-  "title": "ResearchOS Plugin Governance v1",
+  "$id": "researchos-extension-governance-v1.schema.json",
+  "title": "ResearchOS Extension Governance v1",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,7 @@
     "admission"
   ],
   "properties": {
-    "schema_id": {"const": "researchos-plugin-governance-v1"},
+    "schema_id": {"const": "researchos-extension-governance-v1"},
     "contract_id": {"type": "string", "pattern": "^researchos\\.contribution\\.[a-z][a-z0-9_]*$"},
     "archetype": {"enum": ["task_led", "capability_led"]},
     "distribution": {
@@ -39,7 +39,7 @@
       "additionalProperties": false,
       "required": ["prototype_id", "derivation_mode", "reuse_policy", "source_refs", "external_runtime_dependency", "transformation_summary", "current_placement", "proposed_absorption_target", "absorption_gate"],
       "properties": {
-        "prototype_id": {"enum": ["researchos_plugin_task_v1", "researchos_plugin_capability_v1"]},
+        "prototype_id": {"enum": ["researchos_extension_task_v1", "researchos_extension_capability_v1"]},
         "derivation_mode": {"enum": ["native", "adapted_external", "composed_external"]},
         "reuse_policy": {"enum": ["native", "link_and_transform"]},
         "source_refs": {
@@ -61,7 +61,7 @@
         },
         "external_runtime_dependency": {"enum": ["none", "optional", "runtime_required"]},
         "transformation_summary": {"type": "string", "minLength": 1},
-        "current_placement": {"enum": ["plugin", "foundation_capability"]},
+        "current_placement": {"enum": ["extension", "foundation_capability"]},
         "proposed_absorption_target": {"enum": ["none", "foundation_capability", "stable_kernel"]},
         "absorption_gate": {"const": "review_required"}
       }
@@ -84,7 +84,7 @@
           "items": {"enum": ["context_cost", "trigger_risk", "maintenance_cost", "dependency_risk", "privacy_risk"]}
         },
         "evidence_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
-        "placement_decision": {"enum": ["pending_comparison", "retain_plugin", "retain_foundation", "retire"]},
+        "placement_decision": {"enum": ["pending_comparison", "retain_extension", "retain_foundation", "retire"]},
         "retention_rule": {"type": "string", "minLength": 1}
       }
     },
@@ -225,7 +225,7 @@
         "required": ["capability_value", "capability_bindings", "task_projections"],
         "not": {"required": ["task_contract"]},
         "properties": {
-          "lineage": {"properties": {"prototype_id": {"const": "researchos_plugin_capability_v1"}}},
+          "lineage": {"properties": {"prototype_id": {"const": "researchos_extension_capability_v1"}}},
           "admission": {"properties": {"maturity": {"enum": ["candidate", "instrumented", "locally_validated", "human_admitted", "deprecated"]}}}
         }
       }
@@ -236,7 +236,7 @@
         "required": ["task_contract"],
         "not": {"anyOf": [{"required": ["capability_value"]}, {"required": ["capability_bindings"]}, {"required": ["task_projections"]}]},
         "properties": {
-          "lineage": {"properties": {"prototype_id": {"const": "researchos_plugin_task_v1"}}},
+          "lineage": {"properties": {"prototype_id": {"const": "researchos_extension_task_v1"}}},
           "admission": {"properties": {"maturity": {"enum": ["draft", "instrumented", "task_validated", "user_adopted", "deprecated"]}}}
         }
       }

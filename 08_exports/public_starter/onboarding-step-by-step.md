@@ -19,7 +19,7 @@ exportable_to:
 
 ## Agent Summary: What this guide does
 
-This is the single first-run path. `python3 scripts/plan_context.py first_run_onboarding` points to it, and so do the README and the User Manual. It takes a new user from the fictional demo to a personal vault with one commitment, one card and one judgment, in five steps, two of them optional (an assistant following the "First Run" section of `AGENTS.md` covers the same ground in four): run the demo, optionally walk through one session on the demo fixture, start your own vault in the git-ignored `personal_vault/` and add a judgment, optionally look at it as a page, and check that the first run is done. Each step says what to do, what you should see and what to do if it looks different. The user can run every step in a terminal, or an assistant can propose each command and wait for confirmation. Real material goes only into `personal_vault/`, and nothing in this guide writes durable memory without the user's approval.
+This is the single first-run path. `python3 scripts/plan_context.py first_run_onboarding` points to it, and so do the README and the User Manual. It takes a new user from the fictional demo to a personal vault with one commitment, one card and one judgment, in four steps, one of them optional (an assistant following the "First Run" section of `AGENTS.md` covers the same ground): run the demo, optionally walk through one session on the demo fixture, start your own vault in the git-ignored `personal_vault/` and add a judgment, and check that the first run is done. Each step says what to do, what you should see and what to do if it looks different. The user can run every step in a terminal, or an assistant can propose each command and wait for confirmation. Real material goes only into `personal_vault/`, and nothing in this guide writes durable memory without the user's approval.
 
 ## Before you begin
 
@@ -161,17 +161,7 @@ Now suppose one study included in the meta-analysis is retracted. Note it on the
 
 Whether the effect survives without that study is not something the system can tell; you choose among the three. For A, this repository prints the change that pins the new versions; apply it as printed and confirm it in your terminal. For B, draft the replacement with a new id and follow "Replacing a judgment" in [Appendix B of the User Manual](../../docs/user-manual.en.md#appendix-b-replacing-a-judgment-and-confirming-commitment-fields-you-changed), which lists the confirmations it leads to. When your ids differ from these, use the ones your terminal prints. An ethics amendment, an updated preregistration or replaced data works the same way: update the card, and `today` brings back the judgments that rest on it.
 
-## Step 4: Look at the vault as a page (optional)
-
-```bash
-python3 scripts/ros_page.py --root personal_vault
-```
-
-**What you should see.** It prints the path of one HTML file, by default `page.html` in the vault's runtime folder. Open it in a browser: it groups your commitments as `today` does and lists the judgments settled in the last seven days. It has no script, uses no network and starts no server; opening it starts no session and confirms nothing.
-
-**If it looks different.** The page is written once from the cards as they are; run the command again after you change a card. `--out <file>` writes it somewhere else.
-
-## Step 5: Check that the first run is done
+## Step 4: Check that the first run is done
 
 The first run is done when:
 

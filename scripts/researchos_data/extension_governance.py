@@ -3,8 +3,8 @@
 Each extension descriptor in config/extensions carries a governance card that
 answers how the contribution is distributed, composed, routed, admitted, and
 what research effects it may produce. The plugin tiers retired in v1.7
-(2026-12-19); only the local, installable extension tier remains. The card keeps
-its v1 data strings (schema_id, prototype ids, the "plugin" placement) until v1.8.
+(2026-12-19); only the local, installable extension tier remains. Pre-v1.8 cards
+are mapped to the names below when a descriptor is read (task_extensions.py).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_ID = "researchos-plugin-governance-v1"
+SCHEMA_ID = "researchos-extension-governance-v1"
 ARCHETYPES = frozenset({"task_led", "capability_led"})
 VARIANTS = frozenset({"universal", "private", "public"})
 PARITY_POLICIES = frozenset({"exact", "scoped_variant", "private_only"})
@@ -54,7 +54,7 @@ REUSE_POLICIES = frozenset({"native", "link_and_transform"})
 REUSE_MODES = frozenset({"reference_only", "adapted", "composed"})
 SOURCE_KINDS = frozenset({"skill", "repository", "paper", "workflow"})
 DEPENDENCY_MODES = frozenset({"none", "optional", "runtime_required"})
-CURRENT_PLACEMENT = "plugin"
+CURRENT_PLACEMENT = "extension"
 PROPOSED_ABSORPTION_TARGETS = frozenset({"none", "foundation_capability", "stable_kernel"})
 COMPARISON_TARGET = "current_model_without_capability"
 TASK_COMPARISON_TARGETS = frozenset({"current_model_without_task_workflow"})
@@ -66,7 +66,7 @@ CAPABILITY_DELTAS = frozenset({
 CAPABILITY_BURDENS = frozenset({
     "context_cost", "trigger_risk", "maintenance_cost", "dependency_risk", "privacy_risk",
 })
-PLACEMENT_DECISIONS = frozenset({"pending_comparison", "retain_plugin", "retire"})
+PLACEMENT_DECISIONS = frozenset({"pending_comparison", "retain_extension", "retire"})
 HANDOFF_KINDS = frozenset({"capability", "task", "core_route", "workflow"})
 HANDOFF_AVAILABILITY = frozenset({"required", "if_available"})
 TASK_PROJECTION_ROLES = frozenset({"entrypoint", "workflow_adapter", "evaluation_probe"})
@@ -113,13 +113,13 @@ def _path_ref(value: str, *, root: Path, source: Path, field: str) -> str:
     return path.as_posix()
 
 
-def legacy_governance(*, plugin_id: str, public_safe: bool, sensitivity_default: str) -> dict[str, Any]:
+def legacy_governance(*, extension_id: str, public_safe: bool, sensitivity_default: str) -> dict[str, Any]:
     """Conservative adapter for local descriptors that carry no governance card."""
     sensitivity = "public" if sensitivity_default in {"public", "public_safe"} else "inherit_runtime"
     export_policy = "public_safe" if public_safe else "not_exportable"
     return {
         "schema_id": SCHEMA_ID,
-        "contract_id": f"researchos.contribution.{plugin_id}",
+        "contract_id": f"researchos.contribution.{extension_id}",
         "archetype": "capability_led",
         "distribution": {
             "variant": "universal" if public_safe else "private",
@@ -127,7 +127,7 @@ def legacy_governance(*, plugin_id: str, public_safe: bool, sensitivity_default:
             "allowed_divergence_fields": [],
         },
         "lineage": {
-            "prototype_id": "researchos_plugin_capability_v1",
+            "prototype_id": "researchos_extension_capability_v1",
             "derivation_mode": "native",
             "reuse_policy": "native",
             "source_refs": [],
@@ -154,16 +154,16 @@ def legacy_governance(*, plugin_id: str, public_safe: bool, sensitivity_default:
         },
         "composition": {
             "requires": ["researchos_core"],
-            "provides": [plugin_id],
+            "provides": [extension_id],
             "optional_integrations": [],
             "conflicts_with": [],
         },
         "capability_bindings": [
-            {"contribution_id": plugin_id, "claim_ids": [plugin_id]}
+            {"contribution_id": extension_id, "claim_ids": [extension_id]}
         ],
         "task_projections": [],
         "routing": {
-            "trigger_intents": [plugin_id],
+            "trigger_intents": [extension_id],
             "non_goals": ["unbounded_authority_change"],
             "handoff_to": [{"kind": "core_route", "id": "review", "availability": "required"}],
         },
@@ -183,7 +183,7 @@ def validate_governance(
     *,
     root: Path,
     source: Path,
-    plugin_id: str,
+    extension_id: str,
     enabled: bool,
     result_modes: set[str] | None = None,
     require_explicit: bool = False,
@@ -194,7 +194,7 @@ def validate_governance(
         if require_explicit:
             raise _fail(source, "governance is required for checked-in manifests")
         return legacy_governance(
-            plugin_id=plugin_id,
+            extension_id=extension_id,
             public_safe=public_safe,
             sensitivity_default=sensitivity_default,
         )
@@ -221,8 +221,8 @@ def validate_governance(
     if governance.get("schema_id") != SCHEMA_ID:
         raise _fail(source, f"governance.schema_id must be {SCHEMA_ID}")
     contract_id = _string(governance.get("contract_id"))
-    if contract_id != f"researchos.contribution.{plugin_id}" or not CONTRIBUTION_PATTERN.fullmatch(contract_id):
-        raise _fail(source, f"governance.contract_id must be researchos.contribution.{plugin_id}")
+    if contract_id != f"researchos.contribution.{extension_id}" or not CONTRIBUTION_PATTERN.fullmatch(contract_id):
+        raise _fail(source, f"governance.contract_id must be researchos.contribution.{extension_id}")
 
     distribution = _exact_fields(
         governance.get("distribution"), source, "distribution",
@@ -255,7 +255,7 @@ def validate_governance(
     )
     prototype_id = _string(lineage.get("prototype_id"))
     expected_prototype = (
-        "researchos_plugin_capability_v1" if archetype == "capability_led" else "researchos_plugin_task_v1"
+        "researchos_extension_capability_v1" if archetype == "capability_led" else "researchos_extension_task_v1"
     )
     if prototype_id != expected_prototype:
         raise _fail(source, f"governance.lineage.prototype_id must be {expected_prototype} for {archetype}")
@@ -377,7 +377,7 @@ def validate_governance(
         )
         task_id = _string(task_contract.get("task_id"))
         user_job = _string(task_contract.get("user_job"))
-        if task_id != plugin_id or not ID_PATTERN.fullmatch(task_id):
+        if task_id != extension_id or not ID_PATTERN.fullmatch(task_id):
             raise _fail(source, "governance.task_contract.task_id must equal the extension id")
         if not user_job:
             raise _fail(source, "governance.task_contract.user_job is required")
@@ -516,7 +516,7 @@ def validate_governance(
                 raise _fail(source, "governance.task_projections capability_id must be bound to its contribution")
             seen_task_ids.add(normalized["task_id"])
             normalized_task_projections.append(normalized)
-    elif normalized_composition["provides"] != [plugin_id]:
+    elif normalized_composition["provides"] != [extension_id]:
         raise _fail(source, "task_led extensions must provide exactly their single task id")
 
     routing = _exact_fields(

@@ -38,10 +38,10 @@
       "additionalProperties": false,
       "required": ["readme"],
       "properties": {
-        "readme": {"type": "string", "pattern": "^docs/plugins/[a-z][a-z0-9-]*/README\\.md$"}
+        "readme": {"type": "string", "pattern": "^docs/extensions/[a-z][a-z0-9-]*/README\\.md$"}
       }
     },
-    "governance": {"$ref": "researchos-plugin-governance-v1.schema.json"},
+    "governance": {"$ref": "researchos-extension-governance-v1.schema.json"},
     "authority": {
       "type": "object",
       "required": ["source", "candidate", "confirmation", "save_target", "requires_human_confirmation", "writeback_route", "storage_owner"],

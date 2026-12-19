@@ -110,6 +110,35 @@ def descriptor_paths(root: Path, *, include_examples: bool = False) -> list[Path
     return paths
 
 
+# v1.8 renamed the plugin-era strings of a descriptor. Descriptors written before v1.8 are read
+# through this map so they keep loading and still compare equal to the bundled examples;
+# `manage_extensions.py upgrade <id>` rewrites them. Remove the map in v1.9.
+LEGACY_DOCS_PREFIX = ("docs/plugins/", "docs/extensions/")
+LEGACY_VALUES = {
+    "schema_id": {"researchos-plugin-governance-v1": "researchos-extension-governance-v1"},
+    "prototype_id": {
+        "researchos_plugin_task_v1": "researchos_extension_task_v1",
+        "researchos_plugin_capability_v1": "researchos_extension_capability_v1",
+    },
+    "current_placement": {"plugin": "extension"},
+    "placement_decision": {"retain_plugin": "retain_extension"},
+}
+
+
+def upgrade_legacy_strings(value: Any, key: str = "") -> Any:
+    """Return ``value`` with pre-v1.8 descriptor strings mapped to their v1.8 names (remove in v1.9)."""
+    if isinstance(value, dict):
+        return {name: upgrade_legacy_strings(item, name) for name, item in value.items()}
+    if isinstance(value, list):
+        return [upgrade_legacy_strings(item, key) for item in value]
+    if isinstance(value, str):
+        old, new = LEGACY_DOCS_PREFIX
+        if value.startswith(old):
+            return new + value[len(old):]
+        return LEGACY_VALUES.get(key, {}).get(value, value)
+    return value
+
+
 def _descriptor_data(root: Path, source: Path) -> Any:
     try:
         resolved = source.resolve(strict=True)
@@ -120,7 +149,7 @@ def _descriptor_data(root: Path, source: Path) -> Any:
         raise _fail(source, "descriptor must stay inside the repository after resolving links")
     if not resolved.is_file():
         raise _fail(source, "descriptor must be a file")
-    return json.loads(resolved.read_text(encoding="utf-8"))
+    return upgrade_legacy_strings(json.loads(resolved.read_text(encoding="utf-8")))
 
 
 def validate_descriptor(
@@ -170,7 +199,7 @@ def validate_descriptor(
 
     documentation = (
         validate_documentation(
-            data.get("documentation"), root=root, source=source, plugin_id=extension_id, fail=_fail
+            data.get("documentation"), root=root, source=source, extension_id=extension_id, fail=_fail
         )
         if require_documentation or data.get("documentation") is not None
         else {}
@@ -301,7 +330,7 @@ def validate_descriptor(
         data.get("governance"),
         root=root,
         source=source,
-        plugin_id=extension_id,
+        extension_id=extension_id,
         enabled=data["enabled"],
         result_modes=set(result_modes),
         public_safe=public_safe,

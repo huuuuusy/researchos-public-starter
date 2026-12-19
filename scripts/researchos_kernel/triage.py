@@ -13,7 +13,8 @@ decision : a lead item in mainline with no next step, or whose ``last_verified``
            judgment needs the researcher. An item whose deadline has come stays in today.
 support  : support items in mainline. They are not listed in today; ``ros today`` folds them into
            one line and ``--all`` expands them.
-Closed items are in neither. Only the ``deadline`` field is an external date; ``target_date`` only orders.
+Closed items are in neither. Only the ``deadline`` field is an external date. ``target_date`` orders, and a
+waiting item's full target_date (a public result day) keeps it from going stale before that day.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ import re
 from datetime import date
 
 from .messages import t
-from .rules import _verified_age
+from .rules import _verified_age, awaiting_result
 
 INVESTED = "mainline"
 DEADLINE_SOON_DAYS = 7  # a deadline this close shows its day count on the Today line
@@ -118,9 +119,10 @@ def _priority(commitment) -> int:
 
 
 def _stale(commitment, today: date) -> bool:
-    """last_verified older than stale_after_days; an unreadable field is a portfolio problem, reported there."""
+    """last_verified older than stale_after_days, unless a waiting item's target_date has not come; an
+    unreadable field is a portfolio problem, reported there."""
     parsed = _verified_age(commitment, today)
-    return bool(parsed) and parsed[1] > parsed[2]
+    return bool(parsed) and parsed[1] > parsed[2] and not awaiting_result(commitment, today)
 
 
 def triage(result, config: dict, today: date | None = None, only_commitment: str = "") -> dict:
@@ -137,7 +139,8 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
         state = commitment.state
         if state == "closed":
             if items:
-                elsewhere.append({"commitment_id": cid, "commitment_title": commitment.title, "state": state, "items": items})
+                elsewhere.append({"commitment_id": cid, "commitment_title": commitment.title, "state": state, "items": items,
+                                  "deadline": "", "target_date": "", "_rank": _priority(commitment)})
             continue
         deadline, target = _date(commitment, "deadline"), _date(commitment, "target_date")
         responsibility = commitment.get("responsibility").lower()

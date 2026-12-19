@@ -12,10 +12,10 @@
   "public_safe": true,
   "sensitivity_default": "local_only",
   "documentation": {
-    "readme": "docs/plugins/method-comparison/README.md"
+    "readme": "docs/extensions/method-comparison/README.md"
   },
   "governance": {
-    "schema_id": "researchos-plugin-governance-v1",
+    "schema_id": "researchos-extension-governance-v1",
     "contract_id": "researchos.contribution.method_comparison",
     "archetype": "task_led",
     "distribution": {
@@ -29,13 +29,13 @@
       ]
     },
     "lineage": {
-      "prototype_id": "researchos_plugin_task_v1",
+      "prototype_id": "researchos_extension_task_v1",
       "derivation_mode": "native",
       "reuse_policy": "native",
       "source_refs": [],
       "external_runtime_dependency": "none",
       "transformation_summary": "Native task-led example with a reusable method skill and a reproducible ResearchOS read adapter; the host retains execution and admission authority.",
-      "current_placement": "plugin",
+      "current_placement": "extension",
       "proposed_absorption_target": "none",
       "absorption_gate": "review_required"
     },
@@ -175,16 +175,16 @@
     "budget": "quick/standard/evidence",
     "read": {
       "quick": [
-        "docs/plugins/method-comparison/skill-adapter.md"
+        "docs/extensions/method-comparison/skill-adapter.md"
       ],
       "standard": [
-        "docs/plugins/method-comparison/skill-adapter.md",
+        "docs/extensions/method-comparison/skill-adapter.md",
         "05_workflows/research_management/material-analysis-lifecycle-standard.md",
         "09_templates/workflow-template.md",
         "09_templates/data_contracts/researchos-extension-contract-v1.md"
       ],
       "evidence": [
-        "docs/plugins/method-comparison/skill-adapter.md",
+        "docs/extensions/method-comparison/skill-adapter.md",
         "05_workflows/research_management/material-analysis-lifecycle-standard.md",
         "09_templates/workflow-template.md",
         "09_templates/data_contracts/researchos-extension-contract-v1.md"

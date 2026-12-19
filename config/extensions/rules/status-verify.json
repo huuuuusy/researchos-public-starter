@@ -8,8 +8,8 @@
     "commitments"
   ],
   "scope_selector": "own_scope",
-  "summary_zh": "承诺的 last_verified 超过它自己的 stale_after_days；脚本先查来源是否在核实后有更新，再交给你核实。",
-  "summary_en": "A commitment's last_verified is older than its own stale_after_days; the script checks whether its source changed since, then hands it to you.",
+  "summary_zh": "承诺的 last_verified 超过它自己的 stale_after_days（等待中的项写了完整的 target_date 时，那天之前不算）；脚本先查来源是否在核实后有更新，再交给你核实。",
+  "summary_en": "A commitment's last_verified is older than its own stale_after_days (a waiting item with a full target_date is not, before that day); the script checks whether its source changed since, then hands it to you.",
   "trigger": {
     "when": "last_verified_older_than_stale_after_days",
     "states": [

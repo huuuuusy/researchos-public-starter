@@ -36,7 +36,7 @@ updated: 2026-09-11
 从仓库根目录运行：
 
 ```bash
-python3 docs/plugins/method-comparison/build_adapter.py --check
+python3 docs/extensions/method-comparison/build_adapter.py --check
 python3 scripts/manage_extensions.py install method_comparison
 python3 scripts/plan_context.py method_comparison --lang zh-CN --mode standard --headless-json
 ```
@@ -47,7 +47,7 @@ python3 scripts/plan_context.py method_comparison --lang zh-CN --mode standard -
 
 > 请按 method_comparison 计划，比较我选定的两份跟踪方法报告是否支持遮挡场景的选型。保留评测条件，指出尚未检验之处。直接回答，不修改来源。
 
-`read_now` 包含 `docs/plugins/method-comparison/skill-adapter.md`。宿主核验适配一致性、读取方法，再处理选定来源；`plan_context.py` 自身只产出计划，不产出比较。结果一并保留扩展标识／版本、skill 源哈希、来源版本和实际产出。接续时执行返回的 `extension.resume_command`；扩展缺失或版本不符会停止该路线。
+`read_now` 包含 `docs/extensions/method-comparison/skill-adapter.md`。宿主核验适配一致性、读取方法，再处理选定来源；`plan_context.py` 自身只产出计划，不产出比较。结果一并保留扩展标识／版本、skill 源哈希、来源版本和实际产出。接续时执行返回的 `extension.resume_command`；扩展缺失或版本不符会停止该路线。
 
 ```bash
 python3 scripts/manage_extensions.py disable method_comparison
@@ -62,8 +62,8 @@ disable 撤下活动任务贡献；uninstall 删除受管理的本地描述符�
 同一任务要换比较策略时，修改源 skill，递增 `metadata.version`，重新生成并审阅差异：
 
 ```bash
-python3 docs/plugins/method-comparison/build_adapter.py --write
-python3 docs/plugins/method-comparison/build_adapter.py --check
+python3 docs/extensions/method-comparison/build_adapter.py --write
+python3 docs/extensions/method-comparison/build_adapter.py --check
 ```
 
 然后递增描述符版本，完成下列检查，再明确升级已有安装。旧方法证据是否适用于新版要重新判断。描述符版本标识贡献，源哈希标识实际方法文本；宿主现有的扩展版本检查本身不锁定后来读取的所有文件。
@@ -78,7 +78,7 @@ python3 docs/plugins/method-comparison/build_adapter.py --check
 | 证据与退役 | 对照对象／状态、证据、准入检查依据和退役条件 |
 | 分发与效果 | 适用范围、来源／改造／许可记录、依赖和声明效果 |
 
-使用唯一标识，不覆盖已有路由。派生描述符放在 `config/extensions/<your-name>.example.json`，专属说明放在 `docs/plugins/<id-with-hyphens>/README.md`；保留英文示例中的必需说明节。quick 最多一个入口文件，standard 最多五个，evidence 最多八个，后档包含前档。用户选择的研究来源是另一项任务输入。存储 owner 保留为 `researchos_core`，写回路线保留为 `review`。本例只改方法与装配，无须给 Dashboard、Inbox 或核心加载器增加专用分支。
+使用唯一标识，不覆盖已有路由。派生描述符放在 `config/extensions/<your-name>.example.json`，专属说明放在 `docs/extensions/<id-with-hyphens>/README.md`；保留英文示例中的必需说明节。quick 最多一个入口文件，standard 最多五个，evidence 最多八个，后档包含前档。用户选择的研究来源是另一项任务输入。存储 owner 保留为 `researchos_core`，写回路线保留为 `review`。本例只改方法与装配，无须给 Dashboard、Inbox 或核心加载器增加专用分支。
 
 接入已有外部 skill 时，先检查指令、脚本、依赖、许可与副作用，在贡献 lineage 中记录真实来源与版本，再将输入、保留条件、结果及检查映射到任务合同。本例脚本只适配已审阅的纯文本方法，不能给任意 skill 判定 public-safe。需要联网、本地执行或不同权限的 skill，应先完成对应宿主集成；无法忠实映射时可以保持独立。
 
@@ -89,7 +89,7 @@ python3 docs/plugins/method-comparison/build_adapter.py --check
 ## 验证与练习
 
 ```bash
-python3 docs/plugins/method-comparison/build_adapter.py --check
+python3 docs/extensions/method-comparison/build_adapter.py --check
 python3 scripts/validate_task_extensions.py
 python3 -m unittest evals.test_method_comparison_example evals.test_task_extensions evals.test_extension_lifecycle
 ```

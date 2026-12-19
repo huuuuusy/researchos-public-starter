@@ -13,7 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from researchos_data.extension_governance import DEPLOYMENT_MODE
-from researchos_data.task_extensions import TaskExtensionError, _descriptor_data, validate_extension_files
+from researchos_data.task_extensions import (
+    TaskExtensionError, _descriptor_data, upgrade_legacy_strings, validate_extension_files,
+)
 from researchos_kernel.atomic_files import atomic_write_bytes, atomic_write_json
 
 
@@ -35,7 +37,8 @@ class BundledExtension:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
-    value = json.loads(path.read_text(encoding="utf-8"))
+    # Installed copies and baselines may still carry pre-v1.8 strings; compare them in v1.8 form.
+    value = upgrade_legacy_strings(json.loads(path.read_text(encoding="utf-8")))
     if not isinstance(value, dict):
         raise ExtensionLifecycleError(f"{path}: descriptor root must be an object")
     return value

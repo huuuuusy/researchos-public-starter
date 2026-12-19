@@ -32,7 +32,7 @@ class CodexThreadHandoffExtensionTest(unittest.TestCase):
         self.assertNotIn("writeback", descriptor["task"]["result_modes"])
 
     def test_contract_names_required_tools_and_forbidden_surfaces(self) -> None:
-        contract = (ROOT / "docs/plugins/codex-thread-handoff/BRIDGE_CONTRACT.md").read_text(
+        contract = (ROOT / "docs/extensions/codex-thread-handoff/BRIDGE_CONTRACT.md").read_text(
             encoding="utf-8"
         )
         for required in ("list_codex_threads", "read_codex_thread", "user and assistant"):
@@ -43,7 +43,7 @@ class CodexThreadHandoffExtensionTest(unittest.TestCase):
     def test_public_docs_contain_no_private_deployment_values(self) -> None:
         text = "\n".join(
             path.read_text(encoding="utf-8")
-            for path in sorted((ROOT / "docs/plugins/codex-thread-handoff").glob("*.md"))
+            for path in sorted((ROOT / "docs/extensions/codex-thread-handoff").glob("*.md"))
         )
         self.assertEqual([], public_documentation_leaks(text))
         self.assertNotIn("019fff41-", text)

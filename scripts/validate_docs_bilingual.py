@@ -76,8 +76,8 @@ def discover_pairs(root: Path = ROOT) -> list[tuple[Path, Path]]:
             seen.add((english, english.with_name(english.name.replace(".en.md", ".zh.md"))))
         for english in owner.rglob("*.md"):
             if english.relative_to(root).as_posix() in {
-                "docs/plugins/method-comparison/researchos-method-comparison/SKILL.md",
-                "docs/plugins/method-comparison/skill-adapter.md",
+                "docs/extensions/method-comparison/researchos-method-comparison/SKILL.md",
+                "docs/extensions/method-comparison/skill-adapter.md",
             }:
                 # Machine method/adapter entrances; README.md and README.zh.md own reader guidance.
                 continue
