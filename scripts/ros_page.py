@@ -3,7 +3,7 @@
 
     python3 scripts/ros_page.py [--root VAULT] [--out FILE] [--today YYYY-MM-DD] [--lang zh-CN|en]
 
-It reads the cards, the requirement ledger and the attention schedule, and writes one self-contained
+It reads the cards, the research portfolio and the requirement ledger, and writes one self-contained
 HTML file (no server, no network, no script). It runs no boundary and records nothing: the lists are
 those `ros today` builds, from the states the ledger already holds, so the page names when the last
 check ran. Nothing can be confirmed or scheduled on the page; each item shows the command to run, or
@@ -68,7 +68,7 @@ def view_of(root: Path, today: date, lang: str = "") -> tuple:
     rules, _ = rule_table.load_rules(root, ctx.runtime_scope, ROOT)
     findings = rule_table.evaluate(snapshot, ctx.config, rules, states, today)
     result = BoundaryResult(snapshot=snapshot, findings=findings, states=states, requirements=ctx.ledger.requirements(rows))
-    view = triage(result, ctx.config, today, attention=ros._attention(ctx, snapshot))
+    view = triage(result, ctx.config, today)
     view["questions"] = ros._open_questions(ctx, result)
     return view, states, rows, snapshot, ctx.lang
 
@@ -102,9 +102,9 @@ def render_item(lang: str, item: dict) -> str:
             f'<div class="full">{e(item.get("summary"))}</div>{full}{options}</details>')
 
 
-def render_group(lang: str, group: dict, notes: dict) -> str:
+def render_group(lang: str, group: dict) -> str:
     next_step = f'<div class="next">{e(group.get("next_step"))}</div>' if group.get("next_step") else ""
-    note = "".join(f'<div class="note">{e(n)}</div>' for n in notes.get(group.get("commitment_id", ""), []))
+    note = "".join(f'<div class="note">{e(t(lang, "today.reason." + r))}</div>' for r in group.get("reasons", []))
     return (f'<div class="group"><div class="title">{e(group.get("commitment_title") or group.get("commitment_id"))}</div>'
             f'{next_step}{note}{"".join(render_item(lang, i) for i in group.get("items", []))}</div>')
 
@@ -112,27 +112,22 @@ def render_group(lang: str, group: dict, notes: dict) -> str:
 def render(view: dict, states: dict, rows: list, snapshot, lang: str, today: date) -> str:
     last = max((r.get("at", "") for r in rows), default="")
     last_at = datetime.fromisoformat(last).astimezone() if last else None
-    notes: dict = {}
-    for proposal in view.get("proposals", []):
-        notes.setdefault(proposal.get("commitment_id", ""), []).append(proposal.get("reason", ""))
     # As `ros today` shows it: today and decision are listed; review items and the network are a count to open.
-    pending = [g for g in view.get("decision", []) if g.get("items")]
+    pending = view.get("decision", [])  # a group without items is listed for its reason (no next step, overdue check)
     hidden = [g for g in view.get("needs_review", []) if g.get("items")]
     hidden += [{"commitment_title": t(lang, "page.network"), "items": view["network"]}] if view.get("network") else []
     questions = [{"summary": q.get("summary"), "details": [q.get("why", "")] if q.get("why") else [],
                   "options": [{"label": t(lang, "answer." + o), "action": f"ros answer {q['short_id']} {o}"} for o in q.get("options", [])]}
                  for q in view.get("questions", [])]
-    n_pending = sum(len(g["items"]) for g in pending) + len(questions)
-    today_html = "".join(render_group(lang, g, notes) for g in view.get("today", []))
-    pending_html = "".join(render_group(lang, g, {}) for g in pending)
-    pending_html += render_group(lang, {"commitment_title": t(lang, "page.questions"), "items": questions}, {}) if questions else ""
+    n_pending = sum(len(g["items"]) or 1 for g in pending) + len(questions)
+    today_html = "".join(render_group(lang, g) for g in view.get("today", []))
+    pending_html = "".join(render_group(lang, g) for g in pending)
+    pending_html += render_group(lang, {"commitment_title": t(lang, "page.questions"), "items": questions}) if questions else ""
     n_hidden = sum(len(g["items"]) for g in hidden)
     if n_hidden:
         pending_html += (f'<details class="group"><summary>{e(t(lang, "page.hidden", n=n_hidden))}</summary>'
-                         + "".join(render_group(lang, g, {}) for g in hidden) + "</details>")
-    later_html = "".join(f'<div class="row">{e(g.get("commitment_title"))}<span class="when" style="margin-left:8px">'
-                         f'{e(t(lang, "page.review", date=g["review_date"]) if g.get("review_date") else "")}</span></div>'
-                         for g in view.get("later", []))
+                         + "".join(render_group(lang, g) for g in hidden) + "</details>")
+    support_html = "".join(f'<div class="row">{e(g.get("commitment_title"))}</div>' for g in view.get("support", []))
     admitted = recent_admissions(rows, states, snapshot, today)
     admitted_html = "".join(f'<div class="row"><span class="when">{at:%m-%d %H:%M}</span>{e(conclusion or jid)}'
                             + (f'<span class="relayed">{e(t(lang, label))}</span>' if label else "") + "</div>"
@@ -147,11 +142,11 @@ def render(view: dict, states: dict, rows: list, snapshot, lang: str, today: dat
 <header><h1>{e(t(lang, "page.title"))}</h1>
 <div class="meta">{e(t(lang, "page.checked", at=f"{last_at:%Y-%m-%d %H:%M}" if last_at else "—"))}</div>
 <div class="counts"><span><b>{len(view.get("today", []))}</b>{e(t(lang, "page.n_today"))}</span>
-<span><b>{n_pending}</b>{e(t(lang, "page.n_pending"))}</span><span><b>{len(view.get("later", []))}</b>{e(t(lang, "page.n_later"))}</span></div>
+<span><b>{n_pending}</b>{e(t(lang, "page.n_pending"))}</span><span><b>{len(view.get("support", []))}</b>{e(t(lang, "page.n_support"))}</span></div>
 {f'<div class="stale">{e(t(lang, "page.stale"))}</div>' if stale else ""}</header>
 {section("page.today", today_html)}
 {section("page.pending", pending_html)}
-{section("page.later", later_html)}
+{section("page.support", support_html)}
 {section("page.admitted", admitted_html)}
 <footer>{e(t(lang, "page.footer", at=f"{datetime.now().astimezone():%Y-%m-%d %H:%M}"))}</footer>
 </main></body></html>

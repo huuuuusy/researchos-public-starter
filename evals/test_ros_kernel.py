@@ -41,9 +41,6 @@ def dispatchable(ctx, provider_id: str):
     """The adapter `ros run` would dispatch ``provider:<id>`` to under ``ctx``, or None."""
     return dispatch.provider_for(ctx.config, ctx.runtime_scope, provider_id)
 
-# The public starter ships no attention owner (Attention Kernel §6); tests that write attention need it.
-import importlib.util  # noqa: E402
-HAS_ATTENTION_OWNER = importlib.util.find_spec("researchos_server.attention_schedule_store") is not None
 PORTFOLIO = """---
 title: Portfolio
 ---
@@ -103,7 +100,6 @@ class RosKernelTest(unittest.TestCase):
     DRAFT = ("> [!judgment] j-beta-next\n> 结论：Survey the reviewers first\n"
              "> 依据：01_knowledge/projects/beta.md\n> 放弃的选项：Wait silently\n")
     CARD = "01_knowledge/projects/beta.md"
-    ATTENTION = "06_active_context/work_state/attention-schedule.md"
 
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="ros-kernel-"))
@@ -358,10 +354,10 @@ class RosKernelTest(unittest.TestCase):
         return [registry[row["issue_id"]]["binding"] for row in rows]
 
     def today_ids(self, view: dict) -> dict:
-        return {g["commitment_id"]: g["attention_state"] for g in view["today"]}
+        return {g["commitment_id"]: g["state"] for g in view["today"]}
 
     def decision_ids(self, view: dict) -> dict:
-        return {g["commitment_id"]: g["attention_state"] for g in view["decision"]}
+        return {g["commitment_id"]: g["state"] for g in view["decision"]}
 
     def add_commitment(self, block: str) -> None:
         text = (self.tmp / "06_active_context/research-portfolio.md").read_text(encoding="utf-8")
@@ -1996,8 +1992,6 @@ class RosKernelTest(unittest.TestCase):
             self.assertIn("real date", self.refusal("decide", issue[:10], "defer", "--until", bad), bad)
         for early in ("2026-09-10", TODAY.isoformat()):
             self.assertIn("after today", self.refusal("decide", issue[:10], "defer", "--until", early), early)
-        self.assertIn("real date", self.refusal("attend", "alpha", "date", "2026-02-30"))
-        self.assertIn("in the past", self.refusal("attend", "beta", "park", "--review", "2026-09-01"))
         self.assertEqual(self.boundary().states["issues"][issue]["status"], "open", "拒绝的日期什么都不记")
 
     def test_cc10_each_round_rechecks_every_open_requirement(self) -> None:
@@ -3402,196 +3396,93 @@ class RosKernelTest(unittest.TestCase):
         self.assertNotIn("deadline_warning", rules, "11 天后到期：在 7 天窗口之外")
         self.assertEqual(len(rules["deadline_warning_14"]), 1, "但在 14 天窗口之内")
 
-    @unittest.skipUnless(HAS_ATTENTION_OWNER, "no attention owner in this edition")
-    def test_hj4_triage_projects_needs_review_and_attention_proposals_only(self) -> None:
+    def vault_files(self) -> dict:
+        """Every vault file outside ros's own records (the runtime directory and the ledger's folder), with its bytes."""
+        own = {self.tmp / self.config()["runtime_dir"], (self.tmp / self.config()["requirement_ledger"]).parent}
+        return {path: path.read_bytes() for path in self.tmp.rglob("*")
+                if path.is_file() and not own & set(path.parents)}
+
+    def test_hj4_triage_reads_the_portfolio_and_writes_nothing(self) -> None:
+        before = self.vault_files()
         view = self.ros("today")
         self.assertEqual(set(view) - {"session_id", "kernel_version", "changed", "transitions", "stale_sessions",
                                       "spec", "spec_proposed", "spec_changes_pending", "budget", "change_details",
-                                  "portfolio_problems", "basis_groups", "relayed_unconfirmed"},
-                         {"today", "decision", "later", "questions", "waiting_on_trigger", "proposals", "needs_review", "network",
+                                      "portfolio_problems", "basis_groups", "relayed_unconfirmed"},
+                         {"today", "decision", "support", "questions", "waiting_on_trigger", "needs_review", "network",
                           "total_open", "completion"},
-                         "分流不再自持今日、本周、积压")
-        self.assertFalse((self.tmp / self.ATTENTION).exists(), "分流只读，不写注意力")
-        self.assertEqual(self.today_ids(view), {}, "没有人安排过今天")
-        self.assertEqual(self.decision_ids(view), {"alpha": "unscheduled"}, "投入中却未安排：进待判断，不静默")
-        self.assertIn("deadline_warning", [row["rule_id"] for row in view["decision"][0]["items"]], "要求挂在事项里")
+                         "没有排期、提议或「以后」：今日只从研究组合派生")
+        self.assertEqual(self.vault_files(), before, "分流只读研究组合，不写任何库文件")
+        self.assertEqual(self.today_ids(view), {"alpha": "mainline"}, "主责推进中的项进今日，不用谁来排")
+        self.assertIn("deadline_warning", [row["rule_id"] for row in view["today"][0]["items"]], "要求挂在事项里")
         beta = [g for g in view["needs_review"] if g["commitment_id"] == "beta"]
         self.assertTrue(beta and "status_verify" in [r["rule_id"] for r in beta[0]["items"]], "等待中的事项不占今日")
-        self.assertEqual([(p["commitment_id"], p["action"]) for p in view["proposals"]], [("alpha", "today")],
-                         "外部截止临近：提议，不代为落定")
-
-        self.ros("attend", "alpha", "tomorrow")
-        view = self.ros("today")
-        self.assertNotIn("alpha", {**self.today_ids(view), **self.decision_ids(view)})
-        self.assertEqual([(g["commitment_id"], g["attention_state"], g["attention_date"]) for g in view["later"]],
-                         [("alpha", "upcoming", "2026-09-21")], "排到以后的不进今日，但仍列出")
-        self.assertEqual([p["command"] for p in view["proposals"]], ["ros attend alpha today"])
-        self.ros("attend", "alpha", "today")
-        view = self.ros("today")
-        self.assertEqual(self.today_ids(view), {"alpha": "today"})
-        self.assertEqual(view["proposals"], [])
-        # Routine attention changes are inline actions: no candidate, no admission decision (HJ-4).
         self.assertEqual(self.ledger().candidates(), {})
         self.assertFalse(any(r["kind"] == "decision" for r in self.ledger().trajectory()))
 
-    @unittest.skipUnless(HAS_ATTENTION_OWNER, "no attention owner in this edition")
-    def test_cr11_triage_proposes_and_attention_schedule_owns_today(self) -> None:
-        portfolio = (self.tmp / "06_active_context/research-portfolio.md").read_bytes()
-        self.ros("attend", "alpha", "date", "2026-09-25")
-        self.assertEqual((self.tmp / "06_active_context/research-portfolio.md").read_bytes(), portfolio,
-                         "注意力动作只写注意力安排，不碰 portfolio")
-        text = (self.tmp / self.ATTENTION).read_text(encoding="utf-8")
-        self.assertIn("### research_portfolio:alpha", text)
-        self.assertIn("- attention_date: 2026-09-25", text)
-        self.assertNotIn("alpha", self.today_ids(self.ros("today")))
-        self.ros("attend", "alpha", "undo")
-        self.assertNotIn("research_portfolio:alpha", (self.tmp / self.ATTENTION).read_text(encoding="utf-8"))
-        self.assertEqual(self.decision_ids(self.ros("today")), {"alpha": "unscheduled"})
-        self.assertIn("no attention action to undo", self.refusal("attend", "alpha", "undo"))
-        # A waiting project enters the decision region only when its review is due.
-        self.ros("attend", "beta", "park", "--review", "2026-09-30")
-        self.assertNotIn("beta", self.decision_ids(self.ros("today")))
-        self.ros("attend", "beta", "park", "--review", TODAY.isoformat())
-        self.assertEqual(self.decision_ids(self.ros("today")).get("beta"), "review_due")
-        # Order within today comes from the attention owner, not from the portfolio.
-        self.add_commitment("### Delta\n\n- id: delta\n- responsibility: lead\n- state: mainline\n"
-                            "- priority: P0\n- schedule_order: 1\n")
-        self.ros("attend", "alpha", "today", "--order", "1")
-        self.ros("attend", "delta", "today", "--order", "2")
-        self.assertEqual([g["commitment_id"] for g in self.ros("today")["today"]], ["alpha", "delta"])
-
-    @unittest.skipUnless(HAS_ATTENTION_OWNER, "no attention owner in this edition")
-    def test_real_events_and_lifecycle_decide_today_and_proposals(self) -> None:
-        self.add_commitment("### Eps\n\n- id: eps\n- responsibility: lead\n- state: closed\n- deadline: 2026-09-20\n\n"
-                            "### Delta\n\n- id: delta\n- responsibility: lead\n- state: queued\n- deadline: 2026-09-18\n\n"
-                            "### Zeta\n\n- id: zeta\n- responsibility: lead\n- state: queued\n- target_date: 2026-09-20\n")
+    def test_cr11_today_derives_only_from_the_research_portfolio(self) -> None:
+        """Today = lead items in mainline plus any open item whose deadline has come, ordered by priority, deadline,
+        then a YYYY-MM-DD target_date; support items in mainline fold into one line; there is no second schedule."""
+        self.add_commitment(
+            "### Delta Lead\n\n- id: delta\n- responsibility: lead\n- state: mainline\n- priority: P1\n- question: Q?\n"
+            "- next_step: Draft the intro\n- last_verified: 2026-09-19\n- stale_after_days: 30\n- target_date: 2026-10-01\n\n"
+            "### Eta Lead\n\n- id: eta\n- responsibility: lead\n- state: mainline\n- priority: P1\n- question: Q?\n"
+            "- next_step: Plan the study\n- last_verified: 2026-09-19\n- stale_after_days: 30\n- target_date: 2026-09-25\n\n"
+            "### Sigma Support\n\n- id: sigma\n- responsibility: support\n- state: mainline\n- priority: P0\n- question: Q?\n"
+            "- next_step: Review the draft\n- last_verified: 2026-09-19\n- stale_after_days: 30\n\n"
+            "### Omega Overdue\n\n- id: omega\n- responsibility: support\n- state: waiting\n- priority: P2\n- deadline: 2026-09-18\n\n"
+            "### Eps Closed\n\n- id: eps\n- responsibility: lead\n- state: closed\n- deadline: 2026-09-10\n\n"
+            "### Zeta Target\n\n- id: zeta\n- responsibility: lead\n- state: queued\n- target_date: 2026-09-19\n")
         view = self.ros("today")
-        self.assertNotIn("eps", self.today_ids(view), "已关闭的项目不进今日")
-        self.assertIn("delta", self.today_ids(view), "已过期的外部截止是真实事件")
-        self.assertNotIn("zeta", {**self.today_ids(view), **self.decision_ids(view)}, "内部目标日不是事件（§3.4）")
-        self.ros("attend", "alpha", "park")
-        view = self.ros("today")
-        self.assertIn(("alpha", "today"), [(p["commitment_id"], p["action"]) for p in view["proposals"]],
-                      "搁置此步不关掉临近截止的提议")
-        self.assertIn("in the past", self.refusal("attend", "alpha", "date", "2026-09-01"))
-        self.assertIn("closed", self.refusal("attend", "eps", "today"))
-
-    @unittest.skipUnless(HAS_ATTENTION_OWNER, "no attention owner in this edition")
-    def test_undo_refuses_to_overwrite_a_later_attention_change(self) -> None:
-        from researchos_server.attention_schedule_store import AttentionScheduleStore
-        self.ros("attend", "alpha", "today")
-        AttentionScheduleStore.create(self.tmp).apply(provider_id="research_portfolio", item_id="alpha",
-                                                      action="schedule", attention_date="2026-09-28", today_order=2)
-        self.assertIn("changed since this action", self.refusal("attend", "alpha", "undo"))
-        self.assertIn("- attention_date: 2026-09-28", (self.tmp / self.ATTENTION).read_text(encoding="utf-8"),
-                      "Desk 的改动保留")
-
-    def vault_files(self) -> dict:
-        """Every vault file outside ros's own runtime records, with its bytes."""
-        runtime = self.tmp / self.config()["runtime_dir"]
-        return {path: path.read_bytes() for path in self.tmp.rglob("*")
-                if path.is_file() and runtime not in path.parents}
-
-    def test_the_public_starter_shows_attention_actions_instead_of_writing(self) -> None:
-        """Soul §5: in the public starter `attend` prints the entry the store would write and writes nothing;
-        the researcher pastes it, and from then on `today` lists Today from that schedule."""
-        self.edit_config(runtime_scope="public_starter")
-        templates = ROOT / "09_templates"  # the template in the repository ros runs from, by its full path: a vault has none
-        no_schedule = self.run_ros("today", json_out=False, lang="en")[1]
-        self.assertNotIn("Today (from the attention schedule", no_schedule, "没有注意力安排时不显示空的今日")
-        self.assertIn("Attention proposals (1; this vault has no attention schedule yet: ros attend <commitment> "
-                      f"today prints the entry, and the schedule starts from the template {templates}/attention-schedule.md)\n"
-                      "  · Alpha Paper: due in 2 day(s) (2026-09-22) and not scheduled for today → ros attend alpha today\n",
-                      no_schedule, "没有注意力安排时也列出提议本身，不只给条数")
-        before = self.vault_files()
-        shown = self.ros("attend", "alpha", "today")
-        self.assertEqual(self.vault_files(), before, "公开 starter 只走复制回退，不写注意力安排")
-        self.assertEqual((shown["promoted"], shown["previous"]), (False, None))
-        self.assertEqual({key: shown["planned"][key] for key in ("attention_date", "status", "last_action")},
-                         {"attention_date": TODAY.isoformat(), "status": "scheduled", "last_action": "schedule"})
-        self.assertTrue(shown["entry"].startswith("### research_portfolio:alpha\n\n- provider_id: research_portfolio\n"))
-        text = self.run_ros("attend", "alpha", "today", json_out=False, lang="en")[1]
-        self.assertIn("Nothing was written: this repository only shows the change. ros attend alpha today puts this entry in "
-                      f"{self.tmp.resolve() / self.ATTENTION}; the file does not exist yet, so start it from "
-                      f"{templates}/attention-schedule.md and add", text)
-        self.assertIn("- attention_date: 2026-09-20\n", text)
-        zh = self.run_ros("attend", "alpha", "today", json_out=False, lang="zh-CN")[1]
-        self.assertIn("未写入：本仓库只显示改动。", zh)
-        self.assertIn(f"先照 {templates}/attention-schedule.zh.md 建立它", zh)
-        self.assertIn(f"注意力安排从模板 {templates}/attention-schedule.zh.md 建立", self.run_ros("today", json_out=False, lang="zh-CN")[1])
-        self.assertFalse((self.tmp / self.ATTENTION).exists())
-        # The researcher pastes the entry into a schedule started from the template.
-        template = ROOT / "09_templates/attention-schedule.md"
-        start = template.read_text(encoding="utf-8") if template.is_file() else "## Items\n\n"
-        self.write(self.ATTENTION, start.rstrip("\n") + "\n\n" + shown["entry"])
-        view = self.ros("today")
-        self.assertEqual(self.today_ids(view), {"alpha": "today"}, "贴入的条目让 today 列出今日")
-        self.assertEqual(view["proposals"], [])
-        listed = self.run_ros("today", json_out=False, lang="en")[1]
-        self.assertIn("Today (from the attention schedule, 1 commitment(s))", listed)
-        self.assertIn("Attention proposals (0; ros attend prints the schedule entry, and you settle one by pasting it)", listed)
-        # A second action replaces the pasted block; undo says how to revert by hand, and nothing is written.
-        before = self.vault_files()
-        parked = self.run_ros("attend", "alpha", "park", json_out=False, lang="en")[1]
-        self.assertIn(", in place of the block that starts with ### research_portfolio:alpha. That block now reads as below", parked)
-        old, new = parked.split("Replace it with:", 1)
-        self.assertIn("- status: scheduled\n", old, "替换前先打印被替换的那一段，留作撤销")
-        self.assertIn("- status: paused\n", new)
-        self.assertIn("put back the old block printed above", new)
-        self.assertNotIn("put back", text, "追加时没有被替换的段，不说放回")
-        undo = self.run_ros("attend", "alpha", "undo", json_out=False, lang="en")[1]
-        self.assertIn("Nothing was written. This repository keeps no record of attention changes", undo)
-        self.assertIn("put back the old block that ros attend printed when it replaced it", undo)
-        self.assertNotIn("Git", undo, "personal_vault 不在 Git 里")
-        self.assertNotIn("Git", self.run_ros("attend", "alpha", "undo", json_out=False, lang="zh-CN")[1])
-        self.assertIn("- attention_date: 2026-09-20", undo, "撤销时给出当前这一段")
-        self.assertIn("Nothing to undo", self.run_ros("attend", "beta", "undo", json_out=False, lang="en")[1])
-        self.assertEqual(self.vault_files(), before)
-        self.assertEqual([r for r in self.ledger().trajectory() if r.get("kind") == "effect"
-                          and any("attention" in c.get("change", "") for c in r["payload"].get("changes", []))], [])
-        if HAS_ATTENTION_OWNER:  # the printed entry is the block the store writes for the same action
-            self.edit_config(runtime_scope="private")
-            (self.tmp / self.ATTENTION).unlink()
-            self.ros("attend", "alpha", "today")
-            written = (self.tmp / self.ATTENTION).read_text(encoding="utf-8").split("## Items\n\n", 1)[1]
-            stamp = re.compile(r"(?m)^- updated_at: .*$")
-            self.assertEqual(stamp.sub("", written), stamp.sub("", shown["entry"]))
-
-    def test_today_names_what_the_schedule_moved_off_today(self) -> None:
-        """Attention Kernel §4.1: a commitment moved to a later day or parked is in neither Today nor To decide,
-        but stays discoverable: `today` names it in one line, by default and with --all, in both editions."""
-        self.add_commitment("### Delta\n\n- id: delta\n- responsibility: lead\n- state: mainline\n- next_step: Draft the intro\n")
-        self.write(self.ATTENTION, "## Items\n\n" + "".join(
-            "\n".join(ros.entry_lines(ros.item_key("research_portfolio", cid), ros.next_record(
-                None, provider_id="research_portfolio", item_id=cid, now=datetime(2026, 9, 20, 9), **plan)[1])) + "\n"
-            for cid, plan in (("alpha", {"action": "schedule", "attention_date": "2026-09-21"}),
-                              ("delta", {"action": "paused", "review_date": "2026-09-30"}))))
-        view = self.ros("today")
-        self.assertNotIn("delta", {**self.today_ids(view), **self.decision_ids(view)})
-        self.assertEqual([(g["commitment_id"], g["attention_state"]) for g in view["later"]],
-                         [("alpha", "upcoming"), ("delta", "paused")])
-        for scope in ("private", "public_starter"):
+        self.assertEqual([g["commitment_id"] for g in view["today"]], ["alpha", "eta", "delta", "omega"],
+                         "按优先级、再按截止、再按目标日排；截止已过的协作项也进今日")
+        self.assertEqual([g["commitment_id"] for g in view["support"]], ["sigma"], "协作推进中的项折叠，不进今日")
+        listed = {g["commitment_id"] for g in view["today"] + view["decision"]}
+        self.assertFalse({"sigma", "eps", "zeta"} & listed, "协作、已关闭与只有目标日的项都不进今日")
+        for scope in ("private", "public_starter"):  # the same derivation in both editions
             self.edit_config(runtime_scope=scope)
-            for flags in ((), ("--all",)):
-                en = self.run_ros("today", *flags, json_out=False, lang="en")[1]
-                self.assertIn("Not in Today (2; ros attend <commitment> today brings one back): "
-                              "later: Alpha Paper (2026-09-21); parked: Delta (review 2026-09-30)\n", en)
+            en = self.run_ros("today", json_out=False, lang="en")[1]
+            self.assertIn("Today (from the research portfolio: lead items in mainline and items whose deadline has come, "
+                          "4 commitment(s))\n  ■ Alpha Paper  [due in 2 day(s)]\n", en)
+            self.assertIn("  ■ Omega Overdue  [waiting, deadline passed 2 day(s) ago]\n", en)
+            self.assertIn("  ■ Eta Lead\n", en, "没有截止（目标日不算）：不标天数")
+            self.assertIn("  ■ Delta Lead\n    (nothing to review) next step: Draft the intro\n", en)
+            self.assertIn("1 support item(s) in mainline, not in Today (ros today --all lists them)\n", en)
+            self.assertNotIn("Sigma Support", en, "折叠的协作项不列名")
+            expanded = self.run_ros("today", "--all", json_out=False, lang="en")[1]
+            self.assertIn("Support items in mainline (1 commitment(s), not in Today)\n  ■ Sigma Support\n", expanded,
+                          "--all 展开折叠的协作项")
             zh = self.run_ros("today", json_out=False, lang="zh-CN")[1]
-            self.assertIn("不在今日（2 项；ros attend <承诺> today 可排回今天）：以后：Alpha Paper（2026-09-21）；搁置：Delta（复看 2026-09-30）", zh)
-        (self.tmp / self.ATTENTION).unlink()
-        self.assertEqual(self.ros("today")["later"], [])
-        self.assertNotIn("Not in Today", self.run_ros("today", json_out=False, lang="en")[1], "没有可列的就不占一行")
+            self.assertIn("今日（来自研究组合：主责推进中与截止已到的项，4 项承诺）\n  ■ Alpha Paper  ［截止还有 2 天］\n", zh)
+            self.assertIn("  ■ Omega Overdue  ［等待、截止已过 2 天］\n", zh)
+            self.assertIn("协作推进中 1 项，不进今日（ros today --all 展开）\n", zh)
+        self.assertEqual(sorted(p.name for p in self.tmp.rglob("*schedule*")), [], "没有第二份日程文件")
 
-    def test_an_unscheduled_commitment_shows_its_next_step_and_how_to_schedule_it(self) -> None:
-        self.add_commitment("### Delta\n\n- id: delta\n- responsibility: lead\n- state: mainline\n- next_step: Draft the intro\n"
-                            "- question: Is the intro framing right?\n- last_verified: 2026-09-20\n- stale_after_days: 30\n")
-        group = next(g for g in self.ros("today")["decision"] if g["commitment_id"] == "delta")
-        self.assertEqual((group["attention_state"], group["items"], group["next_step"]), ("unscheduled", [], "Draft the intro"))
+    def test_a_lead_item_without_a_next_step_or_with_an_overdue_check_goes_to_to_decide(self) -> None:
+        self.add_commitment("### Delta\n\n- id: delta\n- responsibility: lead\n- state: mainline\n- question: Is the intro right?\n"
+                            "- last_verified: 2026-09-19\n- stale_after_days: 30\n\n"
+                            "### Kappa\n\n- id: kappa\n- responsibility: lead\n- state: mainline\n- question: Does it hold?\n"
+                            "- next_step: Rerun the baseline\n- last_verified: 2026-08-01\n- stale_after_days: 14\n")
+        view = self.ros("today")
+        self.assertEqual({g["commitment_id"]: g["reasons"] for g in view["decision"]},
+                         {"delta": ["no_next_step"], "kappa": ["stale"]})
+        self.assertEqual(self.today_ids(view), {"alpha": "mainline"})
         en = self.run_ros("today", json_out=False, lang="en")[1]
-        self.assertIn("  ■ Delta  [unscheduled]\n    (nothing to review) next step: Draft the intro; "
-                      "to schedule it for today: ros attend delta today\n", en)
-        zh = self.run_ros("today", json_out=False, lang="zh-CN")[1]
-        self.assertIn("（没有要复核的事项）下一步：Draft the intro；排到今天：ros attend delta today", zh)
+        self.assertIn("  ■ Delta  [no next step]\n    (nothing to review, and no next step: write next_step in the research "
+                      "portfolio)\n", en)
+        self.assertIn("  ■ Kappa  [verification overdue]\n", en)
+        self.assertIn("  ■ Delta  ［没有下一步］\n", self.run_ros("today", json_out=False, lang="zh-CN")[1])
+        # Writing the next step (a fact-class field) is what brings it back to Today; nothing is scheduled.
+        text = (self.tmp / "06_active_context/research-portfolio.md").read_text(encoding="utf-8")
+        self.write("06_active_context/research-portfolio.md",
+                   text.replace("- question: Is the intro right?\n", "- question: Is the intro right?\n- next_step: Draft the intro\n"))
+        self.assertIn("delta", self.today_ids(self.ros("today")))
+
+    def test_attend_is_an_unknown_command(self) -> None:
+        stderr = io.StringIO()
+        with redirect_stderr(stderr), self.assertRaises(SystemExit) as caught:
+            ros.main(["--root", str(self.tmp), "attend", "alpha", "today"])
+        self.assertEqual(caught.exception.code, 2)
+        self.assertIn("invalid choice: 'attend'", stderr.getvalue())
 
     def test_context_excludes_private_nodes_and_records_delivery(self) -> None:
         self.label_internal("01_knowledge/projects/alpha.md", "06_active_context/research-portfolio.md")
@@ -3745,7 +3636,7 @@ class RosKernelTest(unittest.TestCase):
         draft = self.tmp / "draft.md"
         draft.write_text("> [!judgment] j-en\n> Conclusion: Occlusion first\n> Basis: alpha-project\n", encoding="utf-8")
         shown = self.run_ros("today", json_out=False, lang="en")[1]
-        self.assertIn("Today (from the attention schedule", shown)
+        self.assertIn("Today (from the research portfolio", shown)
         self.assertNotIn("今日", shown)
         self.run_ros("propose", "judgment", "--file", str(draft), "--target", "01_knowledge/projects/beta.md",
                  json_out=False, lang="en")
@@ -3760,7 +3651,7 @@ class RosKernelTest(unittest.TestCase):
         """English headings, markers and proposal rows use ASCII punctuation; Chinese keeps full-width."""
         full_width = re.compile("[（）［］：]")
         shown = self.run_ros("today", json_out=False, lang="en")[1]
-        self.assertRegex(shown.split("To decide", 1)[1], r"■ [^\n]+  \[")  # a commitment's attention marker
+        self.assertRegex(shown.split("Today (", 1)[1], r"■ [^\n]+  \[")  # a commitment's marker (its deadline)
         self.assertEqual(full_width.findall(shown), [], shown)
         pack = self.run_ros("context", "commitment:alpha", json_out=False, lang="en")[1]
         self.assertIn("# Alpha (01_knowledge/projects/alpha.md@", pack)
@@ -4003,57 +3894,33 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("结果：完成（complete）；收尾时待办 0，待答或延期 0\n", zh)
         self.assertNotIn("全部列在下面", zh)
 
-    def test_attend_under_a_hand_set_private_scope_without_the_writer_stops_and_writes_nothing(self) -> None:
-        """A public install whose config/ros.json is edited to runtime_scope "private" has no attention writer:
-        attend stops with a message instead of a ModuleNotFoundError, before reading or writing anything."""
-        from unittest.mock import patch
-        from researchos_data.attention_schedule import private_writer
-        self.ros("today")
-        before = {path: path.read_bytes() for path in self.tmp.rglob("*") if path.is_file()}
-        with patch.dict(sys.modules, {"researchos_server.attention_schedule_store": None}):
-            self.assertIsNone(private_writer())
-            en = self.run_ros("attend", "alpha", "today", lang="en", expect=SystemExit)[0]
-            zh = self.run_ros("attend", "alpha", "today", lang="zh-CN", expect=SystemExit)[0]
-        config = self.tmp.resolve() / "config" / "ros.json"
-        self.assertEqual(en, f'ros attend stopped and wrote nothing: {config} sets runtime_scope to "private", but this '
-                         "installation does not ship the private attention writer (scripts/researchos_server/"
-                         "attention_schedule_store.py). The public starter uses the copy fallback: ros attend prints the "
-                         "entry and you paste it into the attention schedule. Set runtime_scope in "
-                         f'{config} back to "public_starter" and run it again.')
-        self.assertTrue(zh.startswith(f'ros attend 停止，什么也没写：{config} 把 runtime_scope 设成了 "private"'), zh)
-        self.assertIn('改回 "public_starter" 再运行', zh)
-        self.assertEqual({path: path.read_bytes() for path in self.tmp.rglob("*") if path.is_file()}, before,
-                         "nothing written: not the schedule, not the ledger")
-        import types
-        with patch.dict(sys.modules, {"researchos_server.attention_schedule_store": types.ModuleType("broken")}):
-            with self.assertRaises(ImportError, msg="a writer that is there but broken is a fault, not a missing edition"):
-                private_writer()
-
     def park(self, cid: str) -> None:
-        """The attention schedule entry `ros attend <cid> park` prints, pasted as the researcher would."""
-        self.write(self.ATTENTION, "## Items\n\n" + "\n".join(ros.entry_lines(ros.item_key("research_portfolio", cid), ros.next_record(
-            None, provider_id="research_portfolio", item_id=cid, now=datetime(2026, 9, 20, 9), action="paused")[1])) + "\n")
+        """Set a commitment aside the way the researcher does now: its state in the portfolio becomes paused."""
+        path = self.tmp / "06_active_context/research-portfolio.md"
+        text = path.read_text(encoding="utf-8")
+        start = text.index(f"- id: {cid}\n")
+        self.write("06_active_context/research-portfolio.md",
+                   text[:start] + text[start:].replace("- state: mainline\n", "- state: paused\n", 1))
 
     def test_a_parked_commitment_whose_basis_changed_is_listed_under_to_decide(self) -> None:
-        """Parking a commitment hides its routine items, never a judgment whose basis changed: the
-        commitment comes back under To decide, marked parked, instead of only in the Not in Today line."""
+        """Setting a commitment aside (state paused) hides its routine items, never a judgment whose basis
+        changed: the commitment comes back under To decide, marked parked."""
+        self.park("alpha")
         self.add_alpha_judgment()
         self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
-        self.park("alpha")
         view = self.ros("today")
-        self.assertNotIn("alpha", self.decision_ids(view), "parked, with nothing about a judgment: it rests")
-        self.assertIn("alpha", [g["commitment_id"] for g in view["later"]])
+        self.assertNotIn("alpha", {**self.today_ids(view), **self.decision_ids(view)}, "parked, with nothing about a judgment: it rests")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         view, text = self.capture_ros("--lang", "en", "today")
         self.assertEqual(self.decision_ids(view), {"alpha": "paused"})
         group = view["decision"][0]
         self.assertIn("basis_recheck", [row["rule_id"] for row in group["items"]])
-        self.assertNotIn("alpha", [g["commitment_id"] for g in view["later"]], "listed once, under To decide")
-        self.assertIn("To decide (1 commitment(s): unscheduled, needing a next step, due for review, or with a judgment "
-                      "item waiting on you)\n  ■ Alpha Paper  [parked]\n", text)
+        self.assertIn("To decide (1 commitment(s): a lead item in mainline with no next step or an overdue verification, "
+                      "or with a judgment item waiting on you)\n  ■ Alpha Paper  [parked, due in 2 day(s), judgment waiting]\n", text)
         self.assertIn('The basis of judgment "Do not extend the benchmark" changed', text)
         zh = self.run_ros("today", json_out=False, lang="zh-CN")[1]
-        self.assertIn("待判断（1 项承诺：未安排、需定下一步、复核到期，或有判断事项等你处理）\n  ■ Alpha Paper  ［搁置］\n", zh)
+        self.assertIn("待判断（1 项承诺：主责推进中但没有下一步或核实已过期，或有判断事项等你处理）\n"
+                      "  ■ Alpha Paper  ［搁置、截止还有 2 天、判断待处理］\n", zh)
         rest = [row for row in view["completion"]["unfinished"] if row["issue_id"] not in {r["issue_id"] for r in group["items"]}]
         self.assertTrue(rest, "beta (waiting) still has items that today does not expand")
         self.assertIn(f"({len(rest)} of them not shown today, in Beta Survey; ros today --all lists them)", text,

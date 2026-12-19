@@ -23,7 +23,6 @@
     "missing_question_per_day": 2
   },
   "deadline_warning_days": 7,
-  "immediate_deadline_days": 3,
   "context": {
     "max_chars": 40000
   },

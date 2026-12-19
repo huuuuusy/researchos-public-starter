@@ -409,9 +409,6 @@ def vault_check(vault: Path, language: str = "en") -> list[str]:
             problems.append(say["original"].format(card=relative, path=original))
         for key, values in vault_reminders(text, str(meta.get("type", "")).strip(), date.today()):
             problems.append(say[key].format(card=relative, **values))
-    schedule = vault / "06_active_context" / "work_state" / "attention-schedule.md"
-    keys = re.findall(r"^### (\S+)", schedule.read_text(encoding="utf-8"), flags=re.M) if schedule.is_file() else []
-    problems.extend(say["duplicate"].format(key=key) for key in sorted({key for key in keys if keys.count(key) > 1}))
     return problems
 
 

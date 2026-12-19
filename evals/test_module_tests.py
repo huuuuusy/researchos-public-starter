@@ -41,7 +41,6 @@ EXEMPT = {
     "researchos_adapters/runner_permissions.py": "covered by test_codex_runner_usage.py and test_ros_kernel.py",
     "researchos_adapters/work_session_result.py": "no direct test; the private edition exercises it in test_composition_result_recovery.py",
     "researchos_adapters/writeback.py": "covered by test_ros_kernel.py (`ros admit` and `ros close`)",
-    "researchos_server/attention_schedule_store.py": "covered by test_attention_schedule.py",
     "researchos_server/auto_update_runner.py": "covered by test_evolution_control.py and test_maintenance_composition.py",
     "researchos_server/codex_runner.py": "covered by test_codex_runner_usage.py",
     "researchos_server/evolution_planner.py": "covered by test_evolution_control.py",

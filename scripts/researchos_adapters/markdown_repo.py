@@ -21,7 +21,6 @@ from pathlib import Path
 
 from researchos_kernel.judgments import Judgment, parse_judgments, strip_judgments
 from researchos_kernel.messages import t
-from researchos_kernel.triage import LIFECYCLE
 
 # Soul §4: a source without a sensitivity label is an unrecognized level, so it is not delivered as internal.
 UNLABELED = "unlabeled"
@@ -352,7 +351,7 @@ def portfolio_problems(root: Path, config: dict, commitments: dict) -> list:
     if portfolio and not (root / portfolio).is_file():
         return [{"id": "", "line": 0, "field": "portfolio", "value": portfolio, "valid": [],
                  "text": t(lang, "portfolio.portfolio", value=portfolio)}]
-    states = list(dict.fromkeys([*config.get("active_states", []), *LIFECYCLE]))
+    states = list(dict.fromkeys([*config.get("active_states", []), "closed", "waiting", "paused"]))
     rows = []
     for commitment in sorted(commitments.values(), key=lambda c: c.line):
         unusable = []

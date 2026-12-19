@@ -81,14 +81,14 @@
     },
     {
       "id": "research_portfolio_attention",
-      "intended_transformation": "Turn registered project state into one bounded attention decision while preserving responsibility, support engagement, lifecycle, action state, and evidential freshness as separate distinctions.",
-      "unit_of_analysis": "one project portfolio snapshot and one selected next attention item",
+      "intended_transformation": "Derive Today from the registered portfolio alone (lead items in mainline, plus any open item whose deadline has come) while preserving responsibility, support engagement, lifecycle, action state, and evidential freshness as separate distinctions.",
+      "unit_of_analysis": "one project portfolio snapshot and the Today it derives",
       "context_envelope": ["registered portfolio authority", "current lifecycle and action states", "explicit responsibility, support engagement, date, and coverage evidence"],
-      "evidence_criteria": ["lead and support remain distinct", "ongoing and temporary support remain inspectable without changing accountability", "one next item is traceable to its project", "projection does not mutate project authority"],
+      "evidence_criteria": ["lead and support remain distinct", "ongoing and temporary support remain inspectable without changing accountability", "every Today item is traceable to its portfolio fields", "derivation does not mutate project authority", "no second schedule exists"],
       "known_failures": ["project lists are counted as responsibilities", "support engagement is flattened into responsibility or action state", "whole projects become calendar tasks", "stale or incomplete projections become current complete state"],
-      "authority_boundary": "The canonical portfolio owns responsibility and lifecycle; attention surfaces only project a current choice.",
-      "review_triggers": ["portfolio_contract_change", "responsibility_vocabulary_change", "engagement_vocabulary_change", "attention_projection_change"],
-      "retirement_condition": "Retire when portfolio-to-attention projection is provided by a smaller owner with identical responsibility and lifecycle semantics."
+      "authority_boundary": "The canonical portfolio owns responsibility, lifecycle and what Today holds; Today is a read-only derivation and there is no second schedule.",
+      "review_triggers": ["portfolio_contract_change", "responsibility_vocabulary_change", "engagement_vocabulary_change", "today_derivation_change"],
+      "retirement_condition": "Retire when the portfolio-to-Today derivation is provided by a smaller owner with identical responsibility and lifecycle semantics."
     },
     {
       "id": "research_context_routing",

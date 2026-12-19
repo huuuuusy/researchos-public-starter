@@ -11,7 +11,6 @@
         (recheck --card, admit --card and admit --reconfirm-source need runtime_scope private)
     ros admit --rollback <transaction>  undo one admitted write
     ros receipt <closure receipt id>  look up one episode closure receipt
-    ros attend <commitment> today|tomorrow|date YYYY-MM-DD|park [--review D]|complete-step|undo
     ros answer <question> satisfied|unsatisfied|narrow|cancel --reason R|defer --until D|--trigger E
     ros decide <requirement> defer --until YYYY-MM-DD | cancel --reason R | reopen | confirm   (several ids: confirm)
     ros run judgment --target T --executor provider:<id>|copy_packet [--instruction I] [--session <id>]
@@ -21,7 +20,7 @@
     ros rules [--check]              rule table and open requirements per rule
 
 Most commands first run one boundary; `receipt`, `propose rule`, `admit --rollback`, `collect --abandon`
-and the public starter's `attend` do not. Nothing runs in the background.
+do not. Nothing runs in the background.
 Two things are called an episode: a session in the ledger (`today` opens one, `close` ends it;
 a rule revision's source_episodes name them) and an episode card in Markdown, which
 `propose episode-close` closes.
@@ -60,16 +59,14 @@ from researchos_kernel.judgments import parse_judgments  # noqa: E402
 from researchos_kernel.atomic_files import atomic_write_text  # noqa: E402
 from researchos_kernel.ledger import (OPEN_STATUSES, SCOPE_INTENT, binding, digest, landed_or_undone,  # noqa: E402
                                      now_iso, requirement_binding)
-from researchos_kernel.messages import MESSAGES, language, later_line, name_list, t, unknowns_line  # noqa: E402
-from researchos_data.attention_schedule import (ATTENTION_PATH, AttentionScheduleError, entry_lines, item_key,  # noqa: E402
-                                               next_record, private_writer, project_items, read_attention_schedule)
+from researchos_kernel.messages import MESSAGES, language, name_list, t, unknowns_line  # noqa: E402
 from researchos_kernel.admission_state import initial_admission_state, transition_admission_state  # noqa: E402
 from researchos_kernel.candidate_envelope import normalize_candidate_envelope  # noqa: E402
 from researchos_adapters.filesystem_staging import (FilesystemStagingError, begin_canonical_staging,  # noqa: E402
                                                   rollback_artifact_mutation)
 from researchos_kernel.rules import PURPOSE_VERSION, judgment_status, load_rules, relayed_only, write_class  # noqa: E402
 from researchos_kernel import scope as scope_axis  # noqa: E402
-from researchos_kernel.triage import triage  # noqa: E402
+from researchos_kernel.triage import DEADLINE_SOON_DAYS, triage  # noqa: E402
 
 SESSION_KEEP = 20
 
@@ -270,16 +267,6 @@ def session_completion(ctx: "Context", result, started: dict, session_id: str) -
                       unknowns=getattr(result, "unknowns", {}))
 
 
-PROVIDER = "research_portfolio"
-
-
-def _attention(ctx: Context, snapshot) -> dict:
-    """commitment id -> its attention projection, read from the vault's attention schedule (Attention Kernel §6).
-    Without a schedule file every commitment reads as unscheduled; invested ones still surface as today judgments."""
-    return project_items(ctx.root, PROVIDER, {cid: dict(c.fields) for cid, c in snapshot.commitments.items()},
-                         today=ctx.today) if (ctx.root / ATTENTION_PATH).is_file() else {}
-
-
 def _intent(for_commitment: str | None) -> str:
     """A session's one bounded intent: a commitment, or the whole frozen scope."""
     return f"commitment:{for_commitment}" if for_commitment else SCOPE_INTENT
@@ -363,8 +350,7 @@ def cmd_today(ctx: Context, args) -> int:
     if (same := [sid for sid in _open_today(ctx, known) if known[sid]["intent"] == intent]) and (started := _session_start(ctx, same[-1])) \
             and _field_changes(ctx, started, session_snapshot(result), same[-1])[2]:
         result = ctx.refresh()
-    view = triage(result, ctx.config, ctx.today, only_commitment=args.for_commitment or "",
-                  attention=_attention(ctx, result.snapshot))
+    view = triage(result, ctx.config, ctx.today, only_commitment=args.for_commitment or "")
     view["questions"] = _open_questions(ctx, result, args.for_commitment or "")
     # The date part is the session's day (the real date unless --today pins one), so the id and its day agree.
     session_id = f"{ctx.today:%Y%m%d}T{datetime.now():%H%M%S}-{uuid.uuid4().hex[:4]}"
@@ -460,7 +446,7 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
         # CC-6: the running episode keeps the spec it froze; a changed spec is the next episode's.
         lines.append("  ! " + t(L, "today.spec_changed", parts=", ".join(data["spec_changes_pending"])))
     listed = {row["issue_id"] for group in data["today"] + data["decision"] for row in group["items"]}  # the rest are not shown today
-    hidden = [{"commitment_title": t(L, "network"), "items": data["network"]}] + data["needs_review"]
+    hidden = [{"commitment_title": t(L, "network"), "items": data["network"]}] + data["support"] + data["needs_review"]
     rest = [row["issue_id"] for row in status["unfinished"] if row["issue_id"] not in listed]
     lines.append(t(L, "today.completion", unfinished=len(status["unfinished"]), held=len(status["held"]), waiting=len(status["waiting"]),
                    rest=t(L, "today.completion.rest", n=len(rest), where=name_list(L, [g["commitment_title"] for g in hidden if any(
@@ -483,7 +469,7 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
         lines += head + ["  ! " + row["text"] for row in rows] + [""]
 
     def group(row: dict) -> list:
-        return _render_group(L, row, marker=t(L, f"attention.{row['attention_state']}"))
+        return _render_group(L, row, marker=_marker(L, row))
 
     def question(row: dict) -> list:
         why = t(L, f"why.{row['why']}") if f"why.{row['why']}" in MESSAGES[language(L)] else row["why"]
@@ -497,18 +483,16 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
         rows = data[key]
         return ([t(L, head or f"today.{key}", n=len(rows), templates=ROOT / "09_templates")] + (["  " + t(L, "none")] if not rows else [])
                 + [line for row in rows for line in render(row)] + [""])
-    # Today comes from the attention owner and is never truncated; triage only adds its proposals.
-    copy_only = ctx.runtime_scope == "public_starter"  # Soul §5: here ros attend prints the entry to paste
-    no_schedule = copy_only and not show_all and not (ctx.root / ATTENTION_PATH).is_file()  # none started yet
-    lines += ([] if no_schedule and not data["today"] else section("today", group)) + section("decision", group)
-    lines += [later_line(L, data["later"]), ""] * bool(data["later"]) + section("questions", question)  # later and parked stay named
+    # Today is derived from the research portfolio and never truncated; support items in mainline fold into one line.
+    copy_only = ctx.runtime_scope == "public_starter"
+    lines += section("today", group) + section("decision", group)
+    if data["support"]:
+        lines += section("support", group, "today.support.title") if show_all else [t(L, "today.support", n=len(data["support"])), ""]
+    lines += section("questions", question)
     if data["waiting_on_trigger"]:
         lines.append(t(L, "today.waiting", n=len(data["waiting_on_trigger"])))
         lines += [f"  … [{row['short_id']}] {row['summary']} — {t(L, 'trigger.date', date=row['trigger'][5:]) if row['trigger'].startswith('date:') else row['trigger']}" for row in data["waiting_on_trigger"]]
         lines.append("")
-    colon = ": " if L == "en" else "："
-    lines += [] if no_schedule and not data["proposals"] else section("proposals", lambda row: [
-        f"  · {row['commitment_title']}{colon}{row['reason']} → {row['command']}"], ("today.proposals." + ("start" if no_schedule else "copy")) * copy_only)
     elsewhere = sum(len(row["items"]) for row in data["needs_review"]) + len(data["network"])
     if show_all:
         lines.append(t(L, "today.elsewhere.title", n=elsewhere))
@@ -537,12 +521,26 @@ def _fill(lang: str, action: str, row: dict) -> str:
     return action
 
 
+def _marker(lang: str, group: dict) -> str:
+    """What sets a commitment apart in its region: a deadline within a week, why it waits on a decision,
+    and a state other than mainline."""
+    days, parts = group.get("deadline_days"), []
+    if group.get("state", "mainline") not in {"mainline", ""}:
+        parts.append(t(lang, "today.state." + group["state"]))
+    if days is not None and days <= DEADLINE_SOON_DAYS:
+        parts.append(t(lang, "today.due.past", n=-days) if days < 0 else t(lang, "today.due.today") if days == 0
+                     else t(lang, "today.due.soon", n=days))
+    parts += [t(lang, "today.reason." + reason) for reason in group.get("reasons", [])]
+    return (", " if lang == "en" else "、").join(parts)
+
+
 def _render_group(lang: str, group: dict, *, marker: str) -> list:
     bracket = "[{}]" if lang == "en" else "［{}］"
     lines = [f"  ■ {group['commitment_title']}" + ("  " + bracket.format(marker) if marker else "")]
-    if not group["items"]:  # say what moves it on: its next step, and for an unscheduled one how to schedule it
-        lines.append("    " + (t(lang, "today.next_step", step=group["next_step"]) if group.get("next_step") else t(lang, "today.no_items"))
-                     + t(lang, "today.schedule_hint", id=group.get("commitment_id")) * (group.get("attention_state") == "unscheduled"))
+    if not group["items"]:  # say what moves it on: its next step, or that it has none
+        lines.append("    " + (t(lang, "today.next_step", step=group["next_step"]) if group.get("next_step")
+                                else t(lang, "today.no_next_step") if "no_next_step" in group.get("reasons", [])
+                                else t(lang, "today.no_items")))
     for row in group["items"]:
         lines.append(f"    · [{row['short_id']}] {row['summary']}")
         lines += [f"        {detail}" for detail in row["details"][:3]]
@@ -551,18 +549,17 @@ def _render_group(lang: str, group: dict, *, marker: str) -> list:
     return lines
 
 
-def _date_arg(value: str | None, flag: str, *, today: date, after_today: bool) -> date:
-    """A YYYY-MM-DD argument that names a real day: after today (a deferral) or not in the past (a
-    schedule). Every date ros takes passes here, so `2026-02-30` or a past day is refused everywhere."""
+def _date_arg(value: str | None, flag: str, *, today: date) -> date:
+    """A YYYY-MM-DD argument that names a real day after today (a deferral). Every date ros takes
+    passes here, so `2026-02-30`, today or a past day is refused everywhere."""
     try:
         day = date.fromisoformat(value) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value or "") else None
     except ValueError:
         day = None
     if day is None:
         raise SystemExit(f"{flag} must be a real date YYYY-MM-DD")
-    if day < today or (after_today and day == today):
-        raise SystemExit(f"{flag} {day.isoformat()} " + ("must be after today" if after_today
-                                                         else "is in the past; it must be today or later"))
+    if day <= today:
+        raise SystemExit(f"{flag} {day.isoformat()} must be after today")
     return day
 
 
@@ -620,7 +617,7 @@ def cmd_answer(ctx: Context, args) -> int:
     if option in {"cancel", "satisfied"} and not args.reason:
         raise SystemExit(f"answer {option} needs --reason")
     if option == "defer":
-        until = _date_arg(args.until, "--until", today=ctx.today, after_today=True) if args.until else None
+        until = _date_arg(args.until, "--until", today=ctx.today) if args.until else None
         if until:
             trigger = f"date:{until.isoformat()}"
         elif args.trigger:
@@ -666,81 +663,6 @@ def cmd_answer(ctx: Context, args) -> int:
                                        "reason": args.reason or ""})
     return emit(args, {"ask_id": ask_id, "answer": option, "reopen_trigger": trigger,
                        "permission_state": channel[0]}, t(ctx.lang, "answer.done", id=ask_id[:10], option=option))
-
-
-# -- attend: the only way ros changes attention ------------------------------------------
-def cmd_attend(ctx: Context, args) -> int:
-    """Apply one attention action through the attention owner (Attention Kernel §5–§6).
-
-    A clearly named action is itself the researcher's confirmation (§5); it writes only the
-    attention schedule, never the portfolio, and every action can be undone."""
-    from datetime import timedelta
-    # The public starter stays read-only (Soul §5): read the snapshot without running a boundary.
-    copy_only = ctx.runtime_scope == "public_starter"
-    writer = None if copy_only else private_writer()  # None in a public install hand-set to private: it stops below, having written nothing
-    snapshot = build_snapshot(ctx.root, ctx.config, None)[0] if copy_only or not writer else ctx.boundary().snapshot
-    cid = args.commitment.split(":", 1)[-1]
-    commitment = snapshot.commitments.get(cid)
-    if not commitment:
-        raise SystemExit(f"unknown commitment: {args.commitment}")
-    if commitment.state == "closed" and args.action != "undo":
-        raise SystemExit(f"{cid} is closed; reopen the project before scheduling it")
-    if args.action == "undo" and not copy_only:
-        trajectory = ctx.ledger.trajectory()
-        undone = {row["payload"].get("detail", {}).get("undoes") for row in trajectory if row.get("kind") == "effect"
-                  and any(c.get("change") == "attention_undone" for c in row["payload"].get("changes", []))}
-        last = next((row for row in reversed(trajectory) if row.get("kind") == "effect" and row["id"] not in undone
-                     and any(c.get("change") == "attention_set" and c.get("object_id") == f"commitment:{cid}"
-                             for c in row["payload"].get("changes", []))), None)
-        if not last:
-            raise SystemExit(f"no attention action to undo for {cid}")
-        plan = {"action": "restore", "previous": last["payload"]["detail"]["previous"],
-                "expected": last["payload"]["detail"]["record"]}
-    elif args.action != "undo":
-        plan = {"provider_id": PROVIDER, "item_id": cid}
-        if args.action in {"today", "tomorrow", "date"}:
-            day = {"today": ctx.today, "tomorrow": ctx.today + timedelta(days=1)}.get(args.action) \
-                or _date_arg(args.value, "attend <commitment> date", today=ctx.today, after_today=False)
-            plan.update(action="schedule", attention_date=day.isoformat(), today_order=args.order or 0)
-        elif args.action == "park":
-            _date_arg(args.review, "--review", today=ctx.today, after_today=False) if args.review else None
-            plan.update(action="paused", review_date=args.review or "")
-        elif args.action == "complete-step":
-            plan.update(action="complete_step", next_step=commitment.get("next_step"))
-    if not copy_only and writer is None:  # the arguments were checked first; no boundary ran, so nothing was written
-        raise SystemExit(t(ctx.lang, "attend.no_writer", config=ctx.root / "config" / "ros.json"))
-    try:
-        if copy_only:
-            # Soul §5 copy fallback: the entry the store would write, built by the same code, printed to paste; nothing is written or
-            # recorded. The file keeps no history, so a replacement first prints the block it replaces: that copy is the way back.
-            path, key = ctx.root / ATTENTION_PATH, item_key(PROVIDER, cid)
-            current = read_attention_schedule(ctx.root)["items_by_key"].get(key)
-            record = None if args.action == "undo" else next_record(current, now=datetime.now().astimezone(), **plan)[1]
-            (old, entry), how, L = ("\n".join(entry_lines(key, row)) if row else "" for row in (current, record or current)), "replace" if current else "add", ctx.lang
-            text = (t(L, "attend.copy_fallback", id=cid, action=args.action, path=path) + t(L, "attend.copy_where." + (how if current or path.is_file() else "new"), block=key, templates=ROOT / "09_templates")
-                    + "\n\n" + (old + "\n" + t(L, "attend.copy_new") + "\n\n") * bool(current) + entry + "\n" + t(L, "attend.copy_next") + t(L, "attend.copy_next." + how)) \
-                if record else t(L, "attend.copy_undo" if current else "attend.copy_undo_none", id=cid, block=key, path=path) + "\n\n" * bool(entry) + entry
-            return emit(args, {"promoted": False, "commitment": cid, "action": args.action, "path": str(path), "previous": current,
-                               "planned": record, "entry": entry}, text)
-        store = writer.create(ctx.root)
-        if plan.get("action") == "restore":
-            outcome = store.restore(provider_id=PROVIDER, item_id=cid, previous=plan["previous"], expected_current=plan["expected"])
-            outcome["previous"] = plan["previous"]
-        else:
-            outcome = store.apply(**plan)
-    except AttentionScheduleError as error:
-        raise SystemExit(f"attention action refused: {error}")
-    with ctx.ledger.lock():
-        if args.action == "undo":
-            ctx.ledger.effect("", [{"object_id": f"commitment:{cid}", "change": "attention_undone",
-                                    "path": outcome.get("path", "")}], detail={"undoes": last["id"]})
-        else:
-            ctx.ledger.effect("", [{"object_id": f"commitment:{cid}", "change": "attention_set",
-                                    "path": outcome["path"], "content_id": str((outcome.get("record") or {}).get("status", ""))}],
-                              detail={"action": args.action, "record": outcome.get("record"),
-                                      "previous": outcome.get("previous")})
-    return emit(args, {"commitment": cid, "action": args.action, "record": outcome.get("record")},
-                t(ctx.lang, "attend.done", id=cid, action=args.action))
 
 
 # -- close ---------------------------------------------------------------------------
@@ -1763,7 +1685,7 @@ def cmd_decide(ctx: Context, args) -> int:
     payload = {"action": args.action, "reason": args.reason or ""}
     until = ""
     if args.action == "defer":
-        payload["until"] = until = _date_arg(args.until, "--until", today=ctx.today, after_today=True).isoformat()
+        payload["until"] = until = _date_arg(args.until, "--until", today=ctx.today).isoformat()
     if args.action == "cancel" and not args.reason:
         raise SystemExit("cancel needs --reason")
     registry = ctx.boundary().requirements.get(issue_id, {})
@@ -1836,8 +1758,8 @@ def cmd_state(ctx: Context, args) -> int:
         resolved, _ = snapshot.resolve(ref) if ref else ("", "")
         if resolved and resolved not in evidence:
             evidence.append(resolved)
-    view = triage(result, ctx.config, ctx.today, only_commitment=commitment.id, attention=_attention(ctx, snapshot))
-    open_rows = [row for group in view["today"] + view["decision"] + view["needs_review"] for row in group["items"]]
+    view = triage(result, ctx.config, ctx.today, only_commitment=commitment.id)
+    open_rows = [row for group in view["today"] + view["decision"] + view["support"] + view["needs_review"] for row in group["items"]]
     data = {"commitment_id": commitment.id, "title": commitment.title, "Q": commitment.get("question"),
             "E": evidence,
             "J": [{"id": j.id, "conclusion": j.conclusion, "path": j.path,
@@ -2147,12 +2069,6 @@ def main(argv=None) -> int:
     p.add_argument("--until", default="")
     p.add_argument("--trigger", default="")
     p.add_argument("--reason", default="")
-    p = command("attend")
-    p.add_argument("commitment")
-    p.add_argument("action", choices=["today", "tomorrow", "date", "park", "complete-step", "undo"])
-    p.add_argument("value", nargs="?", default="")
-    p.add_argument("--review", default="")
-    p.add_argument("--order", type=int, default=0)
     args = parser.parse_args(argv)
     root = args.root.resolve()
     if not (root / "config" / "ros.json").is_file():
@@ -2167,7 +2083,7 @@ def main(argv=None) -> int:
     handler = {"today": cmd_today, "close": cmd_close, "propose": cmd_propose, "admit": cmd_admit,
                "decide": cmd_decide, "state": cmd_state, "context": cmd_context, "rules": cmd_rules,
                "run": cmd_run, "collect": cmd_collect,
-               "receipt": cmd_receipt, "attend": cmd_attend, "answer": cmd_answer, "recheck": cmd_recheck}[args.command]
+               "receipt": cmd_receipt, "answer": cmd_answer, "recheck": cmd_recheck}[args.command]
     return handler(ctx, args)
 
 

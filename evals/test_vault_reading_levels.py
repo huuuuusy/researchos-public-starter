@@ -180,10 +180,6 @@ class VaultReadingLevelsTest(unittest.TestCase):
         self.assertIn("sensitivity is 'Internal'", problems)
         self.assertIn("ends with a # comment", problems)
         self.assertIn("check the summary again", problems)
-        schedule = self.vault / "06_active_context" / "work_state" / "attention-schedule.md"
-        schedule.parent.mkdir(parents=True, exist_ok=True)
-        schedule.write_text("### research_portfolio:x\n\n- item_id: x\n\n### research_portfolio:x\n\n- item_id: x\n", encoding="utf-8")
-        self.assertIn("research_portfolio:x has more than one entry", "\n".join(build_public_starter_data.vault_check(self.vault)))
 
     def test_vault_check_reminds_of_the_maintenance_habits(self) -> None:
         style = self.vault / "03_cognition" / "style" / "writing.md"
