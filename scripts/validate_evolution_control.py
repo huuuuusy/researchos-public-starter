@@ -43,7 +43,9 @@ def relative_write_allowed(path: str, allowed_prefixes: tuple[str, ...]) -> bool
 
 def failures() -> list[str]:
     issues: list[str] = []
-    required_paths = (CONTRACT_PATH, DOC_EN, DOC_ZH, PLANNER_PATH, RUNNER_PATH, CLI_PATH, PLUGIN_MANIFEST_PATH, SERVER_PATH, MAINTENANCE_FACADE_PATH, MAINTENANCE_CLIENT_PATH, MAINTENANCE_WORKBENCH_PATH, MAINTENANCE_VIEW_PATH, INDEX_PATH, STYLE_PATH, APP_PATH, SYSTEM_PLUGIN_PATH)
+    dashboard_paths = (MAINTENANCE_CLIENT_PATH, MAINTENANCE_WORKBENCH_PATH, MAINTENANCE_VIEW_PATH, INDEX_PATH, STYLE_PATH, APP_PATH, SYSTEM_PLUGIN_PATH)
+    has_dashboard = (ROOT / "dashboard").is_dir()  # v1.7: the Dashboard is being retired
+    required_paths = (CONTRACT_PATH, DOC_EN, DOC_ZH, PLANNER_PATH, RUNNER_PATH, CLI_PATH, PLUGIN_MANIFEST_PATH, SERVER_PATH, MAINTENANCE_FACADE_PATH) + (dashboard_paths if has_dashboard else ())
     for path in required_paths:
         if not path.exists():
             issues.append(f"missing public evolution control file: {path.relative_to(ROOT)}")
@@ -135,30 +137,32 @@ def failures() -> list[str]:
             issues.append(f"public dashboard evolution integration missing: {token}")
     if '"execution_allowed": not demo_read_only' not in MAINTENANCE_FACADE_PATH.read_text(encoding="utf-8"):
         issues.append("public evolution facade must keep demo projection read-only")
-    client_source = MAINTENANCE_CLIENT_PATH.read_text(encoding="utf-8")
-    workbench_source = MAINTENANCE_WORKBENCH_PATH.read_text(encoding="utf-8")
-    view_source = MAINTENANCE_VIEW_PATH.read_text(encoding="utf-8")
     runner_source = RUNNER_PATH.read_text(encoding="utf-8")
-    if "loadEvolutionPlan" not in client_source or "JSON.stringify({ plan_id: planId })" not in client_source:
-        issues.append("public maintenance client must confirm an exact current plan")
-    if "decideEvolutionPlan" not in client_source or "JSON.stringify({ plan_id: planId, decision })" not in client_source:
-        issues.append("public maintenance client must send an exact manual-candidate decision")
-    if "bindEvolutionDecisionEvents" not in workbench_source or 'querySelectorAll("[data-evolution-decision]")' not in workbench_source:
-        issues.append("public maintenance workbench must bind explicit manual-candidate decisions")
-    app_source = APP_PATH.read_text(encoding="utf-8")
-    plugin_source = SYSTEM_PLUGIN_PATH.read_text(encoding="utf-8")
-    if "evolutionDecisionRunning" not in plugin_source or "evolutionDecisionRunning = false" not in plugin_source:
-        issues.append("public system stewardship adapter must keep an in-flight decision lock across UI re-renders")
-    if "evolutionDecisionRunning" in app_source or "renderSystemChecks" in app_source:
-        issues.append("public application shell must not retain system stewardship decision or rendering branches")
-    if "renderEvolutionPlanHtml" not in view_source or "evolutionPlan.demoReadOnlyHint" not in view_source:
-        issues.append("public maintenance view must expose candidate and demo read-only boundaries")
-    if 'data-evolution-decision="deferred"' not in view_source or 'data-evolution-decision="rejected"' not in view_source:
-        issues.append("public maintenance view must expose defer and reject candidate decisions")
+    if has_dashboard:
+        client_source = MAINTENANCE_CLIENT_PATH.read_text(encoding="utf-8")
+        workbench_source = MAINTENANCE_WORKBENCH_PATH.read_text(encoding="utf-8")
+        view_source = MAINTENANCE_VIEW_PATH.read_text(encoding="utf-8")
+        if "loadEvolutionPlan" not in client_source or "JSON.stringify({ plan_id: planId })" not in client_source:
+            issues.append("public maintenance client must confirm an exact current plan")
+        if "decideEvolutionPlan" not in client_source or "JSON.stringify({ plan_id: planId, decision })" not in client_source:
+            issues.append("public maintenance client must send an exact manual-candidate decision")
+        if "bindEvolutionDecisionEvents" not in workbench_source or 'querySelectorAll("[data-evolution-decision]")' not in workbench_source:
+            issues.append("public maintenance workbench must bind explicit manual-candidate decisions")
+        app_source = APP_PATH.read_text(encoding="utf-8")
+        plugin_source = SYSTEM_PLUGIN_PATH.read_text(encoding="utf-8")
+        if "evolutionDecisionRunning" not in plugin_source or "evolutionDecisionRunning = false" not in plugin_source:
+            issues.append("public system stewardship adapter must keep an in-flight decision lock across UI re-renders")
+        if "evolutionDecisionRunning" in app_source or "renderSystemChecks" in app_source:
+            issues.append("public application shell must not retain system stewardship decision or rendering branches")
+        if "renderEvolutionPlanHtml" not in view_source or "evolutionPlan.demoReadOnlyHint" not in view_source:
+            issues.append("public maintenance view must expose candidate and demo read-only boundaries")
+        if 'data-evolution-decision="deferred"' not in view_source or 'data-evolution-decision="rejected"' not in view_source:
+            issues.append("public maintenance view must expose defer and reject candidate decisions")
     if "WriteSnapshot.capture" not in runner_source or '"rollback": rollback' not in runner_source:
         issues.append("public maintenance runner must capture declared writes and report recovery after failed safe refresh")
-    if "autoUpdate.rollbackComplete" not in view_source:
-        issues.append("public maintenance view must expose rollback completion")
+    if has_dashboard:
+        if "autoUpdate.rollbackComplete" not in view_source:
+            issues.append("public maintenance view must expose rollback completion")
     # Evolution-specific UI assets must stay loaded. index.html and style.css carry no ?v= cache
     # query: serve_dashboard.py sends Cache-Control: no-store.
     evolution_assets = (
@@ -216,12 +220,13 @@ def failures() -> list[str]:
         "src/views/maintenance.js",
         "src/plugins/system-stewardship.js",
     )
-    index_source = INDEX_PATH.read_text(encoding="utf-8")
-    style_source = STYLE_PATH.read_text(encoding="utf-8")
-    if any(f'<script src="{asset}"></script>' not in index_source for asset in evolution_assets):
-        issues.append("public evolution-specific UI assets must stay loaded by index.html")
-    if "?v=" in index_source + style_source:
-        issues.append("public dashboard assets must not carry hand-maintained ?v= cache queries")
+    if has_dashboard:
+        index_source = INDEX_PATH.read_text(encoding="utf-8")
+        style_source = STYLE_PATH.read_text(encoding="utf-8")
+        if any(f'<script src="{asset}"></script>' not in index_source for asset in evolution_assets):
+            issues.append("public evolution-specific UI assets must stay loaded by index.html")
+        if "?v=" in index_source + style_source:
+            issues.append("public dashboard assets must not carry hand-maintained ?v= cache queries")
     planner_source = PLANNER_PATH.read_text(encoding="utf-8")
     if "merge_pending_manual" not in planner_source or "ctime_ns" not in planner_source:
         issues.append("public evolution planner must preserve pending candidates and fingerprint metadata changes")
