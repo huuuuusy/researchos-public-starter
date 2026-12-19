@@ -1037,7 +1037,7 @@ def main() -> int:
     if args.write:
         OUTPUT.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         print("Wrote public starter data.")
-        if should_write_public_dashboard() and DASHBOARD_OUTPUT.parent.is_dir():
+        if should_write_public_dashboard() and (ROOT / "dashboard").is_dir():
             DASHBOARD_OUTPUT.write_text(json.dumps(build_dashboard_projection(data), ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"Wrote dashboard projection: {DASHBOARD_OUTPUT.relative_to(ROOT)}")
         else:
