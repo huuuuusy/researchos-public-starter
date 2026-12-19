@@ -76,7 +76,7 @@ It is not a hosted service, it does not do research for you, and it is not a com
 
 ## Where to read next
 
-The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the prototype in Sections 1–8 and Appendices A–B, with [Supplementary Notes 1–6](docs/technical-report-supplement.en.md) supplied separately; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
+The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the prototype in Sections 1–7 and Appendices A–B, with [Supplementary Notes 1–6](docs/technical-report-supplement.en.md) supplied separately; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
 
 ## Status
 
