@@ -247,6 +247,15 @@ def validate(root: Path = ROOT, version: str = VERSION, release_date: str | None
         )
         if re.search(rf"^## \[{re.escape(version)}\] - ", changelog, re.MULTILINE):
             failures.append("release-candidate CHANGELOG must not declare the final version date")
+    has_dashboard = (root / "dashboard").is_dir()
+    if not has_dashboard:  # v1.7: pinned counts that include Dashboard files cannot be checked without it
+        for label in (
+            "dashboard visible license",
+            "English public safety files", "Chinese public safety files",
+            "English Markdown links", "Chinese Markdown links",
+            "English frontend graph", "Chinese frontend graph",
+        ):
+            expected.pop(label, None)
     for label, (text, marker) in expected.items():
         if marker not in text:
             failures.append(f"{label} is missing or inconsistent: expected {marker!r}")
@@ -255,6 +264,8 @@ def validate(root: Path = ROOT, version: str = VERSION, release_date: str | None
     english_hashes = declared_artifact_hashes(release_notes)
     chinese_hashes = declared_artifact_hashes(release_notes_zh)
     for relative in RELEASE_ARTIFACTS:
+        if not has_dashboard and relative.startswith("dashboard/"):
+            continue
         artifact = root / relative
         if not artifact.is_file():
             failures.append(f"release artifact is missing: {relative}")

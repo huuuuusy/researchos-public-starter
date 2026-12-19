@@ -58,6 +58,8 @@ AUTO_LOADED_ENTRY_FILES = {"AGENTS.md"}
 
 def should_write_public_dashboard(root: Path = ROOT) -> bool:
     """Keep an embedded public demo from replacing a private authority dashboard."""
+    if not (root / "dashboard").is_dir():  # v1.7: the Dashboard is being retired; no projection without it
+        return False
     return not ((root / "START_HERE.md").is_file() and (root / "00_identity").is_dir())
 
 

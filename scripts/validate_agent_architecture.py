@@ -306,6 +306,8 @@ def validate_agent_docs_and_budgets(root: Path) -> list[str]:
     for relative, budget in OWNER_LINE_BUDGETS.items():
         path = root / relative
         if not path.exists():
+            if relative.startswith("dashboard/") and not (root / "dashboard").is_dir():
+                continue  # v1.7: the Dashboard is being retired
             failures.append(f"missing owner file: {relative}")
             continue
         count = len(path.read_text(encoding="utf-8").splitlines())
@@ -353,6 +355,8 @@ def validate_conversation_material_boundaries(root: Path) -> list[str]:
         failures.append("scripts/plan_context.py: built-in public conversation catalog is not explicit")
     if "build_public_starter_data" in planner:
         failures.append("scripts/plan_context.py: conversation entrypoint must not depend on the projection builder")
+    if not (root / "dashboard").is_dir():  # v1.7: the Dashboard is being retired
+        return failures
     payload = json.loads((root / "dashboard" / "data" / "researchos-dashboard.json").read_text(encoding="utf-8"))
     for task in payload.get("tasks", []):
         task_id = str(task.get("id", "unknown"))
@@ -370,11 +374,13 @@ def validate(root: Path = ROOT) -> tuple[list[str], dict[str, int]]:
     failures, reached, removed_python_count = validate_python_routes(root)
     failures.extend(validate_dependency_direction(root))
     failures.extend(validate_module_docstrings(root))
-    frontend_failures, frontend_count = validate_frontend_registration(root)
+    has_dashboard = (root / "dashboard").is_dir()  # v1.7: the Dashboard is being retired
+    frontend_failures, frontend_count = validate_frontend_registration(root) if has_dashboard else ([], 0)
     removed_case_failures, removed_case_count = validate_removed_cases(root)
     failures.extend(frontend_failures)
-    failures.extend(validate_frontend_lifecycle_callbacks(root))
-    failures.extend(validate_frontend_layering(root))
+    if has_dashboard:
+        failures.extend(validate_frontend_lifecycle_callbacks(root))
+        failures.extend(validate_frontend_layering(root))
     failures.extend(validate_agent_docs_and_budgets(root))
     failures.extend(validate_conversation_material_boundaries(root))
     failures.extend(removed_case_failures)
