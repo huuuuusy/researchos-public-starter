@@ -1514,8 +1514,9 @@ _CARD_CONFIRMED = ""
 def _admit_card(ctx: Context, args) -> int:
     """Run every ticked item of a review card after one answer at this terminal (tick on a card,
     confirm once, instead of one bare-id question per judgment). Each item is still recorded on its own.
-    Before anything runs, each item is checked against the snapshot it was made at: the block and the basis
-    versions its marker names must still be the current ones, else it is not run and the card must be made again."""
+    Each item is checked against the snapshot it was made at, before the question and again right before it runs:
+    the block and the basis versions its marker names must still be the current ones, else it is not run and the
+    card must be made again. A step that exits non-zero is a failure, not done."""
     global _CARD_CONFIRMED
     items, snapshot = card_items(Path(args.card).read_text(encoding="utf-8")), ctx.boundary().snapshot
     failed, runnable = [], []
@@ -1524,8 +1525,8 @@ def _admit_card(ctx: Context, args) -> int:
         if action != "admit" and (not marker or not judgment or marker != card_marker(snapshot, judgment)):
             failed.append(f"{ident}（{t(ctx.lang, 'card.stale' if marker else 'card.no_marker')}）")
             continue
-        runnable.append((action, ident))
-    for number, (action, ident) in enumerate(runnable, 1):
+        runnable.append((action, ident, marker))
+    for number, (action, ident, _) in enumerate(runnable, 1):
         print(f"  {number}. {action} {ident}  {(snapshot.judgments[ident].conclusion[:50] if ident in snapshot.judgments else '')}", file=sys.stderr)
     done, base = [], {**vars(args), "card": "", "candidate": None, "confirm": None, "reconfirm": None, "history": None}
     if runnable:
@@ -1533,18 +1534,22 @@ def _admit_card(ctx: Context, args) -> int:
         if channel[0] != "researcher_decision":
             raise SystemExit("a review card runs only from your own terminal, where it asks once")
         _CARD_CONFIRMED = f"{channel[1]}:card:{digest([args.card, runnable])[:10]}"
+        ctx.refresh()  # the answer may have come long after the card was checked: check each item again before it runs
     try:
-        for action, ident in runnable:
+        for action, ident, marker in runnable:
+            if action != "admit":  # what she saw on the card is what she confirmed; a newer version is not
+                now = ctx.boundary().snapshot  # each write below refreshes, so this is current for every item
+                if not now.judgments.get(ident) or marker != card_marker(now, now.judgments[ident]):
+                    failed.append(f"{ident}（{t(ctx.lang, 'card.stale')}）")
+                    continue
+            steps = [("history", ident)] if action == "history" else [("candidate", ident)] if action == "admit" else \
+                ([("confirm", ident)] if action == "confirm_reconfirm" else []) + [("reconfirm", ident)]
             try:
-                with redirect_stdout(io.StringIO()):
-                    if action == "history":
-                        cmd_admit(ctx, argparse.Namespace(**{**base, "history": ident}))
-                    elif action == "admit":
-                        cmd_admit(ctx, argparse.Namespace(**{**base, "candidate": ident}))
-                    else:
-                        if action == "confirm_reconfirm":  # named on the card, so the researcher saw both steps
-                            cmd_admit(ctx, argparse.Namespace(**{**base, "confirm": ident}))
-                        cmd_admit(ctx, argparse.Namespace(**{**base, "reconfirm": ident}))
+                for number, (key, value) in enumerate(steps):
+                    with redirect_stdout(io.StringIO()):
+                        code = cmd_admit(ctx, argparse.Namespace(**{**base, key: value}))
+                    if isinstance(code, int) and code:  # a refusal or a copy fallback wrote nothing for this step
+                        raise SystemExit(f"{key} exited {code}" + ("; confirmed, not reconfirmed" if number else ""))
                 done.append(ident)
             except SystemExit as error:
                 failed.append(f"{ident}（{str(error)[:80]}）")

@@ -101,8 +101,14 @@ def pin_groups(root, snapshot, ref: str, rows: list, kept: dict) -> list:
     for group in found.values():
         group["changed"] = [line for line in difflib.unified_diff(group["old"].splitlines(), now.splitlines(), lineterm="", n=0)
                             if line[:1] in "+-" and not line.startswith(("+++", "---"))] if group["source"] else []
-        group["blank_only"] = bool(group["source"]) and group["old"].split() == now.split()
+        # Only line-end spaces and blank lines at the end: indentation and blank lines inside can change meaning
+        # (code, nested lists, paragraphs), so those changes are shown and not pre-ticked.
+        group["blank_only"] = bool(group["source"]) and _trimmed(group["old"]) == _trimmed(now)
     return list(found.values())
+
+
+def _trimmed(text: str) -> list:
+    return [line.rstrip() for line in text.rstrip().splitlines()]
 
 
 def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tuple:

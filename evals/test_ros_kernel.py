@@ -4219,6 +4219,48 @@ class RosKernelTest(unittest.TestCase):
         card.write_text(card.read_text(encoding="utf-8").replace("- [ ]", "- [x]"), encoding="utf-8")
         self.assertEqual(self.ros("admit", "--card", str(card), answer="y")["done"], ["j1"])
 
+    def test_a_source_change_while_the_card_waits_for_the_answer_runs_nothing(self) -> None:
+        # reviewer R11 Q1-02: the markers were checked before the question only, so j1 was re-pinned to the version
+        # on the card and j2 to the newer one she never saw, and the receipt said both were done
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.confirmed_judgment("j2", self.ALPHA)
+        self.append_alpha(" \n")
+        card = self.tmp / "card.md"
+        self.ros("recheck", "--card", str(card))
+        self.assertEqual(card.read_text(encoding="utf-8").count("- [x]"), 2)
+        before = (self.tmp / self.NOTES).read_bytes()
+        code, out, _ = self.during(lambda: self.append_alpha("NEW unseen evidence\n"), "admit", "--card", str(card))
+        done = json.loads(out)
+        self.assertEqual(done["done"], [])
+        self.assertEqual(sorted(row[:2] for row in done["failed"]), ["j1", "j2"])
+        self.assertEqual((self.tmp / self.NOTES).read_bytes(), before, "等待回答期间的新版本不能被钉成依据")
+        self.assertIn("basis_recheck", self.open_rules(self.boundary()))
+
+    def test_a_card_step_that_exits_non_zero_is_a_failure_not_done(self) -> None:
+        from unittest import mock
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha(" \n")
+        card = self.tmp / "card.md"
+        self.ros("recheck", "--card", str(card))
+        original = ros.cmd_admit
+
+        def refusing(ctx, args):
+            return 1 if getattr(args, "reconfirm", None) else original(ctx, args)
+        with mock.patch.object(ros, "cmd_admit", refusing):
+            done = self.ros("admit", "--card", str(card), answer="y")
+        self.assertEqual(done["done"], [])
+        self.assertTrue(done["failed"] and done["failed"][0].startswith("j1"), done)
+
+    def test_an_indentation_change_is_shown_and_not_pre_ticked(self) -> None:
+        # reviewer R11 Q1-03: split() made a moved line in a code block look like "only whitespace changed"
+        self.write(self.ALPHA, (self.tmp / self.ALPHA).read_text(encoding="utf-8") + "```python\nif ok:\n    a()\n    b()\n```\n")
+        self.confirmed_judgment("j1", self.ALPHA)
+        text = (self.tmp / self.ALPHA).read_text(encoding="utf-8")
+        self.write(self.ALPHA, text.replace("    b()", "b()"))
+        card = self.tmp / "card.md"
+        self.ros("recheck", "--card", str(card))
+        self.assertRegex(card.read_text(encoding="utf-8"), r"- \[ \] \S+ `j1`", "缩进改了意思，不算只差空白")
+
     def test_a_review_card_without_version_markers_can_be_read_but_not_run(self) -> None:
         self.confirmed_judgment("j1", self.ALPHA)
         self.append_alpha(" \n")
