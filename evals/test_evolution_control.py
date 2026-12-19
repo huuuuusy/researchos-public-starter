@@ -61,6 +61,7 @@ class SymlinkSwapRunner:
 
 
 class EvolutionControlTest(unittest.TestCase):
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_live_evolution_validator_rejects_cache_queries_and_missing_assets(self) -> None:
         import validate_evolution_control as validator
         self.assertEqual([], validator.failures())

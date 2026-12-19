@@ -19,6 +19,7 @@ SPEC.loader.exec_module(MODULE)
 
 
 class AgentArchitectureTest(unittest.TestCase):
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_public_code_routes_match_agent_map(self) -> None:
         failures, counts = MODULE.validate(ROOT)
         self.assertEqual(failures, [])

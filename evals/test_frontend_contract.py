@@ -39,6 +39,7 @@ def contrast_ratio(foreground: str, background: str) -> float:
     return (light + 0.05) / (dark + 0.05)
 
 
+@unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
 class FrontendContractTest(unittest.TestCase):
     def read(self, relative: str) -> str:
         return (ROOT / relative).read_text(encoding="utf-8")

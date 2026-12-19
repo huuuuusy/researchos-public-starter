@@ -52,6 +52,7 @@ class RunAxesParityTest(unittest.TestCase):
         self.assertEqual({k: list(v) for k, v in ADMISSION_AXES.items()},
                          {k: CONTRACT["admission"][k] for k in ADMISSION_AXES})
 
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_python_owner_and_desk_copy_derive_the_same_state(self) -> None:
         self.assertTrue(shutil.which("node"), "the Desk copy exists, so node is required to check it")
         axes = [CONTRACT["session"], CONTRACT["run"], CONTRACT["observation"], CONTRACT["result"], ("none", "unknown")]

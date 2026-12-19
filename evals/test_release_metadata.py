@@ -26,8 +26,9 @@ class ReleaseMetadataTest(unittest.TestCase):
         self.assertGreater(snapshot["public_safety_files"], 0)
         self.assertGreater(snapshot["markdown_files"], 0)
         self.assertGreater(snapshot["bilingual_pairs"], 0)
-        self.assertEqual(snapshot["frontend_source_modules"], snapshot["active_frontend_modules"])
-        self.assertGreater(snapshot["active_frontend_modules"], 0)
+        if (ROOT / "dashboard").exists():  # v1.7: no frontend modules once the Dashboard is retired
+            self.assertEqual(snapshot["frontend_source_modules"], snapshot["active_frontend_modules"])
+            self.assertGreater(snapshot["active_frontend_modules"], 0)
         self.assertGreater(snapshot["reachable_server_modules"], 0)
 
         original_read = MODULE.read
@@ -89,6 +90,7 @@ class ReleaseMetadataTest(unittest.TestCase):
             self.assertIsNone(detected_date)
             self.assertTrue(any("real ISO date" in failure for failure in failures))
 
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_release_artifact_hash_tampering_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

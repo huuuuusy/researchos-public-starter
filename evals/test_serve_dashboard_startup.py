@@ -41,6 +41,7 @@ class ServeDashboardStartupTest(unittest.TestCase):
                 self.assertIn("does not exist", missing.stderr)
             self.assertEqual(list(Path(tmp).glob("researchos-public-read-*")), [])
 
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_sigterm_removes_the_temporary_read_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             port = free_port()

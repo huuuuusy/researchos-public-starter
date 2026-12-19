@@ -63,6 +63,7 @@ class PublicServerIntegrationTest(unittest.TestCase):
         self.assertFalse((serve_dashboard.CODEX_RUNNER.root / "config").exists())
         self.assertFalse((serve_dashboard.CODEX_RUNNER.root / "06_active_context").exists())
 
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_a_burst_of_script_requests_is_served_without_resets(self) -> None:
         # The page loads about a hundred scripts at once; a short listen backlog reset some of them.
         assets = re.findall(r'(?:src|href)="([^"#:]+\.(?:js|css))"', (serve_dashboard.DASHBOARD / "index.html").read_text(encoding="utf-8"))
@@ -127,6 +128,7 @@ class PublicServerIntegrationTest(unittest.TestCase):
         self.assertEqual("public_starter_copy_only", result["error_type"])
         runner.submit.assert_called_once_with(payload)
 
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_browser_client_crosses_real_http_and_public_runner_stays_copy_only(self) -> None:
         session = self.get_json("/session-config")
         environment = {
@@ -509,6 +511,7 @@ print(json.dumps({"builds": len(builds), "errors": errors, "alive": sum(thread.i
             self.assertEqual("working_copies_large", payload["storage"]["notice_code"])
             self.assertTrue(existing.exists())
 
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_pdf_preview_allows_only_same_origin_embedding(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

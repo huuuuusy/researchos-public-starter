@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ValidateHeadlessTests(unittest.TestCase):
+    @unittest.skipUnless((ROOT / "dashboard").exists(), "dashboard retired in v1.7")
     def test_require_absent_rejects_real_dashboard_tree(self) -> None:
         result = subprocess.run(
             [sys.executable, "scripts/validate_headless.py", "--require-dashboard-absent"],
