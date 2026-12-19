@@ -16,8 +16,8 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.6.0"
-CANDIDATE_VERSION = "1.6.0-rc.1"
+VERSION = "1.7.0"
+CANDIDATE_VERSION = "1.7.0-rc.1"
 RELEASE_ARTIFACTS = ("08_exports/public_starter/generated-public-starter-data.json",)
 FULL_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 

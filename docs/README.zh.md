@@ -29,6 +29,6 @@
 ## 背景
 
 - [技术报告](technical-report.zh.md)（[中文 PDF](technical-report.zh.pdf) · [English PDF](technical-report.en.pdf)）：想知道架构为什么是这样、有什么证据支持时读。它包含正文第 1–7 节与附录 A–B；[补充说明 1–6](technical-report-supplement.zh.md) 放在 PDF 之外。报告描述的是原型，未经同行评审；实际行为仍由现行合同、几份指南和发布门禁约束。
-- [V1.6 发布说明](releases/v1.6.0.zh.md)：判断可以以另一条判断为前提，搁置的选项在所盯记录变了时重新提起，状态写回不再解开判断的钉，修复复核卡与字段确认，Dashboard 进入弃用。
+- [V1.7 发布说明](releases/v1.7.0.zh.md)：移除 Dashboard、注意力安排与插件体系；「今日」只从研究组合推出；V1.6 的库要改什么。
 - [V1.0 发布说明](releases/v1.0.0.zh.md)：V1.0 包含什么、还有哪些局限。
 - 其余各版的发布说明在 [releases/](releases/)，摘要见[更新记录](../CHANGELOG.md)。

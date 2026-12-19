@@ -6,6 +6,30 @@ The format follows the spirit of [Keep a Changelog](https://keepachangelog.com/e
 
 The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
 
+## [1.7.0] - 2026-12-19
+
+Tagged `v1.7.0`. `ros` and an agent client are the only way in; `ros` here stays copy-only. See the [V1.7 release notes](docs/releases/v1.7.0.md), which say what to change in a V1.6 vault.
+
+### Removed
+
+- The web Dashboard, its local server and the JavaScript tests that covered it; `start_researchos.py` defaults to `cli` and loses `--mode dashboard` and `--port`.
+- The attention schedule and `ros attend`; `ros` has 13 subcommands.
+- The plugin system: `config/plugins/`, the plugin host, the plugin standard and their validators.
+
+### Changed
+
+- `ros today` derives Today from the research portfolio alone: lead commitments in mainline plus any open commitment whose `deadline` has come; support commitments fold into one line that `--all` expands. To decide holds lead commitments in mainline with no next step or an overdue verification, and any commitment with a judgment waiting on you.
+- Task extensions under `config/extensions/` are the only extension port; `manage_plugins.py` becomes `manage_extensions.py`, and its `list` follows the language in `config/ros.json`.
+- The onboarding documents, first-run guide and README session animations are rewritten for the command line; the first-judgment walkthrough now creates the paper card its basis names.
+- The interaction-semantics contract names the product manifesto as owner of surface roles and client profiles.
+- The README cites the concept DOI without a version number.
+
+### Fixed
+
+- A judgment whose basis no longer resolves, for example because its card was deleted, is named by `ros recheck`, `ros context` and `ros state`, which point to its question in `ros today`; `recheck` used to leave it out.
+- A `last_verified` date after today no longer counts as a verification.
+- In a private install, a judgment admitted only on an agent's relay is listed for your own confirmation, and its basis is rechecked only after you confirm it.
+
 ## [1.6.0] - 2026-12-19
 
 Tagged `v1.6.0`. `ros` here stays copy-only, so the review-card fixes show only in a private install. See the [V1.6 release notes](docs/releases/v1.6.0.md).

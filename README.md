@@ -80,7 +80,7 @@ The [documentation index](docs/README.md) lists the guides in the order a newcom
 
 ## Status
 
-This is V1.6, released as `v1.6.0` on 2026-12-19 (see the [V1.6 release notes](docs/releases/v1.6.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
+This is V1.7, released as `v1.7.0` on 2026-12-19 (see the [V1.7 release notes](docs/releases/v1.7.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 
