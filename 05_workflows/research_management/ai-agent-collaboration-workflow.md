@@ -58,6 +58,6 @@ Open questions:
 ## Failure Modes
 
 - Agent reads too much and exposes private context.
-- Agent treats generated dashboard data as canonical truth.
+- Agent treats generated JSON as canonical truth.
 - Agent writes public-facing text from local-only material.
 - Agent upgrades candidates without user confirmation.

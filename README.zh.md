@@ -59,17 +59,17 @@ python3 scripts/ros_demo.py --init personal_vault --lang zh-CN
 
 这次会话里，一张来源卡片变了，依赖它的判断被标为待复核。研究者认为判断仍成立，输出只显示将要做的改动，并不真正准入；收尾时复核仍待处理。输出里写的 `ros …`，指 `python3 scripts/ros.py --root <文件夹> …`，文件夹就是放卡片的那个库。输出里有几个词用的是特定意思，比如候选、准入、事项；[你会遇到的词](docs/user-manual.zh.md#你会遇到的词)每个用一句话说明。
 
-要把活交给另一个助手，`run` 生成一个可以贴过去的任务包，`collect` 把那边的回答收回来，同样作为候选。`rules --check` 检查承诺清单（`06_active_context/research-portfolio.md`），清单里记着每个项目眼下的那一个下一步。`ros` 一共 14 个子命令，[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)逐个列出它们做什么。也可以不用 `ros`，直接用能读写本地文件的助手打开本文件夹，给出一个目标和一份来源；提示词见[用户手册第 4 节](docs/user-manual.zh.md#在-agent-客户端里走一个闭环)。
+要把活交给另一个助手，`run` 生成一个可以贴过去的任务包，`collect` 把那边的回答收回来，同样作为候选。`rules --check` 检查承诺清单（`06_active_context/research-portfolio.md`），清单里记着每个项目眼下的那一个下一步。`ros` 一共 13 个子命令，[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)逐个列出它们做什么。也可以不用 `ros`，直接用能读写本地文件的助手打开本文件夹，给出一个目标和一份来源；提示词见[用户手册第 4 节](docs/user-manual.zh.md#在-agent-客户端里走一个闭环)。
 
 ## 这一版做什么、不做什么
 
-ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶段只管一位研究者自己的 Markdown 卡片，拍板在你自己的终端里；随附的数据都是虚构的。本仓库的 `ros` 从不自己写你的卡片：它打印改动，由你或助手贴进去，再由你确认。文档把这种做法叫「复制回退」。[技术报告](docs/technical-report.zh.md)描述的原型多一步，确认之后由系统自己写进卡片（见[补充说明 2](docs/technical-report-supplement.zh.md#补充说明-2-会话操作与实现映射)）；本仓库里 `ros` 会写哪些文件，见[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)。可选的 Dashboard 是一个在浏览器里看卡片和日程的页面，经你确认后会写入 `personal_vault/`。
+ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶段只管一位研究者自己的 Markdown 卡片，拍板在你自己的终端里；随附的数据都是虚构的。本仓库的 `ros` 从不自己写你的卡片：它打印改动，由你或助手贴进去，再由你确认。文档把这种做法叫「复制回退」。[技术报告](docs/technical-report.zh.md)描述的原型多一步，确认之后由系统自己写进卡片（见[补充说明 2](docs/technical-report-supplement.zh.md#补充说明-2-会话操作与实现映射)）；本仓库里 `ros` 会写哪些文件，见[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)。
 
-它不是在线服务，不替你做研究，也不是完整的个人知识库。这一阶段不含多人协作、细到某一条论据的依赖、没运行命令时自动察觉变化。Dashboard 和插件体系能用，但已冻结，这一阶段不再加功能。目前只有作者一个人长期在用，它有没有帮助还没有和更简单的做法比较过。完整清单见技术报告的[补充说明 6](docs/technical-report-supplement.zh.md)。
+它不是在线服务，不替你做研究，也不是完整的个人知识库。这一阶段不含多人协作、细到某一条论据的依赖、没运行命令时自动察觉变化。没有网页 Dashboard，也没有插件体系：`ros` 和你的助手是唯一入口，`config/extensions/` 下的任务扩展是唯一的扩展口。目前只有作者一个人长期在用，它有没有帮助还没有和更简单的做法比较过。完整清单见技术报告的[补充说明 6](docs/technical-report-supplement.zh.md)。
 
 ## 文件夹里有什么
 
-- `scripts/`、`config/` 和 `evals/` 分别是命令行工具、运行配置和测试；`dashboard/` 是可选的 Dashboard。
+- `scripts/`、`config/` 和 `evals/` 分别是命令行工具、运行配置和测试。
 - `examples/scheduler-demo/` 和 `08_exports/public_starter/` 是虚构演示和首次上手说明。
 - `00_identity/` 到 `06_active_context/` 是一个库的各层（身份、知识、决策、认知、人物、工作流、当前状态）。这里放的是各层说明和可以公开的方法笔记；你自己的 `personal_vault/` 用同样的布局。
 - `07_archive/` 存可以公开的历史，`09_templates/` 存卡片模板和数据格式，`corpus/` 保持为空（原始材料从不提交），`distilled/` 存简短的方法摘要。

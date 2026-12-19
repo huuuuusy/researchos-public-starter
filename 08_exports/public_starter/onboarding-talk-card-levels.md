@@ -55,7 +55,7 @@ key_message: Research notes should move through evidence, candidate interpretati
 reusable_sections:
   - Why raw notes are not confirmed memory.
   - What a Level 1 card should contain.
-  - How a dashboard helps review but does not become the authority.
+  - How a generated view helps review but does not become the authority.
 evidence_boundary: Based on public talk page and user-provided summary; no transcript audit yet.
 next_action: Ask whether this talk can be used as the first public explanation of the workflow.
 ```

@@ -72,7 +72,7 @@ python3 scripts/manage_extensions.py install codex_thread_handoff
 
 `disable`, `enable` and `uninstall` take the same id; see
 [Installing the bundled examples](../../governance-guide.en.md#installing-the-bundled-examples). These commands only manage a reviewed
-manifest under a Git-ignored local directory and re-validate the plugin host.
+manifest under a Git-ignored local directory and re-validate the task extensions.
 They do not install the connector, open network access, or write canonical memory.
 
 ## Data, permissions, and export

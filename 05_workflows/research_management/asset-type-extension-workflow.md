@@ -7,7 +7,6 @@ updated: 2026-06-27
 tags:
   - asset-extension
   - material-intake
-  - dashboard
 sensitivity: public
 exportable_to:
   - public_template
@@ -21,7 +20,7 @@ exportable_to:
 
 ## Agent Summary
 
-Use this workflow when a new repeated category such as email, external surveyed papers, peer-review assignments, budget, compute, datasets, or other resources may need ReSearchOS support. Start with intent, source authority, sensitivity, lifecycle, pilot cards, template, candidate flow, validation, and public-safety boundary before adding a directory, script, or dashboard surface.
+Use this workflow when a new repeated category such as email, external surveyed papers, peer-review assignments, budget, compute, datasets, or other resources may need ReSearchOS support. Start with intent, source authority, sensitivity, lifecycle, pilot cards, template, candidate flow, validation, and public-safety boundary before adding a directory, script, or command.
 
 ## When This Applies
 
@@ -63,10 +62,10 @@ Avoid names such as `new_tab`, `misc`, `important`, or `box_2`.
 | New class | Start here | Promote later if needed |
 | --- | --- | --- |
 | Email thread | `06_active_context/` for action, `02_decisions/` for confirmed decision | `01_knowledge/communications/` only if communication notes become a stable evidence class. |
-| External paper | `01_knowledge/literature/` or reading note | Dashboard filter for surveyed vs own papers. |
-| Peer-review item | `06_active_context/` for active review, `05_workflows/review_writing/` for process | Review workbench if volume is high. |
-| Budget | `06_active_context/resources/` for current state, `02_decisions/` for allocation decisions | Resource dashboard if budget affects many projects. |
-| Compute | `06_active_context/resources/` for quota, `02_decisions/` for tradeoffs | Scheduling or capacity workbench if repeated. |
+| External paper | `01_knowledge/literature/` or reading note | A query filter for surveyed vs own papers. |
+| Peer-review item | `06_active_context/` for active review, `05_workflows/review_writing/` for process | A dedicated query command if volume is high. |
+| Budget | `06_active_context/resources/` for current state, `02_decisions/` for allocation decisions | A resource query command if budget affects many projects. |
+| Compute | `06_active_context/resources/` for quota, `02_decisions/` for tradeoffs | A capacity query command if repeated. |
 
 ## Step 4: Write 2-3 Pilot Cards
 
@@ -92,17 +91,17 @@ export_boundary:
 
 Create a template only if the pilot cards share stable fields. If each card looks different, keep the class as ordinary material intake.
 
-## Step 6: Decide Whether It Deserves Dashboard Support
+## Step 6: Decide Whether It Deserves Its Own Support
 
 Use this threshold:
 
 | Support level | Use when |
 | --- | --- |
-| No dashboard support | Rare or one-off class. |
-| Assets filter | The class is useful for discovery but not daily operation. |
-| Today card | The class affects current action or blockers. |
-| Inbox candidate | The class needs confirmation, review, or Codex handoff. |
-| Dedicated surface | The class has many records, repeated actions, and stable validation. |
+| No support | Rare or one-off class. |
+| Read through `ros context` | The class is useful for discovery but not daily operation. |
+| A commitment `ros today` lists | The class affects current action or blockers. |
+| A candidate through `ros propose` | The class needs confirmation, review, or Codex handoff. |
+| Dedicated command | The class has many records, repeated actions, and stable validation. |
 
 ## Step 7: Validate
 
@@ -114,4 +113,4 @@ python3 scripts/check_all_links.py
 python3 scripts/validate_runtime_config.py
 ```
 
-If a new script or dashboard projection is added, also add or update a small validation rule.
+If a new script or projection is added, also add or update a small validation rule.

@@ -21,7 +21,7 @@ exportable_to:
 
 ## Agent Summary
 
-This contract defines the gate for adding a new ReSearchOS asset class, material type, resource object, workflow object, dashboard surface, or export target. A new category must declare intent, source authority, lifecycle, relations, candidate flow, save target, validation, and public-safety boundary before it becomes first-class.
+This contract defines the gate for adding a new ReSearchOS asset class, material type, resource object, workflow object, command, or export target. A new category must declare intent, source authority, lifecycle, relations, candidate flow, save target, validation, and public-safety boundary before it becomes first-class.
 
 ## Core Rule
 
@@ -33,9 +33,9 @@ The `researchos-plugin-v1` host, its reviewed manifests under `config/plugins/`,
 
 ## Executable Task Extension Port
 
-When a repeated task can reuse the existing Work Session, result modes, Review, and storage boundaries, use `researchos-task-extension-v1` before adding dashboard code. The schema is [researchos-task-extension-v1.schema.json](researchos-task-extension-v1.schema.json); the disabled reference descriptor is `config/extensions/method-comparison.example.json`; validation is `python3 scripts/validate_task_extensions.py`.
+When a repeated task can reuse the existing Work Session, result modes, Review, and storage boundaries, use `researchos-task-extension-v1` before adding code. The schema is [researchos-task-extension-v1.schema.json](researchos-task-extension-v1.schema.json); the disabled reference descriptor is `config/extensions/method-comparison.example.json`; validation is `python3 scripts/validate_task_extensions.py`.
 
-The dashboard builder and `scripts/plan_context.py` consume the same descriptor. It may declare task copy, read tiers, result modes, workspace routing, sensitivity, and authority. It may not execute arbitrary code, create persistence, bypass Review, or add a dashboard surface. See [Kernel and extension architecture](../../docs/system-reference.en.md#kernel-and-extension-architecture) in the System Reference.
+`scripts/plan_context.py` consumes the descriptor. It may declare task copy, read tiers, result modes, workspace routing, sensitivity, and authority. It may not execute arbitrary code, create persistence, bypass Review, or add a new command. See [Kernel and extension architecture](../../docs/system-reference.en.md#kernel-and-extension-architecture) in the System Reference.
 
 Core API v1 keeps `task.read` as the required backward-compatible fallback. A bilingual extension may additionally declare `task.read_locales.en` / `task.read_locales.zh-CN` and `authority.locales` so `active_language_only` selects source paths and authority copy from one language. Every read target used by a `public_starter` extension must be Markdown with an explicit `sensitivity: public` or `public_safe` frontmatter value; missing sensitivity fails closed.
 
@@ -47,7 +47,7 @@ Core API v1 keeps `task.read` as the required backward-compatible fallback. A bi
 | Research object | project, plan, decision, relation, person, collaborator candidate | Use a card template and confirmation flow. |
 | Resource object | funding, compute, time, dataset access, equipment, service quota | Track allocation, constraints, owner, refresh date, and decision boundary. |
 | Workflow object | peer-review assignment, grant cycle, experiment run, public release, inbox batch | Track stage, action, blocker, validation, and handoff. |
-| Dashboard surface | new tab, new workbench, new card box, new filter | Add only after a stable source and candidate contract exist. |
+| Command or view | new `ros` view, new query script, new filter | Add only after a stable source and candidate contract exist. |
 | Export target | public profile, context capsule, release package, teaching demo | Must pass safe-export policy and allowlist review. |
 
 ## Promotion Ladder
@@ -57,8 +57,8 @@ Core API v1 keeps `task.read` as the required backward-compatible fallback. A bi
 | C0 | Category idea | A repeated need is identified, but no template exists. | "I often need to track compute allocation." |
 | C1 | Pilot records | 2-3 manually written cards show stable fields. | `compute-allocation-note.md`, `budget-allocation-note.md`. |
 | C2 | Template and workflow | A template, lifecycle, and placement rule exist. | `resource-template.md` plus resource intake workflow. |
-| C3 | Script/dashboard projection | Builder or dashboard can read the category without inventing state. | Resource cards appear in Assets or Today. |
-| C4 | First-class surface | The category has enough volume and action value to deserve its own box or tab. | Resources, Reviews, or Emails become dashboard surfaces. |
+| C3 | Script projection | `ros context`, a task packet or a builder can read the category without inventing state. | Resource cards are packed by `ros context`. |
+| C4 | First-class command | The category has enough volume and action value to deserve its own command or data owner. | Resources, Reviews, or Emails get a dedicated query command. |
 
 ## Required Fields
 
@@ -75,7 +75,7 @@ Every extension proposal must answer:
 | `candidate_location` | Where unconfirmed records wait. |
 | `relations` | Which existing cards it can connect to. |
 | `template` | Which template or field schema creates new cards. |
-| `dashboard_behavior` | Hidden, folded into Assets, shown in Today, or given a new surface. |
+| `surface_behavior` | Read only through `ros context`, tracked as a commitment that `ros today` can list, or given its own command. |
 | `validation` | Which command, checklist, or manual review catches drift. |
 | `export_boundary` | Whether and how this category may appear in public output. |
 
@@ -91,9 +91,9 @@ Every extension proposal must answer:
 
 ## Stop Rules
 
-- Do not add a dashboard button before the category has a template and candidate flow.
+- Do not add a command before the category has a template and candidate flow.
 - Do not create a new top-level directory for every new class.
-- Do not let generated dashboard data become canonical memory.
+- Do not let generated JSON become canonical memory.
 - Do not mix raw private material with derived cards.
 - Do not make sensitive classes public by adding them to demo data.
 - Do not hand-code a task across catalog, prompt, and workspace files when the declarative port is sufficient.

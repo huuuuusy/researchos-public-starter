@@ -13,7 +13,7 @@ The documents are listed in the order a newcomer needs them. Read the one that a
 
 ## Use it
 
-- [User Manual](user-manual.en.md): read the section you need when the guide sends you there or you want more detail. It has five steps: Section 1 says what this repository is and explains the words used in the output, Section 2 builds your own vault, Section 3 covers the first source change and the commands of one full session, Section 4 lets the vault grow and includes one loop in your agent client, and Section 5 covers working style, maturity and the vault check. Section 6 holds other ways to use it, including a browser-only setup and the optional Dashboard; the appendices hold the command and field reference, the safety rules and what the first stage covers.
+- [User Manual](user-manual.en.md): read the section you need when the guide sends you there or you want more detail. It has five steps: Section 1 says what this repository is and explains the words used in the output, Section 2 builds your own vault, Section 3 covers the first source change and the commands of one full session, Section 4 lets the vault grow and includes one loop in your agent client, and Section 5 covers working style, maturity and the vault check. Section 6 holds other ways to use it, including a browser-only setup and a page to look at instead of typing; the appendices hold the command and field reference, the safety rules and what the first stage covers.
 
 ## Understand or change it
 
@@ -22,7 +22,7 @@ The documents are listed in the order a newcomer needs them. Read the one that a
 
 ## Publish, extend and contribute
 
-- [Governance and Extension Guide](governance-guide.en.md): read it before you publish anything, customize or extend the system, install a plugin or contribute; it also covers the license.
+- [Governance and Extension Guide](governance-guide.en.md): read it before you publish anything, customize or extend the system, install a task extension or contribute; it also covers the license.
 - [`reference/`](reference/): policies the guides link to when you need them: the [Agent Protocol](reference/AGENT_PROTOCOL.md), the [Context Budget Protocol](reference/CONTEXT_BUDGET_PROTOCOL.md), [Where to Put New Materials](reference/WHERE_TO_PUT_NEW_MATERIALS.md), the [Safe Export Policy](reference/SAFE_EXPORT_POLICY.md), the [Public Release Checklist](reference/PUBLIC_RELEASE_CHECKLIST.md), [Card Maturity and Enhancement](reference/CARD_MATURITY_AND_ENHANCEMENT.md), [Related Research Tools](reference/RELATED_RESEARCH_TOOLS.md) and the [commercial-use terms](reference/COMMERCIAL_USE.md).
 - Repository root: the [license](../LICENSE.md) and the [contributing](../CONTRIBUTING.md), [security](../SECURITY.md) and [support](../SUPPORT.md) policies, for when you want to reuse, contribute or report a problem.
 

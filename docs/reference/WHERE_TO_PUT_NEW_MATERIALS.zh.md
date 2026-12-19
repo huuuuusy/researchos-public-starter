@@ -69,7 +69,7 @@ Overleaf 项目、GitHub 仓库和共享网盘会同步出去：现在可能只�
 
 ## 当新材料变成新类别时
 
-不要因为出现一种新材料，就直接创建新的顶层目录或 dashboard tab。如果邮件、外部调研论文、审稿任务、预算、算力、数据集权限等类别开始反复出现，并且需要自己的生命周期，请先读 `05_workflows/research_management/asset-type-extension-workflow.md` 和 `09_templates/data_contracts/researchos-extension-contract-v1.md`。
+不要因为出现一种新材料，就直接创建新的顶层目录或命令。如果邮件、外部调研论文、审稿任务、预算、算力、数据集权限等类别开始反复出现，并且需要自己的生命周期，请先读 `05_workflows/research_management/asset-type-extension-workflow.md` 和 `09_templates/data_contracts/researchos-extension-contract-v1.md`。
 
 当这个类别有重复记录、稳定字段、关系连接、确认需求或资源分配影响时，才走扩展流程。否则继续作为普通 M1 材料接入。
 

@@ -33,7 +33,6 @@ save_target:
 confirmation_required:
 sensitivity_rule:
 agent_owner:
-dashboard_surface:
 validation:
 ```
 

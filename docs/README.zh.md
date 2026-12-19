@@ -13,7 +13,7 @@
 
 ## 使用
 
-- [用户手册](user-manual.zh.md)：说明里指向某一节，或者你想了解细节时，读那一节。它分五步：第 1 节讲本仓库是什么，并解释输出里的词；第 2 节建自己的库；第 3 节讲第一次来源变化和一次完整会话的命令；第 4 节让库长起来，包括在 Agent 客户端里走一个闭环；第 5 节讲做法、成熟度与体检。第 6 节是其他用法，包括只用浏览器和可选的 Dashboard；附录收着命令与字段参考、安全规则和第一阶段的范围。
+- [用户手册](user-manual.zh.md)：说明里指向某一节，或者你想了解细节时，读那一节。它分五步：第 1 节讲本仓库是什么，并解释输出里的词；第 2 节建自己的库；第 3 节讲第一次来源变化和一次完整会话的命令；第 4 节让库长起来，包括在 Agent 客户端里走一个闭环；第 5 节讲做法、成熟度与体检。第 6 节是其他用法，包括只用浏览器和用一个页面看、不必敲命令；附录收着命令与字段参考、安全规则和第一阶段的范围。
 
 ## 理解与修改
 
@@ -22,7 +22,7 @@
 
 ## 发布、扩展与贡献
 
-- [治理与扩展指南](governance-guide.zh.md)：发布任何东西、自定义或扩展系统、安装插件或参与贡献之前读；许可也在这里。
+- [治理与扩展指南](governance-guide.zh.md)：发布任何东西、自定义或扩展系统、安装任务扩展或参与贡献之前读；许可也在这里。
 - [`reference/`](reference/)：各份指南在需要时链接的政策：[Agent 协议](reference/AGENT_PROTOCOL.zh.md)、[上下文预算协议](reference/CONTEXT_BUDGET_PROTOCOL.zh.md)、[新材料放置规则](reference/WHERE_TO_PUT_NEW_MATERIALS.zh.md)、[安全导出规则](reference/SAFE_EXPORT_POLICY.zh.md)、[公开发布检查清单](reference/PUBLIC_RELEASE_CHECKLIST.zh.md)、[卡片成熟度与增强](reference/CARD_MATURITY_AND_ENHANCEMENT.zh.md)、[相关科研工具](reference/RELATED_RESEARCH_TOOLS.zh.md)和[商业使用条款](reference/COMMERCIAL_USE.zh.md)。
 - 许可与社区政策：[许可](../LICENSE.md)在仓库根目录；[贡献](reference/CONTRIBUTING.zh.md)、[安全](reference/SECURITY.zh.md)和[支持](reference/SUPPORT.zh.md)政策的英文版也在根目录。想复用、参与贡献或报告问题时读。
 

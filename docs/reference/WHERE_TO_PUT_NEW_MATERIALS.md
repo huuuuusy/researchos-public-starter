@@ -69,7 +69,7 @@ Overleaf projects, GitHub repositories and shared drives sync outward. Today onl
 
 ## When a New Material Becomes a New Category
 
-Do not create a new top-level directory or dashboard tab just because a new material type appears. If a repeated class such as email, external surveyed papers, peer-review assignments, budget, compute, or dataset access needs its own lifecycle, read `05_workflows/research_management/asset-type-extension-workflow.md` and `09_templates/data_contracts/researchos-extension-contract-v1.md`.
+Do not create a new top-level directory or command just because a new material type appears. If a repeated class such as email, external surveyed papers, peer-review assignments, budget, compute, or dataset access needs its own lifecycle, read `05_workflows/research_management/asset-type-extension-workflow.md` and `09_templates/data_contracts/researchos-extension-contract-v1.md`.
 
 Use the extension workflow when the class has repeated records, stable fields, relation links, confirmation needs, or resource-allocation consequences. Otherwise, keep it as ordinary M1 material intake.
 

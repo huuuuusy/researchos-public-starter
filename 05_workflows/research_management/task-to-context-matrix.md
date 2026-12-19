@@ -33,7 +33,7 @@ This matrix routes common ReSearchOS tasks to the smallest useful context. Each 
 | Relationship opportunity | relationship opportunity workflow | person/project/paper templates | candidate opportunity route |
 | Public export | safe export policy | safe export template | public-safe context pack |
 | System cleanup | self-evolution workflow | system reference, templates | candidate improvements |
-| Dashboard/provider use | operations guide | agent protocol | local execution instructions |
+| Provider use | system reference | agent protocol | local execution instructions |
 
 ## Default Escalation
 

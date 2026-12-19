@@ -46,7 +46,7 @@ Tell me:
 I just cloned ReSearchOS Public Starter. Read AGENTS.md only, then decide whether "One loop in your agent client" in Section 4 of docs/user-manual.en.md is needed. Guide me through the smallest safe first step.
 
 Do not write files yet. First tell me:
-1. What route I should take: learn the demo, start the dashboard, replace examples with my own material, create cards, process Inbox, or validate release readiness.
+1. What route I should take: learn the demo, replace examples with my own material, create cards, process Inbox, or validate release readiness.
 2. Which 0-3 files you need to read and why.
 3. What privacy, evidence, or export boundary applies.
 4. The next command or question, if any.
@@ -267,7 +267,7 @@ Keep the plan small enough to execute. If any input is submitted, unpublished, p
 
 ## Prompt 9: Inbox / Handoff Processing
 
-Use this when the dashboard or user creates a set of pending candidates.
+Use this when an agent or the user creates a set of pending candidates.
 
 ```text
 Process the ReSearchOS inbox or handoff queue.

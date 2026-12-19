@@ -63,7 +63,6 @@ exportable_to:
 
 - 不要因为 `README.md` 存在就默认读取；它是给人看的概览，不是默认 agent 上下文。
 - 不要同时读取中英文成对文件，除非任务是翻译、双语质检或文档同步。
-- 不要读取 `dashboard/data/researchos-dashboard.json`，除非在调试 dashboard 状态或检查生成 demo 数据。
 - 不要读取完整 user manual，除非用户要求完整解释。
 - 不要读取全部模板，只读匹配模板。
 - 超过渐进式上下文契约表中的首轮上限前，先说明缺口，以及新增每个文件解决什么问题。

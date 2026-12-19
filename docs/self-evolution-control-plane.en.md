@@ -2,7 +2,7 @@
 type: governance
 title: "Controlled Self-Evolution Control Plane"
 status: active
-updated: 2026-08-04
+updated: 2026-12-19
 sensitivity: public
 ---
 
@@ -49,7 +49,7 @@ Calling a change a “refresh” does not grant it governance authority.
 - **E3 Canonical change:** source knowledge, judgment, or durable workflow changes; always manual.
 - **E4 System or external change:** code, schema, provider, public release, Git, network, or other external action; always manual.
 
-An “automatic maintenance” preference can never authorize E3 or E4. Confirmation applies only to the displayed plan ID; when the change token or a carried-candidate source changes, the old confirmation is refused. Risk reflects the highest boundary actually touched, and the manifest must truthfully declare each write owner.
+An “automatic maintenance” preference can never authorize E3 or E4. Confirmation applies only to the printed plan ID; when the change token or a carried-candidate source changes, the old confirmation is refused. Risk reflects the highest boundary actually touched, and the manifest must truthfully declare each write owner.
 
 The checkpoint records the post-execution change token, so generated outputs do not trigger the same safe refresh again. If a safe subset finishes while manual work remains, the checkpoint keeps a manual-only pending candidate and disables another safe run. Later unrelated changes carry that candidate forward rather than silently replacing it. In personal-vault mode, “Keep for later” suppresses repeated prompts for the same change token but retains the candidate for later changes; only an exact “Reject candidate” decision clears it. The public demo remains read-only.
 
@@ -63,15 +63,15 @@ Plans show at most 40 paths. More than 200 changed paths, at least 25% of tracke
 
 ## Repository and Personal Modes
 
-- **Public demo:** shows a public-repository-only change plan. The refresh action is disabled and all write endpoints remain blocked.
-- **Personal vault:** may run only this repository's own confirmed fixed safe steps. Its checkpoint and local projection are Git-ignored.
+- **Public demo:** shows a public-repository-only change plan.
+- **Personal vault:** may run only this repository's own confirmed fixed safe steps. Its checkpoint is Git-ignored.
 - **Never:** locate a sibling private repository, discover private providers, read raw private material, or copy private paths/checkpoints/logs into this repository.
 
 The protocol can be shared with a private installation; runtime state and source sets are never shared.
 
 ## User Surface
 
-No new chat or page is added. Advanced Maintenance shows one folded task object: why the plan exists, affected paths, executable steps, manual candidates, safe writes, blocked actions, and validation results. A deeper diagnosis uses the existing Work Session and Review flow through the `system_evolution_review` task of the bundled `system_stewardship` capability.
+No new chat or command is added. `python3 scripts/plan_evolution.py` prints one plan: the changed paths, the selected safe and manual steps, the writes they would make, and the command that confirms the safe subset. A deeper diagnosis uses the existing Work Session and Review flow through the built-in `system_evolution_review` conversation task.
 
 ## V1 Boundary and Promotion Evidence
 
@@ -83,7 +83,7 @@ Stop automation whenever a write owner is unclear, a plan becomes stale, validat
 
 ```bash
 python3 scripts/validate_evolution_control.py
-python3 scripts/plan_evolution.py --changed dashboard/app.js
+python3 scripts/plan_evolution.py --changed scripts/ros.py
 python3 -m unittest evals.test_evolution_control
 python3 scripts/validate_public_safety.py
 ```

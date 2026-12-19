@@ -15,7 +15,6 @@ body:
       label: How did you start?
       options:
         - README first-run prompt
-        - Dashboard first
         - Onboarding guide
         - AGENTS.md / LLM assistant
         - Other

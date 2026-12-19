@@ -19,7 +19,7 @@ exportable_to:
 
 ## Agent Summary：这份说明解决什么
 
-这是唯一的首次上手路线。`python3 scripts/plan_context.py first_run_onboarding` 指向它，README 和用户手册也指向它。它带新用户从虚构示例走到一个有一项承诺、一张卡片和一条判断的个人库，共五步：跑一遍演示，需要时在演示夹具上走一遍会话，在 Git 忽略的 `personal_vault/` 里建自己的库并加一条判断，需要时用 Dashboard 打开它，最后核对第一轮是否完成。每一步都写明做什么、应该看到什么、看到的不一样时怎么办。每一步都可以由用户在终端里完成，也可以由助手提出命令、等用户确认后执行。真实材料只进入 `personal_vault/`，本说明里的任何一步都不会在用户批准前写入长期记忆。
+这是唯一的首次上手路线。`python3 scripts/plan_context.py first_run_onboarding` 指向它，README 和用户手册也指向它。它带新用户从虚构示例走到一个有一项承诺、一张卡片和一条判断的个人库，共五步：跑一遍演示，需要时在演示夹具上走一遍会话，在 Git 忽略的 `personal_vault/` 里建自己的库并加一条判断，需要时用一个页面看它，最后核对第一轮是否完成。每一步都写明做什么、应该看到什么、看到的不一样时怎么办。每一步都可以由用户在终端里完成，也可以由助手提出命令、等用户确认后执行。真实材料只进入 `personal_vault/`，本说明里的任何一步都不会在用户批准前写入长期记忆。
 
 ## 开始前
 
@@ -78,7 +78,7 @@ python3 scripts/ros.py --root examples/scheduler-demo-zh today
    已从虚构演示图建好 personal_vault/，演示的 ros 记录、示例回答和判断没有带过来。接下来：
    ```
 
-   后面跟着下面这三步。如果提示 `research-portfolio.md 已经存在；--init 只用于还没有承诺清单的文件夹`，说明你以前建过库：直接改那一份，或者把它挪开再重建。`personal_vault/` 已经存在但还没有承诺清单也没关系，比如你先打开过 personal-vault Dashboard。
+   后面跟着下面这三步。如果提示 `research-portfolio.md 已经存在；--init 只用于还没有承诺清单的文件夹`，说明你以前建过库：直接改那一份，或者把它挪开再重建。`personal_vault/` 已经存在但还没有承诺清单也没关系。
 
 2. 打开 `personal_vault/06_active_context/research-portfolio.md`。保留开头的 frontmatter 和标题，把两项虚构承诺，即 `### 遮挡迁移论文（虚构）` 和 `### 研讨会报告（虚构）` 连同各自的字段列表，换成你自己的一项。下面是最小的完整承诺，把值改成你自己的，`last_verified` 写今天的日期：
 
@@ -119,17 +119,17 @@ python3 scripts/ros.py --root examples/scheduler-demo-zh today
    python3 scripts/ros.py --root personal_vault today
    ```
 
-   应该在「待判断」下看到你的承诺，而且只有你的：
+   应该在「今日」下看到你的承诺，而且只有你的：
 
    ```text
-   待判断（1 项承诺：未安排、需定下一步、复核到期，或有判断事项等你处理）
-     ■ 论文第二章  ［未安排］
-       （没有要复核的事项）下一步：在新划分上重跑基线；排到今天：ros attend thesis-ch2 today
+   今日（来自研究组合：主责推进中与截止已到的项，1 项承诺）
+     ■ 论文第二章
+       （没有要复核的事项）下一步：在新划分上重跑基线
    ```
 
-   显示「未安排」是正常的：还没有排期。你决定什么时候做之后，`ros attend <id> today` 会给出要放进注意力安排的条目，贴进去之后 `today` 会在「今日」下列出这项承诺；排到以后或搁置的，列在「不在今日」那一行。用 `python3 scripts/ros.py --root personal_vault close` 结束会话；新建的库会报告 `结果：完成（complete）；收尾时待办 0，…`。如果在 `today` 读过之后又改了 `state`、`priority`、`question` 或 `responsibility`（比如为了改正承诺清单问题），这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出；在你自己的终端运行 `python3 scripts/ros.py --root personal_vault decide <编号> confirm` 并回答 `y` 即可（由助手转述的调用只记为代理转述）。
+   「今日」只从承诺清单推出：`mainline` 里 `lead` 的承诺，加上 `deadline`（`YYYY-MM-DD` 字段）已到的承诺；`support` 的承诺折成一行，`today --all` 展开。想改变显示什么，就改 `state`、`priority`、`next_step` 或 `deadline`。用 `python3 scripts/ros.py --root personal_vault close` 结束会话；新建的库会报告 `结果：完成（complete）；收尾时待办 0，…`。如果在 `today` 读过之后又改了 `state`、`priority`、`question` 或 `responsibility`（比如为了改正承诺清单问题），这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出；在你自己的终端运行 `python3 scripts/ros.py --root personal_vault decide <编号> confirm` 并回答 `y` 即可（由助手转述的调用只记为代理转述）。
 
-   `today` 出现「承诺清单问题」时，每一行都写明是哪个字段、可以取哪些值，例如 `state「active」不是可用值（mainline, waiting, queued, conditional, closed, paused）`，照着改承诺清单即可。虚构承诺还出现在「待判断」下，说明它们的块还留在文件里；如果只出现在「待你回答的问题」下并标着 `subject_absent`，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。卡片不在你写的路径上时，这里会显示 `source_path … 在这个文件夹里不存在`；`python3 scripts/ros.py --root personal_vault rules --check` 报告同样的问题，一切就位时报告 `问题 0 条`。用 `--init personal_vault --lang zh-CN` 建的库，`config/ros.json` 已设为中文输出。
+   `today` 出现「承诺清单问题」时，每一行都写明是哪个字段、可以取哪些值，例如 `state「active」不是可用值（mainline, waiting, queued, conditional, closed, paused）`，照着改承诺清单即可。虚构承诺还出现在「今日」下，说明它们的块还留在文件里；如果只出现在「待你回答的问题」下并标着 `subject_absent`，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。卡片不在你写的路径上时，这里会显示 `source_path … 在这个文件夹里不存在`；`python3 scripts/ros.py --root personal_vault rules --check` 报告同样的问题，一切就位时报告 `问题 0 条`。用 `--init personal_vault --lang zh-CN` 建的库，`config/ros.json` 已设为中文输出。
 
 ### 加一条判断，看来源变化时会发生什么
 
@@ -155,24 +155,15 @@ python3 scripts/ros.py --root examples/scheduler-demo-zh today
 
 剔除那项研究后效应是否还成立，系统判断不了，由你决定选哪一项。选 A，本仓库打印出刷新依据版本的改动，照原样应用后再在终端确认。选 B，用一个新的 id 起草替代的判断，照[用户手册附录 B](../../docs/user-manual.zh.md#附录-b替换一条判断以及改过承诺字段之后的确认)「替换一条判断」去做，那里列出了随后要做的确认。编号和你的输出不同时，用终端里打印的那个。伦理方案修订、预注册更新或者数据替换，也都按同样的方式处理：更新对应卡片，`today` 会把依赖它的判断交回来。
 
-## 第 4 步：用 Dashboard 打开这个库（可选）
+## 第 4 步：用一个页面看这个库（可选）
 
 ```bash
-python3 scripts/start_researchos.py --mode personal-vault --port 8881
+python3 scripts/ros_page.py --root personal_vault
 ```
 
-**应该看到什么。** 服务器打印一小段说明，然后一直运行，按 Ctrl+C 停止：
+**应该看到什么。** 它打印一个 HTML 文件的路径，默认是库的运行目录里的 `page.html`。用浏览器打开：它按 `today` 的方式归组你的承诺，并列出最近七天落定的判断。页面不含脚本、不联网、不起服务；打开它不会开始会话，也不确认任何东西。
 
-```text
-ResearchOS personal vault dashboard
-- mode: personal-vault
-- vault: user-provided local Markdown
-- dashboard: http://127.0.0.1:8881/
-```
-
-打开 `http://127.0.0.1:8881/`。这个模式只读你的库，从不显示虚构示例数据，所以没有什么需要关闭。`现在`显示你的承诺，`资料`显示你的卡片。在某个事项上开始工作时，ResearchOS 会建立一个有边界的 Work Session，并从`现在`进入`推进`，也就是该事项的抽屉；本机安装的 Codex CLI 只在你提交任务后运行，而且只在 `personal_vault/` 内写入。`待复核`会明确显示返回结果，连同证据边界、成果路径、决定状态和接续交接；你确认之前，什么都不会成为长期记忆。
-
-**看到的不一样时。** 服务器在启动时读取卡片，新建或修改卡片后要重启它。端口被占用时，给 `--port` 换一个数。第一次启动会建哪些文件夹，见用户手册第 6 节的「可选的 Dashboard」。想另外打开虚构示例，运行 `python3 scripts/start_researchos.py --mode dashboard --port 8880`。
+**看到的不一样时。** 页面按生成那一刻的卡片写成一次；改过卡片后再运行一次命令。`--out <文件>` 可以写到别处。
 
 ## 第 5 步：核对第一轮是否完成
 
@@ -191,7 +182,7 @@ ResearchOS personal vault dashboard
 - 电话、住址、证件号、签名和与研究无关的 CV 信息不写入卡片。
 - 合著关系只说明对方是「合著者候选」，不推断指导、私交或未来合作。
 - 每个生成的解释在用户确认前都是候选。
-- 第一次只建一个项目、一两个来源和一条判断；个人档案、更多论文、合作者、批量导入、插件和深读等一个闭环跑通后再做。
+- 第一次只建一个项目、一两个来源和一条判断；个人档案、更多论文、合作者、批量导入、任务扩展和深读等一个闭环跑通后再做。
 
 ## 第一轮之后
 
@@ -203,6 +194,6 @@ ResearchOS personal vault dashboard
 - [合作者候选示例](onboarding-collaborator-card-levels.zh.md)；
 - [报告卡片示例](onboarding-talk-card-levels.zh.md)；
 - [计划卡片示例](onboarding-plan-card-levels.zh.md)；
-- 示例插件安装和系统维护。
+- 安装示例任务扩展（先 `python3 scripts/manage_extensions.py list`，再 `install <id>`）和系统维护。
 
 这些是进阶参考，不是上手前提。

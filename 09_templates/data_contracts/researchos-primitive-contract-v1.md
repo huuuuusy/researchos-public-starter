@@ -16,7 +16,7 @@ exportable_to:
 
 ## Agent Summary
 
-This contract defines the minimal primitives used by ReSearchOS Public Starter: source, card, relation, candidate, confirmation, action, validation, and export. It keeps agents, dashboard data, and Markdown files aligned.
+This contract defines the minimal primitives used by ReSearchOS Public Starter: source, card, relation, candidate, confirmation, action, validation, and export. It keeps agents, generated data, and Markdown files aligned.
 
 ## Primitives
 

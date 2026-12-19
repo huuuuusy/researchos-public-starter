@@ -10,10 +10,10 @@ ReSearchOS Public Starter is a local-primary starter project, but security-sensi
 
 Security reports should focus on the current public starter package, including:
 
-- dashboard files and local server behavior;
+- `ros` and the other command-line tools;
 - runtime configuration examples;
 - provider registry, local-only execution, and read-only sandbox guardrails;
-- read-only public-demo HTTP write boundaries and personal-vault write-root confinement (local writeback and `workspace-write` stay below `personal_vault/`);
+- personal-vault write-root confinement (local writeback and `workspace-write` stay below `personal_vault/`);
 - generated public starter data;
 - the absence of sibling private-system discovery, execution, and shared runtime state;
 - validators and safe-export checks;
@@ -28,7 +28,7 @@ Please treat the following as security-sensitive:
 - a demo configuration that unexpectedly enables real provider calls;
 - a generated file that includes sensitive local state;
 - a route, extension, or generated artifact that reveals or calls a sibling private system;
-- a dashboard or server behavior that exposes files outside the intended project scope;
+- a command that exposes files outside the intended project scope;
 - documentation that tells users to publish raw corpus, credentials, or sensitive personal material.
 
 ## How to Report

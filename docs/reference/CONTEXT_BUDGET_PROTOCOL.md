@@ -63,7 +63,6 @@ For a continuing task, reuse the previous context receipt. Do not reread unchang
 
 - Do not read `README.md` just because it is present; it is a human overview, not the default agent context.
 - Do not read both English and Chinese paired files unless the task is translation, bilingual QA, or documentation sync.
-- Do not read `dashboard/data/researchos-dashboard.json` unless debugging dashboard state or checking generated demo data.
 - Do not read the full user manual unless the user asks for a complete explanation.
 - Do not read all templates; read only the matching template.
 - Before exceeding a first-pass limit in the Progressive Context Contract table, name the gap and explain what each added file will resolve.

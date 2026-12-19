@@ -19,13 +19,13 @@ Use this template to state exactly what a public ResearchOS release includes, ex
 
 ## Release Purpose
 
-This release demonstrates the public-safe mechanisms of ResearchOS: structural alignment, candidate confirmation, agent handoff, dashboard demo, and pre-release validation.
+This release demonstrates the public-safe mechanisms of ResearchOS: structural alignment, candidate confirmation, agent handoff, the scheduler demo, and pre-release validation.
 
 ## Included
 
 - Public-safe directory structure.
 - Fictional demo materials.
-- Local dashboard and demo data.
+- Command-line tools and demo data.
 - Provider/runtime example configuration.
 - Chinese and English documentation.
 

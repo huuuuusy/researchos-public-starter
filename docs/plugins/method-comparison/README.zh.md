@@ -94,7 +94,7 @@ python3 scripts/validate_task_extensions.py
 python3 -m unittest evals.test_method_comparison_example evals.test_task_extensions evals.test_extension_lifecycle
 ```
 
-这些集成测试在临时仓库运行，不安装到日常配置。它们核对 skill／适配文件漂移、实际任务加载器及生命周期，并检查方法文件缺失等失败路径；不运行 LLM，也不确立科学质量。分发派生插件时继续执行现有 plugin-standard 检查。
+这些集成测试在临时仓库运行，不安装到日常配置。它们核对 skill／适配文件漂移、实际任务加载器及生命周期，并检查方法文件缺失等失败路径；不运行 LLM，也不确立科学质量。分发派生扩展时，再运行 `python3 scripts/validate_task_extensions.py`。
 
 可以用以下虚构来源练习检查方法行为：
 

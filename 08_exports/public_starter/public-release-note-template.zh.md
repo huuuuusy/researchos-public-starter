@@ -19,13 +19,13 @@ sensitivity: public
 
 ## 发布目的
 
-本次发布展示 ResearchOS 的公开安全机制：结构同构、候选确认、agent handoff、dashboard demo 和发布前验证。
+本次发布展示 ResearchOS 的公开安全机制：结构同构、候选确认、agent handoff、调度器演示和发布前验证。
 
 ## 包含内容
 
 - 公开安全的目录结构。
 - 虚构 demo materials。
-- 本地 dashboard 和 demo data。
+- 命令行工具和 demo data。
 - provider/runtime 示例配置。
 - 中英文文档。
 

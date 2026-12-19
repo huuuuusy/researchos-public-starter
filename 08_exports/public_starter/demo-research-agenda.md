@@ -24,7 +24,7 @@ This fictional, public-safe authority example demonstrates the ResearchOS respon
 - “How many mainlines do I own?” counts only `responsibility: lead` plus `state: mainline`.
 - Support work never becomes lead work merely because the user reviews or cares about it.
 - Waiting, queued, paused, conditional, and closed items do not enter the active-lead count.
-- `lifecycle_phase` records where the project is; the first screen shows only actionable attention, while Assets preserves every lifecycle state.
+- `lifecycle_phase` records where the project is; `today` shows only actionable items, while the agenda keeps every lifecycle state.
 - A stale item must be reviewed before its old active label is trusted.
 - Missing or invalid responsibility fails closed into `unclassified`; it never defaults to lead.
 - Counts are complete only inside a declared, current coverage receipt. Otherwise the system reports registered items only.
@@ -227,6 +227,6 @@ This fictional, public-safe authority example demonstrates the ResearchOS respon
 ## Boundary
 
 - Every item is fictional.
-- The public dashboard projects this file; generated JSON is not authority.
+- `query_research_agenda.py` and the starter builder read this file; generated JSON is not authority.
 - A personal vault may use the same fields with local private data, but public-demo generation never reads that data.
-- Browser actions remain local and reversible; state changes remain candidates until the user confirms writeback.
+- State changes remain candidates until the user confirms writeback.

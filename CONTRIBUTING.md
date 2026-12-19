@@ -4,7 +4,7 @@
 
 # Contributing
 
-Thank you for considering a contribution. ReSearchOS Public Starter accepts public-safe improvements to documentation, examples, templates, validators, dashboard behavior, and copy-only handoff surfaces.
+Thank you for considering a contribution. ReSearchOS Public Starter accepts public-safe improvements to documentation, examples, templates, validators, `ros` behavior, and copy-only handoff surfaces.
 
 ## Contribution Scope
 
@@ -12,7 +12,7 @@ Good contribution areas include:
 
 - clearer documentation;
 - public-safe example cases and templates;
-- dashboard usability improvements;
+- clearer `ros` output;
 - validation scripts that catch unsafe exports, broken docs, or config drift;
 - copy-only handoff and fail-closed capability improvements;
 - bug reports with reproducible local commands;

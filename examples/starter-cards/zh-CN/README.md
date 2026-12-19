@@ -36,7 +36,7 @@
 
 ## 成熟度
 
-每类卡用一个字段标它长到了哪一步：论文和报告卡用 `analysis_state`（M1 到 M3），项目卡用 `project_maturity`（I0 到 I3），人物卡用 `relationship_maturity`（R0 到 R3），方向摘要用 `group_level`（G0 到 G2）；启发式卡用 `confidence` 和 `status`（provisional、stable），风格卡只用 `status`（provisional、confirmed）。只有来源、链接和确认变多了才升级，字数变多不算。这些代号（如 `M1_registered`、`I1_sandbox`、`G2_direction_abstraction`）都是可选的标签，不想管就留着骨架里的默认值：`ros` 不看它们，只有可选的 Dashboard 用它们显示一张卡长到了哪一步。各级的含义统一写在[卡片成熟度说明](../../../08_exports/public_starter/onboarding-card-maturity-rubric.zh.md)里。
+每类卡用一个字段标它长到了哪一步：论文和报告卡用 `analysis_state`（M1 到 M3），项目卡用 `project_maturity`（I0 到 I3），人物卡用 `relationship_maturity`（R0 到 R3），方向摘要用 `group_level`（G0 到 G2）；启发式卡用 `confidence` 和 `status`（provisional、stable），风格卡只用 `status`（provisional、confirmed）。只有来源、链接和确认变多了才升级，字数变多不算。这些代号（如 `M1_registered`、`I1_sandbox`、`G2_direction_abstraction`）都是可选的标签，不想管就留着骨架里的默认值：`ros` 不看它们，只有 starter 数据构建器和议程投影会记下它们。各级的含义统一写在[卡片成熟度说明](../../../08_exports/public_starter/onboarding-card-maturity-rubric.zh.md)里。
 
 ## 敏感性
 

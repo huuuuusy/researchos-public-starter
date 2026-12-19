@@ -31,9 +31,9 @@
    ```
 
    依据里不要写 `commitment:<id>`：承诺的版本包含它的日期和下一步，写了它，每次更新这些内容，判断都会回来等复核。运行 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target commitment:<id>`（此时它提示今天没有开着的会话，是正常的），再运行 `python3 scripts/ros.py --root personal_vault admit <候选编号>`。在本仓库里 `admit` 不写入任何东西，只打印它会做的改动，依据的版本已经填好。把结论给用户看，用户同意后，把打印出的改动原样应用到 `research-portfolio.md`，再删掉草稿。
-4. **确认能用。** 运行 `python3 scripts/ros.py --root personal_vault today`：「待判断」下应当只有用户自己的项目，并显示那条新判断尚未确认；`［未安排］` 是正常的。请用户在自己的终端运行 `python3 scripts/ros.py --root personal_vault admit --confirm <判断编号>` 并回答 `y`；由你代为运行只记为代理转述，确认请求仍然开着。回复里会说这条判断是直接写进文件的，记为事后确认，不算准入；告诉用户，本仓库对所有手工贴进去的改动都这样记录，不是用户做错了什么。「承诺清单问题」下若有条目，每条都写明字段和可用的值，照着改；再运行 `python3 scripts/ros.py --root personal_vault rules --check`，直到报告「问题 0 条」。然后运行 `python3 scripts/build_public_starter_data.py --personal-vault` 给库做一次体检：它只读不写，列出链接到不存在的文件、写错的 `sensitivity` 标签、空的 Agent Summary、frontmatter 行尾的 `#` 注释、比所列卡片更旧的方向摘要和本机找不到的原件；照着改，直到它报告「没有发现问题」（找不到原件只是提醒）。最后用 `python3 scripts/ros.py --root personal_vault close` 结束。
+4. **确认能用。** 运行 `python3 scripts/ros.py --root personal_vault today`：「今日」和「待判断」下应当只有用户自己的项目，并显示那条新判断尚未确认。请用户在自己的终端运行 `python3 scripts/ros.py --root personal_vault admit --confirm <判断编号>` 并回答 `y`；由你代为运行只记为代理转述，确认请求仍然开着。回复里会说这条判断是直接写进文件的，记为事后确认，不算准入；告诉用户，本仓库对所有手工贴进去的改动都这样记录，不是用户做错了什么。「承诺清单问题」下若有条目，每条都写明字段和可用的值，照着改；再运行 `python3 scripts/ros.py --root personal_vault rules --check`，直到报告「问题 0 条」。然后运行 `python3 scripts/build_public_starter_data.py --personal-vault` 给库做一次体检：它只读不写，列出链接到不存在的文件、写错的 `sensitivity` 标签、空的 Agent Summary、frontmatter 行尾的 `#` 注释、比所列卡片更旧的方向摘要和本机找不到的原件；照着改，直到它报告「没有发现问题」（找不到原件只是提醒）。最后用 `python3 scripts/ros.py --root personal_vault close` 结束。
 
-然后用四句话讲日常怎么用：开始时让这个客户端运行 `today`；来源变了，比如元分析纳入的某项研究被撤稿、研究方案做了修订、档案馆发布了更正后的目录，就请这个客户端更新那张卡片，`today` 会把依赖它的判断交回来；判断仍成立还是需要修改由用户决定，两种情况下本仓库都打印出改动，用户同意后由你应用，再由用户在终端确认 `today` 或 `close` 随后列出的事项；结束时运行 `close`。真遇到来源变化时，照 `docs/user-manual.zh.md` 第 3 节「第一次来源变化」和附录 B 去做：那里写了保留、替换或延期一条判断的步骤，以及手工改了 `state`、`priority`、`question`、`responsibility` 或 `judgments` 字段之后要做的确认。用户想浏览自己的卡片时，最后再提可选的 Dashboard：在后台启动 `python3 scripts/start_researchos.py --mode personal-vault --port 8881`，告诉用户「资料」（Library）里是用户的卡片，「现在」（Now）里是这个项目，它会一直运行，直到被停止（在它的终端按 Ctrl-C，或请你停掉）。
+然后用四句话讲日常怎么用：开始时让这个客户端运行 `today`；来源变了，比如元分析纳入的某项研究被撤稿、研究方案做了修订、档案馆发布了更正后的目录，就请这个客户端更新那张卡片，`today` 会把依赖它的判断交回来；判断仍成立还是需要修改由用户决定，两种情况下本仓库都打印出改动，用户同意后由你应用，再由用户在终端确认 `today` 或 `close` 随后列出的事项；结束时运行 `close`。真遇到来源变化时，照 `docs/user-manual.zh.md` 第 3 节「第一次来源变化」和附录 B 去做：那里写了保留、替换或延期一条判断的步骤，以及手工改了 `state`、`priority`、`question`、`responsibility` 或 `judgments` 字段之后要做的确认。用户宁愿看页面而不想读终端输出时，最后再提 `python3 scripts/ros_page.py --root personal_vault`：它写出一个 HTML 文件，按 `today` 的方式归组用户的承诺，不起服务。
 
 这一圈跑通之后，用户愿意时再补其余背景，每次几张，同样先列清单、同样的敏感度标签：
 
@@ -47,7 +47,7 @@
 
 请求涉及用户的项目、承诺或卡片时，会话的开头和结尾都用 `ros`；只是改几句话或问代码问题，就都不用。开始时运行 `python3 scripts/ros.py --root personal_vault today`，这次只谈某一项承诺时加 `--for <承诺 id>`，再用一两句话告诉用户有哪些事等用户来定。哪件事什么时候做，由用户决定，不由你排。
 
-用户决定某项承诺什么时候做时，运行 `python3 scripts/ros.py --root personal_vault attend <id> today`（或 `tomorrow`、`date <YYYY-MM-DD>`、`park`、`complete-step`）。它不写入，只给出要放进 `personal_vault/06_active_context/work_state/attention-schedule.md` 的条目；用户同意后由你贴进去（文件不存在就从 `09_templates/attention-schedule.zh.md` 建立），之后 `today` 会在「今日」下列出这项承诺。哪件事什么时候做，始终由用户定。
+`today` 只从承诺清单推出「今日」：`mainline` 里 `lead` 的承诺，加上 `deadline` 已到的承诺；`support` 的承诺折成一行，`--all` 展开。要改变显示什么，由用户改 `personal_vault/06_active_context/research-portfolio.md` 里的 `state`、`priority`、`next_step` 或 `deadline`；哪件事什么时候做，始终由用户定。
 
 动手之前运行 `python3 scripts/plan_context.py <路线> --vault personal_vault --mode quick`（路线 id 见下文路线表），按它列出的顺序读；它跟着库的语言走，不用加 `--lang`。说得出 quick 读完还缺什么，才换 `--mode standard`；有一个说得出的核对问题，才换 `--mode evidence`。读取档 quick 列出这项任务的风格卡，没有时列研究身份摘要。对外的任务（回复外部请求、导出前检查）在 quick 先读边界卡。standard 首轮最多 5 个文件：研究身份摘要、风格卡、方向摘要、这项任务的工作流程，以及路线另外点名的卡；方向摘要点名的卡单独列出，不算在这 5 个里，打包方向摘要只交出这一页，所以任务要用的卡还得一张张取。evidence 首轮最多 8 个文件：写论文和写申请时再加成果与使用边界、论文作者角色两张索引卡（库里有时才列），并多一句提示：只打开这些卡「证据边界」里写明的原件，而且要有一个说得出的核对问题。还没写的卡会列出名字和对应的骨架。
 
@@ -71,7 +71,7 @@ ReSearchOS 是一个持续维护研究状态、本地为主的系统。它连接
   -> 研究者批准 -> 验证 -> 已确认记忆
 ```
 
-主要执行工作流是 Markdown 加文件感知 Agent 或 CLI。刻意收窄的本地 Dashboard 以统一工作台呈现现在与资料两个语义区域：`现在`完整承载 Today、周/月排期、全部活动或等待项目，以及精确事项内 Work/Review 抽屉；`资料`以一项或少量明确 Commitment lens 连接公开安全的来源、人物、claim、证据、thread、artifact 与关系，不承载日历或项目状态。Work 与待复核只在精确事项内区分有界 session 和候选处置。它不是第二个聊天入口，普通 Agent 工作不以它为前置条件，Dashboard 也不拥有判断权。
+主要执行工作流是 Markdown 加文件感知 Agent 或 CLI。没有 Dashboard，也没有本地服务；`ros` 和 Agent 客户端是唯一入口。
 
 ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库变聪明。先向用户索取当前任务所需的最小来源包，再帮助其逐步扩大素材覆盖，并保持来源、敏感性和确认状态清楚。
 
@@ -108,7 +108,7 @@ ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库
 4. L2 / standard：只加入能解决明确缺口的 workflow、template、case 或 script。在用户的库里，这一档列出研究身份摘要、风格卡、一份方向摘要和这项任务的工作流程，再单独列出方向摘要点名的卡，由你用 `ros context` 一张张取；这些卡不算在首轮文件数里。
 5. L3 / evidence：只为已说明的核验问题加入精确证据或检查项，例如发布审计、bug 修复或用户明确要求的完整检查。在用户的库里，写论文和写申请的路线在这一档加上成果与使用边界、论文作者角色两张索引卡（有时才列），并提示：为一个说得出的核对问题，打开这些卡「证据边界」里写明的原件，比如库外的笔记和记录。
 
-除非用户明确要求（例如双语工作），不要同时读取中英文文件、生成的 dashboard JSON、完整手册或全部模板。回答中说明读取档，以及哪些文件被刻意不读。
+除非用户明确要求（例如双语工作），不要同时读取中英文文件、生成的 JSON、完整手册或全部模板。回答中说明读取档，以及哪些文件被刻意不读。
 
 默认使用 `quick` 读取。模型选择和推理深度分开处理：`Auto` 跟随可用运行时目录，用户固定或自定义的模型不得被任务路由暗中替换；`economy / standard / deep` 只建议 `low / medium / high` 等推理投入：简单设置可用 `economy + low`，实质分析通常需要 `standard + medium`，只有复杂的多来源工作才进一步升级。除非设置会影响当前任务，否则保持折叠；明显增加 token 前要告诉用户原因。
 
@@ -120,9 +120,8 @@ ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库
 | --- | --- | --- |
 | “帮我开始” | 上面的“首次上手”一节，需要时再读 `08_exports/public_starter/onboarding-step-by-step.zh.md` | 推荐一条第一圈路线：调度器演示、在 Agent 客户端里走一个闭环，或用户自己的 `personal_vault/`。 |
 | “让我看看调度器怎么工作” | `docs/user-manual.zh.md`（第 3 节） | 运行 `python3 scripts/ros_demo.py --lang zh-CN`，再提出在 `examples/scheduler-demo` 上逐条命令走一遍。 |
-| “我不知道该用对话、dashboard，还是自己的材料” | `docs/user-manual.zh.md`（第 2、4、6 节） | 根据用户背景匹配一条路线，并给一个下一步行动。 |
+| “我不知道该用对话、演示，还是自己的材料” | `docs/user-manual.zh.md`（第 2、4 节） | 根据用户背景匹配一条路线，并给一个下一步行动。 |
 | “用英文” | `docs/user-manual.en.md` | 后续优先读英文文件。 |
-| “让我看 dashboard” | `docs/user-manual.zh.md`（第 6 节）、`scripts/README.md` | 给出 dashboard 启动命令。 |
 | “我要放自己的材料” | `docs/user-manual.zh.md`（第 2 节）、`docs/reference/WHERE_TO_PUT_NEW_MATERIALS.zh.md` | 使用 `personal_vault/`：它还不存在时先复制演示库，再加入一项承诺、一份来源和一张候选卡片；用 `--mode personal-vault` 查看本地卡片。不需要关闭示例数据。 |
 | “我当前主责推进多少任务？” | personal vault 中的 `06_active_context/research-portfolio.md`，或本启动版的虚构 demo agenda | 先运行 `python3 scripts/query_research_agenda.py`。只统计 `responsibility: lead` 且 `state: mainline`；协作、等待、排队、条件、暂停、需关注和责任未分类状态分开报告。覆盖回执未闭合时只能称为已登记数量；不得从项目数量或最近活动猜责任，也不得把责任缺失/非法的事项默认算作主责。 |
 | “帮我读这篇论文”“帮我写或改稿”“帮我审这篇稿子”“帮我写基金申请” | `05_workflows/research_work/` 里对应的流程：`paper-reading.zh.md`、`paper-writing.zh.md`、`peer-review.zh.md`、`grant-proposal.zh.md` | 照「首次上手之后的每次会话」做，路线分别用 `material_understanding`、`paper_writing`、`peer_review` 或 `proposal`。 |
@@ -133,7 +132,7 @@ ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库
 | “处理 Review 或 handoff” | `docs/reference/AGENT_PROTOCOL.zh.md`、`06_active_context/` 或 `08_exports/public_starter/` 中的相关文件 | 先总结待确认项，再讨论写回。 |
 | “修改或调试代码” | `docs/system-reference.zh.md` 中的代码地图，再读一个公开入口和一个 owner 模块 | 先复现，只改 owner，并运行对应 eval。 |
 | “增加自己的重复任务” | `docs/governance-guide.zh.md` 中的任务扩展，再读 `config/extensions/method-comparison.example.json` | 优先只加一份声明式 descriptor；不要新建 Work Session、Inbox 或存储路径。 |
-| “安装示例插件” | `docs/governance-guide.zh.md` 中的“安装随附示例” | 运行 `python3 scripts/manage_extensions.py install method_comparison`，说明它只在本地、不联网、不写 canonical memory，并确认生成的任务已出现。不要让用户手动复制 manifest。 |
+| “安装示例扩展” | `docs/governance-guide.zh.md` 中的“安装随附示例” | 运行 `python3 scripts/manage_extensions.py install method_comparison`，说明它只在本地、不联网、不写 canonical memory，并确认生成的任务已出现。不要让用户手动复制 manifest。 |
 | “检查是否可发布” | `docs/reference/PUBLIC_RELEASE_CHECKLIST.zh.md`、`docs/reference/SAFE_EXPORT_POLICY.zh.md` | 跑验证，检查密钥、本地路径、原始语料和私人材料。 |
 
 `README.zh.md` 是给人看的项目概览。用户问项目定位或文档导航时再读；不是每个任务都必须读。
@@ -142,22 +141,19 @@ ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库
 
 代码改动以 `docs/system-reference.zh.md` 中的代码地图为路由权威。不要从生成 JSON 开始，也不要重新创建已删除的兼容代码或旧演示路线。新行为必须有一个已记录 owner、一个公开入口和一个回归测试。
 
-Dashboard 里旧的 `Start / Today / Agent`、`Assets`、`Next / Work`、`Review / Inbox` 路由名只作输入 alias；携带 item 时进入 `Now?item=<id>&panel=<work|review>`，缺少 identity 时失败关闭。
-
-活跃 demo/dashboard 语言在 `config/researchos.runtime.example.json` 的 `public_starter.content_language` 中设置。可用值是 `en` 和 `zh-CN`。
+活跃 demo 语言在 `config/researchos.runtime.example.json` 的 `public_starter.content_language` 中设置。可用值是 `en` 和 `zh-CN`。
 
 该值是当前生成版本中被冻结的模板语言。只读取 `tasks` 和 `assistant_modes`，不要加载非活跃语言的 prompt/模板变体。切换界面语言不会改变模板语言；只有明确使用 `--language en|zh-CN` 重新生成时，才同步另一语言的 prompt 和模板。
 
 ## 安全命令
 
-只有用户要求演示、设置、仪表盘或验证时，才运行这些命令：
+只有用户要求演示、设置或验证时，才运行这些命令：
 
 ```bash
 python3 scripts/ros_demo.py --lang zh-CN
 python3 scripts/ros.py --root examples/scheduler-demo today
 python3 scripts/ros.py --root personal_vault today
-python3 scripts/start_researchos.py --mode dashboard --port 8880
-python3 scripts/start_researchos.py --mode personal-vault --port 8881
+python3 scripts/start_researchos.py
 python3 scripts/plan_context.py --list --lang zh-CN
 python3 scripts/query_research_agenda.py --language zh-CN
 python3 scripts/manage_extensions.py list
@@ -169,11 +165,11 @@ python3 scripts/build_public_starter_data.py --personal-vault --write
 
 验证时逐条运行 `.github/workflows/validate.yml` 中的步骤，即本仓库的 CI。
 
-本仓库 默认使用无凭据的 copy-only 交接；普通上手不应该需要真实 API key。Agent 与 Work Session 只生成可复制任务包，不启动本机 Codex、Claude Code CLI 或远程 API。Inbox/canonical 写回保持复制交接，维护命令只接受登记 action ID；受控执行只属于报告中的原型或 personal-vault 模式。personal-vault 是 Dashboard 的模式，不改变 `scripts/ros.py`；出厂 `runtime_scope: public_starter` 下 `ros` 的行为见[用户手册附录 A](../user-manual.zh.md#本仓库里-ros-写什么)。
+本仓库 默认使用无凭据的 copy-only 交接；普通上手不应该需要真实 API key。Agent 与 Work Session 只生成可复制任务包，不启动本机 Codex、Claude Code CLI 或远程 API。Inbox/canonical 写回保持复制交接，维护命令只接受登记 action ID；受控执行只属于报告中的原型或 personal-vault 模式。`start_researchos.py --mode personal-vault` 不改变 `scripts/ros.py`；出厂 `runtime_scope: public_starter` 下 `ros` 的行为见[用户手册附录 A](../user-manual.zh.md#本仓库里-ros-写什么)。
 
 ## 安全规则
 
-- 不要把生成的 JSON 或 dashboard data 当作权威来源。它们只是 Markdown 和 demo records 的投影。
+- 不要把生成的 JSON 当作权威来源。它们只是 Markdown 和 demo records 的投影。
 - 不要提交密钥、provider token、原始语料、未公开论文、敏感人物笔记、本地机器路径或运行日志。
 - 不要从弱证据推断私人关系、指导关系、学生身份、实验室身份、贡献层级或未来承诺。
 - 没有清晰用户意图时，不要运行 Codex CLI handoff、真实 provider/API 调用或会写文件的命令。

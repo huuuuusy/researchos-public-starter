@@ -43,7 +43,7 @@ ChatGPT 的工具可用性还受会话运行时约束。连接器 schema 更新�
 python3 scripts/manage_extensions.py install codex_thread_handoff
 ```
 
-`disable`、`enable` 和 `uninstall` 使用同一个 id，见[安装随附示例](../../governance-guide.zh.md#安装随附示例)。这些命令只管理 Git 忽略的本地目录中一份已审阅的 manifest，并重新校验插件宿主；它们不安装连接器、不开放网络访问，也不写 canonical memory。
+`disable`、`enable` 和 `uninstall` 使用同一个 id，见[安装随附示例](../../governance-guide.zh.md#安装随附示例)。这些命令只管理 Git 忽略的本地目录中一份已审阅的 manifest，并重新校验任务扩展；它们不安装连接器、不开放网络访问，也不写 canonical memory。
 
 ## 数据、权限与导出
 

@@ -6,7 +6,7 @@ Describe the change in one or two sentences.
 
 - [ ] Documentation or onboarding
 - [ ] Demo data, templates, or public-safe examples
-- [ ] Dashboard or UI behavior
+- [ ] `ros` commands or command-line output
 - [ ] Scripts, validators, or runtime configuration
 - [ ] Other
 

@@ -4,13 +4,13 @@
 
 # ReSearchOS User Manual
 
-This manual follows the order in which you get started, in five steps: see what this repository is, build your own vault, live through a first source change, let the vault grow, and then add your working style, maturity labels and the vault check. It works like a tutorial that walks you through once: each step says what you will use, what to do, what you should see and what you can do afterwards, and every command can be copied as a whole line. Section 6 collects the uses that sit outside this main line, including a browser-only setup, the optional Dashboard and picking up after an interruption; the appendices are reference material. For the shortest route, follow the [first-run guide](../08_exports/public_starter/onboarding-step-by-step.md), which takes you from running the demo to seeing one source change in your own vault; this manual is the reference behind it. The [System Reference](system-reference.en.md) defines states, governance boundaries, architecture, code owners and directories. The [Governance and Extension Guide](governance-guide.en.md) covers publication, customization, plugins, contribution and the license.
+This manual follows the order in which you get started, in five steps: see what this repository is, build your own vault, live through a first source change, let the vault grow, and then add your working style, maturity labels and the vault check. It works like a tutorial that walks you through once: each step says what you will use, what to do, what you should see and what you can do afterwards, and every command can be copied as a whole line. Section 6 collects the uses that sit outside this main line, including a browser-only setup, a judgment that rests on another and picking up after an interruption; the appendices are reference material. For the shortest route, follow the [first-run guide](../08_exports/public_starter/onboarding-step-by-step.md), which takes you from running the demo to seeing one source change in your own vault; this manual is the reference behind it. The [System Reference](system-reference.en.md) defines states, governance boundaries, architecture, code owners and directories. The [Governance and Extension Guide](governance-guide.en.md) covers publication, customization, task extensions, contribution and the license.
 
 This is the first stage of ReSearchOS: one person, files on your own computer, decisions made at your own terminal. What the first stage includes and does not include is set out in one place in this manual, [Appendix D](#appendix-d-what-the-first-stage-covers), and again in the [README](../README.md#what-this-release-does-and-does-not-do), with the full list in Supplementary Note 6 of the technical report.
 
 ## 1. Step 1: What this repository is
 
-ReSearchOS Public Starter is the public starter edition of ReSearchOS: a small, file-based tool for individual researchers. Your research is recorded in cards, and a card is an ordinary file on your computer; the examples that ship with it are all fictional. It does one thing: it keeps the judgments you have made usable after you change tools, change projects or come back weeks later. Day to day you use it inside an AI assistant such as Claude Code or Codex, or another command-line tool that can read and write local files; this is the primary execution route, and it is complete on its own: you state one goal, provide the minimum source, receive an answer or artifact, and any durable change waits for your approval and a check. The first loop needs no Dashboard, plugin, model setting or knowledge of the whole repository. The Dashboard is an optional web page that shows what you have in hand, the related material and what is waiting for your review, but it does not accept judgments for you or let the assistant do more.
+ReSearchOS Public Starter is the public starter edition of ReSearchOS: a small, file-based tool for individual researchers. Your research is recorded in cards, and a card is an ordinary file on your computer; the examples that ship with it are all fictional. It does one thing: it keeps the judgments you have made usable after you change tools, change projects or come back weeks later. Day to day you use it inside an AI assistant such as Claude Code or Codex, or another command-line tool that can read and write local files; this is the primary execution route, and it is complete on its own: you state one goal, provide the minimum source, receive an answer or artifact, and any durable change waits for your approval and a check. The first loop needs no extension, model setting or knowledge of the whole repository.
 
 The work is divided like this. You choose the question and judge what the evidence supports. Models and tools do parts of the work within a stated scope. ReSearchOS remembers which source each result came from, whether you accepted it, what is still undecided and what comes next; when a source changes, the judgments that depend on it come back for you to recheck. It is not a hosted service, it does not do research by itself, it is not a complete personal knowledge base or a question-answering tool that works without evidence, and it is not a product that covers everything; while the vault is empty, it will not understand a research domain for you. Literature search, running experiments and general agent runtimes belong to specialized tools; [Related Research Tools](reference/RELATED_RESEARCH_TOOLS.md) describes the adjacent tools and why ReSearchOS covers only this small part.
 
@@ -18,7 +18,7 @@ This step builds nothing. You watch one demo: within five minutes you see how a 
 
 ### What you will use in this step
 
-Besides Python 3.10 or newer, you install nothing else: no package, API key, database, Node.js, server or cloud account; the Dashboard also needs a modern browser. Automated tests (CI) run on Python 3.10 and 3.13. Get the repository through Git, GitHub Desktop or GitHub's **Download ZIP**, open a terminal in the folder, and use `python3`. macOS and Linux are supported; on Windows, run it inside WSL (Windows Subsystem for Linux), because the file locks it relies on are not available in native Windows Python. Keep real, sensitive or unpublished material out of the tracked files; Step 2 explains where it goes.
+Besides Python 3.10 or newer, you install nothing else: no package, API key, database, Node.js, server or cloud account. Automated tests (CI) run on Python 3.10 and 3.13. Get the repository through Git, GitHub Desktop or GitHub's **Download ZIP**, open a terminal in the folder, and use `python3`. macOS and Linux are supported; on Windows, run it inside WSL (Windows Subsystem for Linux), because the file locks it relies on are not available in native Windows Python. Keep real, sensitive or unpublished material out of the tracked files; Step 2 explains where it goes.
 
 ### Do it
 
@@ -62,7 +62,7 @@ The demo output and these guides use a few words in a narrow sense. For a first 
 
 | Word | What it means here |
 | --- | --- |
-| commitment | A project's one current next step or next judgment. It, not the whole project, is what gets scheduled. |
+| commitment | A project's one current next step or next judgment. It, not the whole project, is what `today` lists. |
 | commitment list | The file `06_active_context/research-portfolio.md`: one block per project, holding its current commitment. |
 | card | A Markdown file with frontmatter about one project, paper, person or other source. Commitments and judgments point to cards as their evidence. |
 | research state | The question, the evidence, the accepted judgments with their scope, the open conditions and the next step. `ros state` prints them as Q, E, J, B and N. |
@@ -89,7 +89,7 @@ You can say what ReSearchOS takes care of: when a source changes, the judgments 
 
 Step 1 showed a fictional example. This step replaces it with your own: one commitment, the cards it rests on, and one judgment that names its basis. It takes about half an hour to an hour and fits in a day.
 
-Your own material lives in `personal_vault/`, a folder inside the repository you downloaded. Git ignores it, so nothing in it is committed, and both `ros` and the Dashboard's personal-vault mode read it. Because it is not in Git, you back it up yourself: a deleted judgment block or card cannot be restored from this repository. [Step 5](#5-step-5-working-style-maturity-and-the-vault-check) shows how. Still, never push a clone that contains real material to a public remote.
+Your own material lives in `personal_vault/`, a folder inside the repository you downloaded. Git ignores it, so nothing in it is committed, and both `ros` and the vault check read it. Because it is not in Git, you back it up yourself: a deleted judgment block or card cannot be restored from this repository. [Step 5](#5-step-5-working-style-maturity-and-the-vault-check) shows how. Still, never push a clone that contains real material to a public remote.
 
 ### What you will use in this step
 
@@ -115,9 +115,9 @@ I do not know how to use ReSearchOS Public Starter yet. Act as my guide. Read AG
    python3 scripts/ros_demo.py --init personal_vault
    ```
 
-   It copies the demo vault's commitments, cards and `config/ros.json`, leaves out the records a walk-through from Step 3 left in the demo vault, its sample answer and its fictional judgment, and prints the next steps. It also works when `personal_vault/` already exists, for example because you started the personal-vault Dashboard first, and keeps any file already there; it refuses when the folder already has a `06_active_context/research-portfolio.md`.
+   It copies the demo vault's commitments, cards and `config/ros.json`, leaves out the records a walk-through from Step 3 left in the demo vault, its sample answer and its fictional judgment, and prints the next steps. It also works when `personal_vault/` already exists and keeps any file already there; it refuses when the folder already has a `06_active_context/research-portfolio.md`.
 
-2. Write your first commitment. Open the commitment list, `personal_vault/06_active_context/research-portfolio.md`, keep the frontmatter and heading at the top, and replace the two fictional commitments with one of your own. A commitment needs a heading, an id, your responsibility and state, one question, one next step, the date you last checked it, and the card it rests on; the Dashboard also reads who is accountable, your role and the project's phase. This is the smallest complete form; change the values to your own and set `last_verified` to today:
+2. Write your first commitment. Open the commitment list, `personal_vault/06_active_context/research-portfolio.md`, keep the frontmatter and heading at the top, and replace the two fictional commitments with one of your own. A commitment needs a heading, an id, your responsibility and state, one question, one next step, the date you last checked it, and the card it rests on; who is accountable, your role and the project's phase are recorded for you and the assistant, and `ros` does not read them. This is the smallest complete form; change the values to your own and set `last_verified` to today:
 
    ```markdown
    ### Thesis chapter 2
@@ -200,19 +200,19 @@ I do not know how to use ReSearchOS Public Starter yet. Act as my guide. Read AG
    python3 scripts/ros.py --root personal_vault decide 188045ccc1 confirm
    ```
 
-You can leave these alone the first time; they are all still there once the first loop works: plugins and installing them, system diagrams and the full architecture, maintenance commands and code, mapping every relationship at once, choosing a model or setting up a model service in advance, and importing every paper, project and person at once.
+You can leave these alone the first time; they are all still there once the first loop works: task extensions and installing them, system diagrams and the full architecture, maintenance commands and code, mapping every relationship at once, choosing a model or setting up a model service in advance, and importing every paper, project and person at once.
 
 ### What you should see
 
-The `today` in item 5 lists only your own commitment under "To decide":
+The `today` in item 5 lists only your own commitment, under "Today":
 
 ```text
-To decide (1 commitment(s): unscheduled, needing a next step, due for review, or with a judgment item waiting on you)
-  ■ Thesis chapter 2  [unscheduled]
-    (nothing to review) next step: Rerun the baseline on the new split; to schedule it for today: ros attend thesis-ch2 today
+Today (from the research portfolio: lead items in mainline and items whose deadline has come, 1 commitment(s))
+  ■ Thesis chapter 2
+    (nothing to review) next step: Rerun the baseline on the new split
 ```
 
-"Unscheduled" is expected: you have not given it a day yet, and Step 5 shows how. Run `today` again after pasting the judgment into the file, and the commitment has two more items: the new judgment "is not confirmed yet", and the `judgments` field "is not confirmed yet"; if you confirm the judgment first and then run `today`, only the `judgments` field item is left. When you confirm the judgment, the terminal answers like this:
+It is there because it is a lead commitment in `mainline`; Step 5 says how Today is decided. Run `today` again after pasting the judgment into the file, and the commitment has two more items: the new judgment "is not confirmed yet", and the `judgments` field "is not confirmed yet"; if you confirm the judgment first and then run `today`, only the `judgments` field item is left. When you confirm the judgment, the terminal answers like this:
 
 ```text
 Confirm judgment j-baseline-split after the fact? [y/N] y
@@ -225,7 +225,7 @@ Confirmed j-baseline-split (06_active_context/research-portfolio.md:26). It was 
 
 - **`--init` says the commitment list already exists** (`research-portfolio.md already exists; --init only starts a folder that has no commitment list yet`). You started a vault earlier: edit that one, or move it aside and start again.
 - **`today` shows "Commitment list problems".** Each line names the field and the values it accepts, for example `state "active" is not a valid value (mainline, waiting, queued, conditional, closed, paused)`; when the card is not at the path you wrote, the line says `source_path … does not exist in this folder`. Fix the commitment list accordingly; the commitment does not silently drop out of the checks. `python3 scripts/ros.py --root personal_vault rules --check` reports the same problems, and `0 problems` when everything is in place.
-- **The fictional commitments are still there.** If they still appear under "To decide", their two blocks are still in the file. If they appear only under "Questions for you", with the note that the judgment an item was about is no longer there, you ran `today` before replacing them and these are records left by the fictional demo: delete `personal_vault/06_active_context/work_state/` and run `today` again. Do this only while you have not confirmed any judgment yet; later this folder also holds your confirmation records and the attention schedule.
+- **The fictional commitments are still there.** If they still appear under "Today" or "To decide", their two blocks are still in the file. If they appear only under "Questions for you", with the note that the judgment an item was about is no longer there, you ran `today` before replacing them and these are records left by the fictional demo: delete `personal_vault/06_active_context/work_state/` and run `today` again. Do this only while you have not confirmed any judgment yet; later this folder also holds your confirmation records.
 - **Several extra items say a judgment-class field "is not confirmed yet".** You changed the commitment's `state`, `priority`, `question` or `responsibility` after `today` had read it, for example to fix a commitment list problem. A new commitment added to the list after `today` has run works the same way: each of these four fields needs one confirmation. All of them are confirmed after `close`, as described in [Appendix B](#after-changing-a-commitment-field-by-hand).
 - **You confirmed the `judgments` line and `today` still lists it.** This item closes only when it is confirmed after the session's close: run `close` first, then the `decide … confirm` line that `close` printed.
 - **The assistant says it cannot confirm for you.** Confirming a judgment or a judgment-class field takes effect only when you answer at your own terminal; a call relayed by an assistant is only recorded as asserted, and the request to confirm stays open.
@@ -270,8 +270,8 @@ The story below comes from the example: the Example Occlusion Benchmark publishe
    Under "To decide" it lists the judgment that depends on this card, says which card changed and gives three options. In the example vault the output looks like this; your judgment id and item id will differ, so replace `j-occlusion-scope` and `b5d4e33c7c` in the commands below with the ones your `today` prints:
 
    ```text
-   To decide (1 commitment(s): unscheduled, needing a next step, due for review, or with a judgment item waiting on you)
-     ■ Occlusion Transfer Paper  [unscheduled]
+   To decide (1 commitment(s): a lead item in mainline with no next step or an overdue verification, or with a judgment item waiting on you)
+     ■ Occlusion Transfer Paper  [judgment waiting]
        · [b5d4e33c7c] The basis of judgment "Compare A and B under occlusion first; do not enlarge the dataset yet." changed
            Basis changed: Example Occlusion Benchmark (fictional) (01_knowledge/papers/example-benchmark.md)
            A Still holds after re-checking: pin the new versions and reconfirm → ros admit --reconfirm j-occlusion-scope
@@ -400,7 +400,7 @@ When a paper, a protocol or other material changes, you update the card, see the
 
 After the first three steps the vault holds one project, one paper card and one judgment. Over the following week, record what you use day to day, a little at a time: more papers, your collaborators, the meetings you had and the decisions you made. With more cards, which ones the assistant reads each time becomes a question, so this step also adds two summary pages and two commands: `plan_context.py` lists the cards a task should read, and `ros context` hands cards to the assistant.
 
-What a card holds is your or the assistant's reading of the material; writing it down does not make it confirmed long-term memory, and still less a fact that can be made public. Start with one source and one card that says what the source covers, what has been checked and which one fact is still missing, and add project history, talks, decision rationale and other sources only after reviewing that first result. You also do not need a stock of cards before you start: the source you supply becomes the first working card, and you look for more in the vault (the Dashboard calls this area Library) only when the evidence at hand is not enough.
+What a card holds is your or the assistant's reading of the material; writing it down does not make it confirmed long-term memory, and still less a fact that can be made public. Start with one source and one card that says what the source covers, what has been checked and which one fact is still missing, and add project history, talks, decision rationale and other sources only after reviewing that first result. You also do not need a stock of cards before you start: the source you supply becomes the first working card, and you look for more in the vault only when the evidence at hand is not enough.
 
 ### What you will use in this step
 
@@ -426,7 +426,7 @@ What a card holds is your or the assistant's reading of the material; writing it
    cp 09_templates/basic/meeting.md personal_vault/06_active_context/meetings/2026-11-12-benchmark-sync.md
    ```
 
-   Each card carries a sensitivity label of public, internal, sensitive or private. Use `internal` for most cards and `sensitive` for people and for records of what others said; `ros context` never packs a `private` card, so use that label only for cards you do not want handed to the assistant. Inside `personal_vault/`, a short current state goes in `06_active_context/`, source-grounded summaries in `01_knowledge/`, decisions and tradeoffs in `02_decisions/`, people context in `04_people/` and reusable methods in `05_workflows/`; [Where to Put New Materials](reference/WHERE_TO_PUT_NEW_MATERIALS.md) has the full placement table. Raw material stays where it is, outside the repository: a card records the path, which is often enough, and raw files should not be copied merely so that the Dashboard can see them. Nothing from the vault becomes public without a separate review under the [Safe Export Policy](reference/SAFE_EXPORT_POLICY.md). The fuller templates in `09_templates/` (`project-template.md` and the others) add governance sections for later; you do not need them now.
+   Each card carries a sensitivity label of public, internal, sensitive or private. Use `internal` for most cards and `sensitive` for people and for records of what others said; `ros context` never packs a `private` card, so use that label only for cards you do not want handed to the assistant. Inside `personal_vault/`, a short current state goes in `06_active_context/`, source-grounded summaries in `01_knowledge/`, decisions and tradeoffs in `02_decisions/`, people context in `04_people/` and reusable methods in `05_workflows/`; [Where to Put New Materials](reference/WHERE_TO_PUT_NEW_MATERIALS.md) has the full placement table. Raw material stays where it is, outside the repository: a card records the path, which is often enough, and raw files should not be copied into the vault merely to have them there. Nothing from the vault becomes public without a separate review under the [Safe Export Policy](reference/SAFE_EXPORT_POLICY.md). The fuller templates in `09_templates/` (`project-template.md` and the others) add governance sections for later; you do not need them now.
 
 2. **Write two summary pages.** The research identity page is the entry to the whole vault: your research themes, your current main line and your research habits. A direction summary is the entry to one direction: it lists the cards of that direction and has a table saying which card to read for which task:
 
@@ -531,7 +531,7 @@ The assistant should say what it read and what it intentionally left unread, whi
 
 If the ordinary answer is enough, stop there. In any case, once you can say what it rests on, what is still open and what to do next, you can stop. Keep something as a candidate only when it is worth keeping long term and you can name the card it belongs in; approving it and checking it afterwards are still two separate steps. To move on to your own material, follow Step 2, and tell the assistant not to write files until you confirm.
 
-Without the Dashboard, every round has the same few steps:
+Every round has the same few steps:
 
 ```text
 one goal + the least source material
@@ -541,7 +541,7 @@ one goal + the least source material
   -> only after you approve does lasting content change, with a check, a record and a way to undo it
 ```
 
-Four rules keep the round honest. The assistant's output starts as a candidate. A finished task does not confirm the evidence. The Dashboard and the data files programs generate only display things; the Markdown cards are what counts. Private material is not made public without a separate review. The System Reference's [state and authority model](system-reference.en.md#state-and-authority-model) describes the states behind these rules; a source path says where evidence comes from and is never where something is saved.
+Four rules keep the round honest. The assistant's output starts as a candidate. A finished task does not confirm the evidence. The data files programs generate only display things; the Markdown cards are what counts. Private material is not made public without a separate review. The System Reference's [state and authority model](system-reference.en.md#state-and-authority-model) describes the states behind these rules; a source path says where evidence comes from and is never where something is saved.
 
 ### What you can do now
 
@@ -549,12 +549,12 @@ Your vault has paper, person, meeting and decision cards, and two summary pages 
 
 ## 5. Step 5: Working style, maturity and the vault check
 
-After about a month the vault holds enough material, and three things are worth adding. First, record as cards the points on which you keep correcting the assistant, so that next time it works your way. Second, label how far each card has grown. Third, check the vault itself from time to time: whether links are broken and labels are right, how many things you actually have in hand, whether there is a backup, and which commitment gets which day.
+After about a month the vault holds enough material, and three things are worth adding. First, record as cards the points on which you keep correcting the assistant, so that next time it works your way. Second, label how far each card has grown. Third, check the vault itself from time to time: whether links are broken and labels are right, how many things you actually have in hand, whether there is a backup, and which commitments `today` puts first.
 
 ### What you will use in this step
 
 - The skeletons `style.md`, `heuristic.md`, `boundaries.md` and the others in `09_templates/basic/`.
-- Three commands: `python3 scripts/build_public_starter_data.py --personal-vault` (the vault check), `python3 scripts/query_research_agenda.py` (the agenda query) and `python3 scripts/ros.py --root personal_vault attend` (the attention schedule).
+- Two commands: `python3 scripts/build_public_starter_data.py --personal-vault` (the vault check) and `python3 scripts/query_research_agenda.py` (the agenda query).
 
 ### Do it
 
@@ -571,7 +571,7 @@ After about a month the vault holds enough material, and three things are worth 
 
 3. **Add other cards when you need them.** A boundary card, `personal_vault/00_identity/boundaries.md` from `boundaries.md`, says in your words what material is never given to an assistant, what is not said outside, your institution's or journal's rules on AI tools and who approves before something goes out; outward tasks read it first. For papers and proposals the evidence tier also reads two indexes: outputs and use boundary (`outputs-index.md`, in `01_knowledge/papers/`) and author roles (`author-roles.md`, also in `01_knowledge/papers/`), to check that a claim may be made outside and that a stated contribution has a source. The same folder has skeletons for review comments, a grant, an academic message, feedback to a mentee and a mental model (`review.md`, `grant.md`, `message.md`, `feedback.md`, `mental-model.md`); each says in its note where it goes.
 
-4. **Label maturity.** Each kind of card has one field that says how far it has grown: `analysis_state` for paper and talk cards (M1 to M3), `project_maturity` for project cards (I0 to I3), `relationship_maturity` for person cards (R0 to R3) and `group_level` for direction summaries (G0 to G2); heuristic cards use `confidence` and `status`, and working-style cards use `status` only. A card moves up only when it has more sources, links and confirmations, not when it has more words. These labels are optional, and you can leave the defaults from the skeleton: `ros` does not read them, and only the optional Dashboard uses them to show how far a card has grown. [Card Maturity and Enhancement](reference/CARD_MATURITY_AND_ENHANCEMENT.md) explains the M/I/R/G labels and how to turn a card gap into a bounded Work task, once you need it.
+4. **Label maturity.** Each kind of card has one field that says how far it has grown: `analysis_state` for paper and talk cards (M1 to M3), `project_maturity` for project cards (I0 to I3), `relationship_maturity` for person cards (R0 to R3) and `group_level` for direction summaries (G0 to G2); heuristic cards use `confidence` and `status`, and working-style cards use `status` only. A card moves up only when it has more sources, links and confirmations, not when it has more words. These labels are optional, and you can leave the defaults from the skeleton: `ros` does not read them; they tell you and the assistant how far a card has grown. [Card Maturity and Enhancement](reference/CARD_MATURITY_AND_ENHANCEMENT.md) explains the M/I/R/G labels and how to turn a card gap into a bounded Work task, once you need it.
 
 5. **Check the vault.** Run this whenever you have edited cards by hand. Before you edit cards to follow its findings, know one thing: when a card is cited by a judgment, even a changed link brings the judgments that depend on it back for a recheck, and a deferred one comes back early:
 
@@ -579,7 +579,7 @@ After about a month the vault holds enough material, and three things are worth 
    python3 scripts/build_public_starter_data.py --personal-vault
    ```
 
-   It reads only and writes nothing. It checks the repository's `personal_vault/` and, under "Vault check", lists the problems hand-written vaults often have: links to files that do not exist, a wrong `sensitivity` label, an empty Agent Summary, a frontmatter line ending in a `#` comment (which is read as part of the value), a direction summary older than the cards it lists, an original named in a card's `source` that is not on this computer (a reminder only), and a commitment with two blocks in the attention schedule. The commitment list itself is checked by `ros today` and `ros rules --check`.
+   It reads only and writes nothing. It checks the repository's `personal_vault/` and, under "Vault check", lists the problems hand-written vaults often have: links to files that do not exist, a wrong `sensitivity` label, an empty Agent Summary, a frontmatter line ending in a `#` comment (which is read as part of the value), a direction summary older than the cards it lists, and an original named in a card's `source` that is not on this computer (a reminder only). The commitment list itself is checked by `ros today` and `ros rules --check`.
 
 6. **See how many things you have in hand.** To ask how many tasks you lead, run:
 
@@ -591,22 +591,16 @@ After about a month the vault holds enough material, and three things are worth 
 
 7. **Back up.** Because `personal_vault/` is not in Git, back it up yourself (copy the folder, or keep it in your own private backup): a deleted judgment block or card cannot be restored from this repository. If you want version control for the vault, keep a private copy of the repository instead, with no public remote, and remove `personal_vault/` from that copy's `.gitignore`. The `personal_vault/` layout is the same either way.
 
-8. **Decide which day each commitment gets.** A commitment that `today` marks "unscheduled" waits for you to decide when to work on it:
-
-   ```bash
-   python3 scripts/ros.py --root personal_vault attend thesis-ch2 today
-   ```
-
-   Replace `thesis-ch2` with your own commitment id. In place of `today` you can write `tomorrow`, `date 2027-06-30`, `park` (set it aside) or `complete-step` (this step is done). The command prints the entry for the attention schedule and where it goes, and writes nothing itself; you paste it, or the assistant does once you agree. The attention schedule is the vault's `06_active_context/work_state/attention-schedule.md`; when the file does not exist, it starts from the template whose full path the command prints (`09_templates/attention-schedule.md` in this repository). What gets done when is always your decision.
+8. **Decide what Today shows.** `today` derives Today from the commitment list alone: every `lead` commitment in `mainline`, plus any open commitment whose `deadline` (a `YYYY-MM-DD` date) is today or past, ordered by `priority`. `support` commitments in `mainline` fold into one line that `today --all` expands, and "To decide" collects lead commitments with no `next_step` or an overdue `last_verified`, plus judgments waiting on you. To change what shows up, edit `state`, `priority`, `next_step` or `deadline` in the commitment list; what gets done when is always your decision.
 
 ### What you should see
 
 With nothing to fix, the vault check prints:
 
 ```text
-Your vault: 3 card(s) read, 2 shown in the Dashboard.
+Your vault: 3 card(s) read, 2 of them registered as assets.
 Vault check: no problems found.
-Nothing was written. To refresh the Dashboard's view of your vault, run this again with --write (it writes dashboard/data/researchos-local.json, which Git ignores).
+Nothing was written. Run this again with --write to create any missing vault folders.
 ```
 
 The agenda query gives the counts first and then the items:
@@ -617,28 +611,14 @@ Coverage: provisional | Registered: 1 | Classified: 1 | Candidates: 0
 - [P0] Thesis chapter 2 — Rerun the baseline on the new split
 ```
 
-`attend` prints an entry; it starts by saying "Nothing was written: this repository only shows the change" and names the file the entry goes into:
-
-```text
-### research_portfolio:thesis-ch2
-
-- provider_id: research_portfolio
-- item_id: thesis-ch2
-- attention_date: 2026-11-12
-…
-```
-
-After you paste the entry into the attention schedule, `today` lists the commitment under "Today"; commitments moved to a later day or parked appear on the "Not in Today" line. While the vault has no attention schedule, every commitment reads as unscheduled.
-
 ### If it looks different
 
 - **The vault check lists problems.** Each one names the card and the place; fix them and run the check again until it says "no problems found". The one about an original that cannot be found is a reminder only.
 - **The agenda query says "Coverage: provisional".** The counts then describe registered items only; see item 6 above.
-- **You want to undo a schedule entry.** When an entry replaces an existing block, `attend` prints the block it replaces first, so keeping that block lets you undo; `python3 scripts/ros.py --root personal_vault attend thesis-ch2 undo` explains how to change it back by hand. Delete the block and the commitment is unscheduled again.
 
 ### What you can do now
 
-Besides material, your vault now holds the way you work: working-style and heuristic cards make the assistant follow your habits, and the boundary card keeps what must not leave from leaving. You can check the vault, count what you have in hand, back it up and give each commitment a day. That completes the five steps. Useful long-term memory still needs your own papers, notes, projects, talks, decisions or relationship context with traceable boundaries, added only when it improves the judgment at hand.
+Besides material, your vault now holds the way you work: working-style and heuristic cards make the assistant follow your habits, and the boundary card keeps what must not leave from leaving. You can check the vault, count what you have in hand, back it up and decide what Today shows. That completes the five steps. Useful long-term memory still needs your own papers, notes, projects, talks, decisions or relationship context with traceable boundaries, added only when it improves the judgment at hand.
 
 ## 6. Other ways to use it
 
@@ -649,98 +629,6 @@ This section collects the uses outside the five-step main line. Its parts are in
 If you use ChatGPT or Claude in a browser and cannot run commands, `ros` does not run, so the loop that brings a judgment back when its source changes is not available to you. That is a limit of this first stage (see Appendix D). The three layers in a card still help. On the repository's GitHub page, <https://github.com/huuuuusy/researchos-public-starter>, choose **Code**, then **Download ZIP**, and unzip it. The skeletons are `09_templates/basic/research-identity.md` and `09_templates/basic/capsule.md`, and `examples/starter-cards/en/` shows both filled in. Paste a skeleton and your publication list into the chat and ask the AI to draft the page; in the direction summary's table of which card to read for which task, list the cards you will upload. Paste the two pages into the project instructions of your chat: that is layer 1. For a task, upload only the one or two cards it needs: layer 2. Originals such as PDFs, data and raw notes stay out of the chat by default: layer 3. Upload one only to check a specific number or quotation. What you paste or upload is sent to the provider, so never upload anything on the README's "What to keep away from the assistant" list.
 
 If you, or someone helping you, can run one command now and then, `python3 scripts/plan_context.py <route> --vault personal_vault --mode quick --pack <file>` writes a paste-ready pack of the cards that level reads, for example `~/Desktop/chat-pack.md`; use `standard` to add the cards your direction summary names. The pack opens with a short note to the chat (the cards are yours, paths in them are on your computer, ask you for anything else), and with `standard` it ends with the workflow for that task. Only cards labelled public or internal go in; the command prints where the sensitive and private ones it left out are. It refuses to write inside this repository except under `personal_vault/`.
-
-### The optional Dashboard
-
-The Dashboard is optional and frozen: it can be used as described here, but it is not under development. **Deprecation notice:** it will be removed in v1.7; daily use goes through `ros today`, `ros context` and Markdown cards.
-
-The scheduler and the Dashboard use two separate fictional worlds. The scheduler's demo vault in `examples/scheduler-demo/` is one vault about an occlusion paper: two commitments, two cards and one judgment. The Dashboard demo shows six fictional agenda items from `08_exports/public_starter/demo-research-agenda.md`. Neither refers to the other.
-
-Start the demo from the repository root:
-
-```bash
-python3 scripts/start_researchos.py --mode dashboard --port 8880
-```
-
-![The public Dashboard: open an item, preview and cancel an attention date, preview the handoff. Nothing is saved or run.](figures/readme/dashboard-en.gif)
-
-Then open `http://127.0.0.1:8880/`. It shows six fictional agenda items from `08_exports/public_starter/demo-research-agenda.md`, a different fictional world from the scheduler's demo vault in Step 3, and needs no real API key. In personal-vault mode (see "Open the Dashboard on your own vault" below) it shows your papers, people, projects and talks; decisions, heuristics, working-style cards, direction summaries and meeting cards are not shown there, and you read them through your assistant. The demo is set on a fixed fictional date, 2026-08-11, shown in the page's status line, so its calendar and freshness read the same on any day you open it. Ordinary startup serves the shipped public-safe projection and does not rewrite tracked files; it rebuilds only when that projection is missing, and maintainers rebuild explicitly with `python3 scripts/build_public_starter_data.py --write` after changing demo sources. The launcher reuses a listener only when `/session-config` identifies the matching runtime, so a public demo is never mistaken for a personal vault, the prototype in the report or an unrelated process on the same port; startup stops and suggests another port instead. `--mode public-starter` only reports the public runtime status and starts no server. The remaining modes are:
-
-```bash
-python3 scripts/start_researchos.py --mode public-starter --check --provider codex
-python3 scripts/start_researchos.py --mode cli
-python3 scripts/start_researchos.py --mode gui --port 8880
-python3 scripts/start_researchos.py --mode public-starter
-```
-
-The Dashboard is a persistent attention and control surface beside the agent client, not a second chat and not a prerequisite for the agent route. It has one Unified Desk with Now and Library semantic areas: Now allocates attention across commitments and holds the calendar, while Library connects sources and relations through one or a few commitment lenses. Work and Review are states of an exact item and open only in that item's drawer, never as a third screen. The [System Reference](system-reference.en.md#primary-route-and-supporting-surfaces) defines each surface and its route rules. You can try a first loop by judging one fictional commitment, or by opening the optional direct agent input with only a goal; the default composer asks for nothing more than a goal and an optional source, and the Dashboard exposes no model, reasoning-effort or output-type control. A first visit goes like this:
-
-1. Select a task card in the Unified Desk and check its current evidence and next action.
-2. Drag it to a calendar date to preview attention; cancel or reload to discard the preview.
-3. Inspect linked resources in the right-hand rail, then preview and copy the agent handoff.
-4. Execute only in your separate private assistant task.
-5. Review the returned result, and propose any durable update through the normal researcher-confirmed workflow. Copying alone does not create an executed task or an accepted result.
-
-The calendar uses days as its smallest unit and has no hourly grid. `+N` expands a day; a Plan card can be dragged, or moved with `Alt + Arrow`, to another day as an in-memory preview that is labeled unsaved and resets on refresh. Only a write-enabled private runtime persists the date through its reversible schedule owner. Review, deadline and lifecycle markers never move. `Complete step`, `End Work Session` and `Complete project` close different things: the current commitment, the execution session and the durable project lifecycle. A Work Session is one bounded execution session with your agent client, and ending it does not complete the project. Three further distinctions stay apart. Lifecycle says whether a project is submitted, under review, in rebuttal, under revision or complete. In progress, To advance, Not advancing and Closed say how the whole project is managed. Today, Tomorrow, Future and Parked say only when its next step should take attention again. A project under review stays available among the linked resources, and a real event or review date can return its next action to the desk.
-
-This repository is copy-only. It never starts the local Codex or Claude Code CLI, probes no local provider, calls no remote API, writes no durable memory (the two kinds of file it may write are listed below), executes no Inbox write-back task and accepts no arbitrary shell command. Submitting a task prepares a packet for a separate private assistant; the desk always produces a copyable execution brief. The controlled execution routes are personal-vault mode and the private runtime; the private runtime is the prototype's in the report and is not supported in this repository. The surfaces divide the work as follows:
-
-| Surface | Owns | Does not own |
-| --- | --- | --- |
-| Agent client | Interpreting intent, deep reading, reasoning, editing files, creating artifacts, iterating with you and running validation | Confirming evidence, mutating durable memory on your behalf, maintaining Today projections |
-| CLI | Deterministic route, query, receipt, validation and maintenance commands | Open-ended research judgment or a second authority |
-| Canonical Markdown and Git | Durable facts, decisions, provenance and recovery coordinates | Generated or runtime-only state |
-| Dashboard | A rebuildable projection: triage of near-term attention, resources and relations, scheduling by day, choosing an execution route, showing status and results | Product truth, required onboarding, open-ended discussion, model selection, deep reasoning, cross-file editing, or acceptance of durable change |
-
-Background preparation runs only bounded work whose result can return in place. Open-ended discussion or a complex edit uses a complete copied task packet that you paste into a new agent task, and "Continue existing task" is enabled only for a verifiable binding. The Dashboard does not copy your chat; it shows bounded session state. Ordinary card selection stays in place, while a suggestion can start a Work Session directly. A separate private Codex runner suits deep reading, file changes, artifact creation, validation, background queues, item-by-item execution and isolated writes.
-
-```text
-Now: restore one bounded research focus
-  -> Library: context on demand
-  -> Now / your agent: continue the work
-  -> bounded agent read when needed
-  -> visible answer, artifact, or diff
-  -> Review: inspect the result, candidate change, receipt, and handoff
-  -> researcher decision
-  -> validated writeback in a private vault
-```
-
-One loop makes three things explicit. The Work Session holds the current goal, on-demand sources, the current result, a collapsed process log, the working deck and the frozen prompt and template language; browser coordination state and recent-task summaries are not durable memory. The candidate handoff is a bounded task carrying source cards, evidence state, sensitivity, the proposed authority change, its impact scope and validation state. The Review boundary reminds you that task completion is not evidence confirmation and that a source path is not a write-back target. In a private vault the next steps are execution, evidence review, your decision, validated write-back and a resume packet; they stay controlled, and this repository does not pretend they are automatic.
-
-Review is not only where proposed write-backs go. Its [full reception scope](system-reference.en.md#shared-governance-boundaries) also covers bounded unknowns, break-glass confirmation, results, validation failures, rollback and handoffs required before closure; durable, sensitive, public or destructive changes always pass through it. The public runtime never executes durable write-back.
-
-The page language selector changes visible UI copy. A new Work Session freezes that language as its answer and task-packet language, and changing the UI language mid-task does not rewrite the task. The content language, set in `config/researchos.runtime.example.json`, controls generated records and prompts:
-
-```json
-"public_starter": {
-  "content_language": "en",
-  "available_content_languages": ["en", "zh-CN"],
-  "alternate_language_files": "reference_only_do_not_read_by_agent"
-}
-```
-
-Rebuild with `python3 scripts/build_public_starter_data.py --language en --write` or `--language zh-CN --write`. The selected language feeds `08_exports/public_starter/generated-public-starter-data.json` and `dashboard/data/researchos-dashboard.json`. Alternate-language files stay in the repository as reference, and agents do not read them during normal operation unless you ask for translation, comparison or bilingual maintenance.
-
-```text
-Browser dashboard
-  -> local Python server on 127.0.0.1
-  -> selected demo or personal-vault projection / provider status
-  -> copyable task packet for a separate private assistant
-```
-
-The agent route and the Dashboard depend on the same Markdown and confirmation rules, and this repository keeps the copy-only boundary described above; it rejects every `/codex-runner` submission without starting a thread or command. Personal-vault and private runtimes may return a local answer or artifact to Review, and local Codex starts only after you submit a task. In the public demo every local endpoint that saves feedback, inbox entries or card groups, withdraws a confirmation or runs an update returns 403 `public_starter_writeback_blocked`; those run only in personal-vault mode. The public demo writes only two kinds of file: uploads into the Git-ignored session workspace, and the demo projection when you run the registered `build_public_starter_data` action (unchanged demo sources give the same bytes). The local HTTP endpoints serve the Dashboard and are not internet APIs; the [System Reference](system-reference.en.md#local-http-endpoints) lists them.
-
-Local **Open** and **Reveal** use Finder on macOS, Explorer on Windows and `xdg-open` on Linux when available; without a desktop opener the server returns a clear failure and leaves the path for manual opening.
-
-**Open the Dashboard on your own vault.** When you want it, open the Dashboard on `personal_vault/`:
-
-```bash
-python3 scripts/start_researchos.py --mode personal-vault --port 8881
-```
-
-Then open `http://127.0.0.1:8881/`. This mode reads `personal_vault/06_active_context/research-portfolio.md` and the frontmatter-bearing cards under `personal_vault/00_identity/` to `personal_vault/06_active_context/`, and it never shows the fictional demo data. The server reads the cards when it starts, so a new or edited card appears after you restart it. The first start creates only some of the layer folders (`00_identity/`, `01_knowledge/papers/` with its `own_papers/reading_notes/` and `source_files/` subfolders, `01_knowledge/projects/`, `04_people/collaborators/` and `06_active_context/`); create others such as `02_decisions/` or `05_workflows/` when you need them. `ros` does not read `lifecycle_phase` or `activation_trigger`, so a phase outside the accepted list or a missing trigger is flagged only in the Dashboard's personal-vault projection.
-
-The personal-vault projection is written to the git-ignored `dashboard/data/researchos-local.json` because it may contain private derived metadata; public demo and personal-vault modes never share a generated data file. In this mode the Dashboard and the local Codex write only inside `personal_vault/`; the public templates can be read but not changed, and this mode cannot be used to modify the repository's tracked demo files (the details of where each mode writes are in the System Reference, under [Three ways to run the code](system-reference.en.md#three-ways-to-run-the-code)). Personal-vault mode still does not turn task completion into evidence confirmation: a durable change needs a named target, an evidence check, your approval and validation after writeback.
 
 ### A judgment that rests on another judgment
 
@@ -790,19 +678,19 @@ Every `ros …` that the CLI prints stands for `python3 scripts/ros.py --root <f
 Under the shipped `runtime_scope: public_starter`:
 
 - Every `ros` command writes its packets, candidates and session records only under the git-ignored `06_active_context/work_state/` of the `--root`. No command writes a durable source.
-- `run` accepts only `--executor copy_packet` and refuses every provider. Personal-vault mode (Section 6) does not change this.
+- `run` accepts only `--executor copy_packet` and refuses every provider. Personal-vault mode does not change this.
 - `admit <candidate>`, `admit --reconfirm` and `admit --history` show the planned difference through copy fallback without asking first, followed by the text to paste into the file and where it goes, so nothing is admitted into the durable sources.
 - `admit --confirm` records an after-the-fact confirmation in the git-ignored local ledger only when you answer at your own terminal. Relayed by an agent, it is recorded as asserted and the confirmation request stays open. Either way it writes no source and is not an admission.
 - `close` lists the candidates returned or proposed since the session started that are still undecided. Here they stay undecided, because `admit` neither admits nor records a refusal; one you applied by hand and whose judgment you confirmed is listed apart, as needing nothing more.
 - `recheck --card`, `admit --card` and `admit --reconfirm-source` record several judgments with one answer in the prototype. Here they stop with a message: reconfirm each judgment with `admit --reconfirm <id>`.
 
-The admission and dispatch code ships but stays off. Only a `config/ros.json` that sets `runtime_scope: "private"` explicitly turns it on; a missing key, a misspelling or any other value runs as copy-only. `runtime_scope: "private"` is the setting of the prototype in the technical report, which runs with admission and dispatch on; it is not supported in this repository, and `ros attend`, for one, then stops with a message and writes nothing. A vault copied from the demo vault keeps its `config/ros.json`, so it runs copy-only as well.
+The admission and dispatch code ships but stays off. Only a `config/ros.json` that sets `runtime_scope: "private"` explicitly turns it on; a missing key, a misspelling or any other value runs as copy-only. `runtime_scope: "private"` is the setting of the prototype in the technical report, which runs with admission and dispatch on; it is not supported in this repository. A vault copied from the demo vault keeps its `config/ros.json`, so it runs copy-only as well.
 
-All 14 subcommands exist in this repository. Most commands first run one boundary, recorded in the same git-ignored ledger; `receipt`, `propose rule`, `admit --rollback`, `collect --abandon` and `attend` do not. None writes a durable source:
+All 13 subcommands exist in this repository. Most commands first run one boundary, recorded in the same git-ignored ledger; `receipt`, `propose rule`, `admit --rollback` and `collect --abandon` do not. None writes a durable source:
 
 | Command | In this repository |
 | --- | --- |
-| `today` | Copy only: lists changes and open requests and opens a session; Today lists the commitments in your attention schedule once the vault has one (`06_active_context/work_state/attention-schedule.md`), otherwise every commitment reads as unscheduled; commitments moved to a later day or parked are named on one `Not in Today` line |
+| `today` | Copy only: lists changes and open requests and opens a session; Today lists lead commitments in `mainline` and any whose `deadline` has come, support commitments fold into one line that `--all` expands, and To decide lists lead commitments with no next step or an overdue verification and those with a judgment waiting on you |
 | `close` | Same as the prototype in the report; the listed candidates stay undecided, except one you applied by hand and confirmed; the scope line is printed when something in it is not zero, or with `--all` |
 | `propose judgment`, `episode-close`, `rule` | Same: registers a candidate |
 | `admit` | Shows the planned change only: `<candidate>` and `--reconfirm` show the planned difference, then the text to paste and where it goes; `--history` shows the line that keeps a judgment only as history, so its basis is no longer rechecked; `--confirm` records a confirmation without writing, and applies only when you answer at your own terminal; `--reconfirm-source` and `--card` are refused; `--rollback` is refused, because this repository writes no source and rolls none back |
@@ -812,11 +700,10 @@ All 14 subcommands exist in this repository. Most commands first run one boundar
 | `recheck` | Lists the judgments whose basis changed, grouped by the source that changed, with the lines changed since the recorded version when the kept text or Git history has it; under each group, the judgment ids and the `admit --reconfirm <judgment id>` line to run for each that still holds; `--card` is refused |
 | `run` | Copy only: `--executor copy_packet` only; every provider is refused |
 | `collect` | Same, except that no run-state ledger is kept |
-| `attend` | Prints the entry for your attention schedule (today, tomorrow, a date, park, step done) and where it goes; writes nothing. Paste it, or let the assistant paste it once you agree, and `today` lists it; start the file from the template whose full path it prints (`09_templates/attention-schedule.md` in this repository). When the entry replaces a block, the block it replaces is printed first, so you can keep it to undo; `undo` says how to revert by hand |
 
 ### Commitment fields and their values
 
-The commitment list is a declared-scope ledger of lead or support responsibility, commitment state, priority, freshness, owner and role, one next step and the authority source. A commitment is a project's one current next step or next judgment; it, not the whole project, is what gets scheduled, and it keeps one bounded state and one next safe action whichever client is used to view or continue it. The smallest form of a commitment is in [Step 2](#2-step-2-build-your-own-vault); its fields accept these values:
+The commitment list is a declared-scope ledger of lead or support responsibility, commitment state, priority, freshness, owner and role, one next step and the authority source. A commitment is a project's one current next step or next judgment; it, not the whole project, is what `today` lists, and it keeps one bounded state and one next safe action whichever client is used to view or continue it. The smallest form of a commitment is in [Step 2](#2-step-2-build-your-own-vault); its fields accept these values:
 
 | Field | Values |
 | --- | --- |
@@ -824,15 +711,16 @@ The commitment list is a declared-scope ledger of lead or support responsibility
 | `responsibility` | `lead` or `support`. |
 | `state` | One of `mainline`, `queued`, `conditional`, `waiting`, `paused` or `closed`. |
 | `last_verified` | A `YYYY-MM-DD` date. |
+| `deadline` | Optional: a `YYYY-MM-DD` date of a real external event; from that day the commitment is in Today whatever its state. |
 | `source_path` | The card the commitment rests on, as a path relative to `personal_vault/` that you choose. |
 | `lifecycle_phase` | One of `scoping`, `planned`, `experiment_preparation`, `production`, `gated_operation`, `writing`, `release_preparation`, `submitted`, `under_review`, `rebuttal`, `decision`, `revision`, `accepted`, `published`, `paused`, `completed`. |
 | `activation_trigger` | Also needed when `lifecycle_phase` is `submitted`, `under_review` or `decision`: the event that brings the item back. |
 
-A value `ros` cannot use is listed under "Commitment list problems" in the `today` output and in `ros rules --check`, instead of the commitment silently dropping out of the checks. `ros` does not read `lifecycle_phase` or `activation_trigger`, so a phase outside this list or a missing trigger is flagged only in the Dashboard's personal-vault projection. `question`, `judgments`, `responsibility`, `state` and `priority` are judgment-class fields and need a confirmation after you change them by hand, as described in [Appendix B](#appendix-b-replacing-a-judgment-and-confirming-commitment-fields-you-changed); facts such as `last_verified`, `current_stage` or `next_step` need no confirmation.
+A value `ros` cannot use is listed under "Commitment list problems" in the `today` output and in `ros rules --check`, instead of the commitment silently dropping out of the checks. `ros` does not read `lifecycle_phase` or `activation_trigger`, so a phase outside this list or a missing trigger is not flagged. `question`, `judgments`, `responsibility`, `state` and `priority` are judgment-class fields and need a confirmation after you change them by hand, as described in [Appendix B](#appendix-b-replacing-a-judgment-and-confirming-commitment-fields-you-changed); facts such as `last_verified`, `current_stage` or `next_step` need no confirmation.
 
-### Entry commands without the Dashboard
+### Entry commands
 
-The CLI route prepares the same loop of goal, source, result and boundary without starting a server or Dashboard; the second command names the one file to read for a first run, the [first-run guide](../08_exports/public_starter/onboarding-step-by-step.md):
+The CLI route prepares the same loop of goal, source, result and boundary without starting a server; the second command names the one file to read for a first run, the [first-run guide](../08_exports/public_starter/onboarding-step-by-step.md):
 
 ```bash
 python3 scripts/start_researchos.py --mode cli
@@ -913,27 +801,26 @@ Keep the following out of this folder and away from the assistant: raw participa
 
 ### Repository safety and common mistakes
 
-Do not expose the Dashboard to the public internet. Do not commit API keys, tokens, `.env` files or local runtime configuration, and do not add real sensitive people, unpublished manuscripts, real relationship notes, raw corpus payloads or personal runtime logs to this repository. Before a release, `python3 scripts/validate_public_safety.py` checks for these.
+Do not commit API keys, tokens, `.env` files or local runtime configuration, and do not add real sensitive people, unpublished manuscripts, real relationship notes, raw corpus payloads or personal runtime logs to this repository. Before a release, `python3 scripts/validate_public_safety.py` checks for these.
 
-The public demo is about 19 MB of tracked files, roughly 100 MB with Git history, and does not copy a private vault. ReSearchOS does not govern your disk space: in personal-vault and private runtimes the local Work Session intake accepts the research materials you select without a product-level file-type, size, count or age quota and is limited only by the local filesystem and runtime, while the public demo accepts uploads of up to 1 GiB per file. Neither deletes your materials because of a space threshold. It bounds only the debris it generates, as listed in the [low-redundancy runtime contract](system-reference.en.md#low-redundancy-runtime-contract); low free space or substantial session copies produce a non-blocking advisory.
+The public demo is about 19 MB of tracked files, roughly 100 MB with Git history, and does not copy a private vault. ReSearchOS does not govern your disk space and never deletes your materials because of a space threshold. It bounds only the debris it generates, as listed in the [low-redundancy runtime contract](system-reference.en.md#low-redundancy-runtime-contract); low free space or substantial session copies produce a non-blocking advisory.
 
-The usual mistakes are scanning the whole repository before the task is clear, treating an agent answer as confirmed memory, treating the Dashboard's JSON data or browser state as the authoritative record, adding real material outside `personal_vault/` or pushing a clone that contains it to a public remote, writing secrets into Markdown or tracked configuration, deleting the fictional examples, and expecting an empty vault to understand a research domain. You are using the system correctly when the assistant names what it read and skipped, each source has a boundary, every interpretation begins as a candidate, and each durable change ends with either a validation result or a named missing-evidence item.
+The usual mistakes are scanning the whole repository before the task is clear, treating an agent answer as confirmed memory, treating generated JSON data as the authoritative record, adding real material outside `personal_vault/` or pushing a clone that contains it to a public remote, writing secrets into Markdown or tracked configuration, deleting the fictional examples, and expecting an empty vault to understand a research domain. You are using the system correctly when the assistant names what it read and skipped, each source has a boundary, every interpretation begins as a candidate, and each durable change ends with either a validation result or a named missing-evidence item.
 
 ## Appendix D: What the first stage covers
 
 This is the first stage of ReSearchOS: one person, files on your own computer, decisions made at your own terminal. This appendix says in one place what this repository does and does not do; the rest of the manual mentions it only where it is needed.
 
-This repository prints changes for you to paste in and never writes them itself; the documentation calls this copy fallback, or copy-only. It shares its core code with the prototype in the technical report, and all the data it ships is fictional. It can read cards, run checks, prepare task packets for an assistant and show planned changes, but it never claims that something was done for you or that your lasting record changed. Scheduling, writing an admitted change, maintenance writes and recording that a step is done exist only in the prototype. The [technical report](technical-report.en.md) describes that prototype, which can do more than this repository; its claims are not a list of what this repository does. The same code can be used in three ways:
+This repository prints changes for you to paste in and never writes them itself; the documentation calls this copy fallback, or copy-only. It shares its core code with the prototype in the technical report, and all the data it ships is fictional. It can read cards, run checks, prepare task packets for an assistant and show planned changes, but it never claims that something was done for you or that your lasting record changed. Writing an admitted change, maintenance writes and recording that a step is done exist only in the prototype. The [technical report](technical-report.en.md) describes that prototype, which can do more than this repository; its claims are not a list of what this repository does. The same code can be used in three ways:
 
-| | This repository (as shipped) | Your own material (Step 2; for the Dashboard's personal-vault mode see Section 6) | The prototype in the report |
+| | This repository (as shipped) | Your own material (Step 2) | The prototype in the report |
 | --- | --- | --- | --- |
 | What is in it | Fictional examples, safe to publish | Your own cards, in the git-ignored `personal_vault/` | Real local research material |
 | `ros` commands | Print the change for you to paste | The same: `ros` still only prints changes | Write into the card after you confirm at your terminal, including `ros admit` |
-| The optional Dashboard | Look only: dragging a date is a preview, and handing a task to an assistant gives a copyable execution brief only; no local answer or model run. You paste it into your own assistant | Writes into `personal_vault/` after you confirm; with the Codex command-line tool installed, it can also give an answer or a file right in the page | Gives an answer or a file in the page, and can write |
 | Links to other private systems | None | None | Only in the author's own setup |
 | Publishing | The examples are safe to publish | Anything needs a separate review first (see the safe-export policy) | The same |
 
-All three work with Claude Code, Codex or another assistant that can read and write files on your computer, and nothing requires you to install Codex. Only in personal-vault mode, if you want the Dashboard page itself to answer, does it use the Codex command-line tool on your computer (Appendix E, "Local execution providers"). Engineering details such as execution settings and where each mode may write are in the System Reference, under [Three ways to run the code](system-reference.en.md#three-ways-to-run-the-code).
+All three work with Claude Code, Codex or another assistant that can read and write files on your computer, and nothing requires you to install Codex. Engineering details such as execution settings and where each mode may write are in the System Reference, under [Three ways to run the code](system-reference.en.md#three-ways-to-run-the-code).
 
 In the first stage `ros` runs at a terminal. In a browser-only chat it does not run, so the loop that brings a judgment back when its source changes is not available; what you can still do then is under [Without a terminal: a browser chat](#without-a-terminal-a-browser-chat) in Section 6.
 
@@ -960,17 +847,17 @@ You do not need this appendix for everyday use: it covers the engineering check,
 
 ### The engineering check
 
-For an engineering check, run `python3 scripts/validate_headless.py`. It verifies the complete no-dashboard profile, which must pass with the `dashboard/` directory absent: routing, receipts, runtime and provider boundaries, task extensions, public safety, links and focused zero-dashboard behavior, without weakening authority checks. It is not a prerequisite for reading a source in your agent client.
+For an engineering check, run `python3 scripts/validate_headless.py`. It verifies the complete no-dashboard profile: routing, receipts, runtime and provider boundaries, task extensions, public safety, links and focused zero-dashboard behavior, without weakening authority checks. It is not a prerequisite for reading a source in your agent client.
 
 ### Turning off the demo case
 
-This step is optional and only changes the public demo projection. `python3 scripts/build_public_starter_data.py --disable-cases` previews the projection without the fictional case; adding `--write` rewrites the tracked files `08_exports/public_starter/generated-public-starter-data.json` and `dashboard/data/researchos-dashboard.json`, so do not commit the result unless you mean to ship the demo without its case. `python3 scripts/build_public_starter_data.py --write` restores them. Disabling deletes no files; the examples stay as references for fields and placement.
+This step is optional and only changes the public demo projection. `python3 scripts/build_public_starter_data.py --disable-cases` previews the projection without the fictional case; adding `--write` rewrites the tracked files `08_exports/public_starter/generated-public-starter-data.json`, so do not commit the result unless you mean to ship the demo without its case. `python3 scripts/build_public_starter_data.py --write` restores them. Disabling deletes no files; the examples stay as references for fields and placement.
 
 ### Local execution providers
 
-Besides the agent route and the Dashboard, you can read the Markdown directly in an editor or on GitHub to understand the directories, cases and manuals. The Codex app suits AI-assisted reading and editing, and the Codex CLI executes small handoffs and records logs; ReSearchOS has no remote API provider. ReSearchOS does not include Codex, and the public Dashboard never starts it. To execute a copied packet in a separate private agent task, install OpenAI's Codex app or CLI following its current official instructions, and check it with `command -v codex` and `codex --version`. The macOS desktop app may bundle the CLI at `/Applications/Codex.app/Contents/Resources/codex`; if `codex --version` fails but that file exists, add it to `PATH` or set `alias codex="/Applications/Codex.app/Contents/Resources/codex"`. Never write login tokens, API keys or account details into the repository.
+Besides the agent route, you can read the Markdown directly in an editor or on GitHub to understand the directories, cases and manuals. The Codex app suits AI-assisted reading and editing, and the Codex CLI executes small handoffs and records logs; ReSearchOS has no remote API provider. ReSearchOS does not include Codex, and this repository never starts it. To execute a copied packet in a separate private agent task, install OpenAI's Codex app or CLI following its current official instructions, and check it with `command -v codex` and `codex --version`. The macOS desktop app may bundle the CLI at `/Applications/Codex.app/Contents/Resources/codex`; if `codex --version` fails but that file exists, add it to `PATH` or set `alias codex="/Applications/Codex.app/Contents/Resources/codex"`. Never write login tokens, API keys or account details into the repository.
 
-This repository registers two local providers, `codex` and `claude_code`, and both are `copy_only` here. `python3 scripts/runtime_profile_cli.py list --scope public_starter` shows the public copy-only profile and `show --profile codex --scope public_starter` shows how one reserved provider projects in this edition; neither needs credentials or network access. The public Dashboard defaults to:
+This repository registers two local providers, `codex` and `claude_code`, and both are `copy_only` here. `python3 scripts/runtime_profile_cli.py list --scope public_starter` shows the public copy-only profile and `show --profile codex --scope public_starter` shows how one reserved provider projects in this edition; neither needs credentials or network access. The public runtime defaults to:
 
 ```json
 {
@@ -984,4 +871,4 @@ This repository registers two local providers, `codex` and `claude_code`, and bo
 
 In words: the local runner is disabled; registered maintenance actions only, such as rebuilding the demo data, can run, and no real API is called.
 
-Do not turn the public Dashboard into an execution host. To use one of the two local CLI providers, first switch to personal-vault mode (the private runtime belongs to the prototype in the report and is not supported here), keep its configuration untracked, run the provider checks and enable it there; the CLI keeps its own login outside the repository. The checks are `python3 scripts/validate_runtime_config.py` and `python3 scripts/start_researchos.py --mode personal-vault --check --provider codex`, which reports whether that CLI is installed.
+Do not turn the public starter into an execution host. To use one of the two local CLI providers, first switch to personal-vault mode (the private runtime belongs to the prototype in the report and is not supported here), keep its configuration untracked, run the provider checks and enable it there; the CLI keeps its own login outside the repository. The checks are `python3 scripts/validate_runtime_config.py` and `python3 scripts/start_researchos.py --mode personal-vault --check --provider codex`, which reports whether that CLI is installed.

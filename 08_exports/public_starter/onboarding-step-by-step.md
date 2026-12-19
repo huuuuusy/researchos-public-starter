@@ -19,7 +19,7 @@ exportable_to:
 
 ## Agent Summary: What this guide does
 
-This is the single first-run path. `python3 scripts/plan_context.py first_run_onboarding` points to it, and so do the README and the User Manual. It takes a new user from the fictional demo to a personal vault with one commitment, one card and one judgment, in five steps: run the demo, optionally walk through one session on the demo fixture, start your own vault in the git-ignored `personal_vault/` and add a judgment, optionally open it in the Dashboard, and check that the first run is done. Each step says what to do, what you should see and what to do if it looks different. The user can run every step in a terminal, or an assistant can propose each command and wait for confirmation. Real material goes only into `personal_vault/`, and nothing in this guide writes durable memory without the user's approval.
+This is the single first-run path. `python3 scripts/plan_context.py first_run_onboarding` points to it, and so do the README and the User Manual. It takes a new user from the fictional demo to a personal vault with one commitment, one card and one judgment, in five steps: run the demo, optionally walk through one session on the demo fixture, start your own vault in the git-ignored `personal_vault/` and add a judgment, optionally look at it as a page, and check that the first run is done. Each step says what to do, what you should see and what to do if it looks different. The user can run every step in a terminal, or an assistant can propose each command and wait for confirmation. Real material goes only into `personal_vault/`, and nothing in this guide writes durable memory without the user's approval.
 
 ## Before you begin
 
@@ -78,7 +78,7 @@ Candidates returned or proposed since this session started that are neither admi
    Started personal_vault/ from the fictional demo graph, without the demo's ros records, sample answer and judgment. Next:
    ```
 
-   followed by the three next steps below. If it says `research-portfolio.md already exists; --init only starts a folder that has no commitment list yet`, you have started a vault before: edit that one, or move it aside to start again. It is fine if `personal_vault/` already exists without a commitment list, for example because you opened the personal-vault Dashboard first.
+   followed by the three next steps below. If it says `research-portfolio.md already exists; --init only starts a folder that has no commitment list yet`, you have started a vault before: edit that one, or move it aside to start again. It is fine if `personal_vault/` already exists without a commitment list.
 
 2. Open `personal_vault/06_active_context/research-portfolio.md`. Keep the frontmatter and the headings at the top, and replace the two fictional commitments, `### Occlusion Transfer Paper` and `### Workshop Talk` with their field lists, by one of your own. This is the smallest complete commitment; change the values to yours, with today's date as `last_verified`:
 
@@ -119,17 +119,17 @@ Candidates returned or proposed since this session started that are neither admi
    python3 scripts/ros.py --root personal_vault today
    ```
 
-   You should see your commitment, and only yours, under "To decide":
+   You should see your commitment, and only yours, under "Today":
 
    ```text
-   To decide (1 commitment(s): unscheduled, needing a next step, due for review, or with a judgment item waiting on you)
-     ■ Thesis chapter 2  [unscheduled]
-       (nothing to review) next step: Rerun the baseline on the new split; to schedule it for today: ros attend thesis-ch2 today
+   Today (from the research portfolio: lead items in mainline and items whose deadline has come, 1 commitment(s))
+     ■ Thesis chapter 2
+       (nothing to review) next step: Rerun the baseline on the new split
    ```
 
-   `[unscheduled]` is normal: nothing is scheduled yet. When you decide when to work on it, `ros attend <id> today` prints the entry for your attention schedule, and once it is pasted `today` lists the commitment under Today; one you moved to a later day or parked is named on the `Not in Today` line instead. End the session with `python3 scripts/ros.py --root personal_vault close`; for a fresh vault it reports `Outcome: done (complete); 0 to do and 0 waiting or deferred at close, …`. If you changed `state`, `priority`, `question` or `responsibility` after `today` had already read them, for example to fix a commitment list problem, the session's next `today` and its `close` list that write as a judgment-class field to confirm, and so does every `today` after it; confirm it in your own terminal with `python3 scripts/ros.py --root personal_vault decide <id> confirm` and answer `y` (a call relayed by an assistant is only recorded as asserted).
+   Today is worked out from the commitment list alone: `lead` commitments in `mainline`, plus any whose `deadline` (a `YYYY-MM-DD` field) has come; `support` commitments fold into one line that `today --all` expands. To change what shows up, edit `state`, `priority`, `next_step` or `deadline`. End the session with `python3 scripts/ros.py --root personal_vault close`; for a fresh vault it reports `Outcome: done (complete); 0 to do and 0 waiting or deferred at close, …`. If you changed `state`, `priority`, `question` or `responsibility` after `today` had already read them, for example to fix a commitment list problem, the session's next `today` and its `close` list that write as a judgment-class field to confirm, and so does every `today` after it; confirm it in your own terminal with `python3 scripts/ros.py --root personal_vault decide <id> confirm` and answer `y` (a call relayed by an assistant is only recorded as asserted).
 
-   If `today` shows a "Commitment list problems" block, each line names the field and the values it accepts, for example `state "active" is not a valid value (mainline, waiting, queued, conditional, closed, paused)`; fix it in the commitment list. If the fictional commitments still appear under "To decide", their blocks are still in the file. If they appear only under "Questions for you", marked `subject_absent`, you ran `today` before replacing them: these are records of the fictional run, so delete `personal_vault/06_active_context/work_state/` once and run `today` again. A card that is not at the path you wrote shows there as `source_path … does not exist in this folder`; `python3 scripts/ros.py --root personal_vault rules --check` reports the same problems and says `0 problems` when everything is in place.
+   If `today` shows a "Commitment list problems" block, each line names the field and the values it accepts, for example `state "active" is not a valid value (mainline, waiting, queued, conditional, closed, paused)`; fix it in the commitment list. If the fictional commitments still appear under "Today", their blocks are still in the file. If they appear only under "Questions for you", marked `subject_absent`, you ran `today` before replacing them: these are records of the fictional run, so delete `personal_vault/06_active_context/work_state/` once and run `today` again. A card that is not at the path you wrote shows there as `source_path … does not exist in this folder`; `python3 scripts/ros.py --root personal_vault rules --check` reports the same problems and says `0 problems` when everything is in place.
 
 ### Add one judgment and see what a source change does
 
@@ -155,24 +155,15 @@ Now suppose one study included in the meta-analysis is retracted. Note it on the
 
 Whether the effect survives without that study is not something the system can tell; you choose among the three. For A, this repository prints the change that pins the new versions; apply it as printed and confirm it in your terminal. For B, draft the replacement with a new id and follow "Replacing a judgment" in [Appendix B of the User Manual](../../docs/user-manual.en.md#appendix-b-replacing-a-judgment-and-confirming-commitment-fields-you-changed), which lists the confirmations it leads to. When your ids differ from these, use the ones your terminal prints. An ethics amendment, an updated preregistration or replaced data works the same way: update the card, and `today` brings back the judgments that rest on it.
 
-## Step 4: Open the vault in the Dashboard (optional)
+## Step 4: Look at the vault as a page (optional)
 
 ```bash
-python3 scripts/start_researchos.py --mode personal-vault --port 8881
+python3 scripts/ros_page.py --root personal_vault
 ```
 
-**What you should see.** The server prints a short banner and keeps running until you press Ctrl+C:
+**What you should see.** It prints the path of one HTML file, by default `page.html` in the vault's runtime folder. Open it in a browser: it groups your commitments as `today` does and lists the judgments settled in the last seven days. It has no script, uses no network and starts no server; opening it starts no session and confirms nothing.
 
-```text
-ResearchOS personal vault dashboard
-- mode: personal-vault
-- vault: user-provided local Markdown
-- dashboard: http://127.0.0.1:8881/
-```
-
-Open `http://127.0.0.1:8881/`. This mode reads only your vault and never shows the fictional demo data, so there is nothing to disable. Now shows your commitment and Library shows your cards. When you start work on an item, ResearchOS creates a bounded Work Session and routes it from Now into Work, the drawer of that item; a locally installed Codex CLI runs only after you submit the task, and only inside `personal_vault/`. Needs Review shows the returned result explicitly, with its evidence boundary, artifact paths, decision state and continuity handoff; nothing becomes durable memory until you confirm it.
-
-**If it looks different.** The server reads the cards when it starts, so restart it after adding or editing a card. If the port is already in use, pass another number to `--port`. "The optional Dashboard" in Section 6 of the User Manual lists the folders the first start creates. To reopen the fictional demo separately, run `python3 scripts/start_researchos.py --mode dashboard --port 8880`.
+**If it looks different.** The page is written once from the cards as they are; run the command again after you change a card. `--out <file>` writes it somewhere else.
 
 ## Step 5: Check that the first run is done
 
@@ -191,7 +182,7 @@ The first run is done when:
 - Keep phone numbers, home addresses, identifiers, signatures and unrelated CV details out of cards.
 - Treat coauthorship as a coauthor candidate only, not as supervision, friendship or future collaboration.
 - Keep every generated interpretation a candidate until the user confirms it.
-- Keep the first run to one project, one or two sources and one judgment; leave the profile, more papers, coauthors, bulk imports, plugins and deeper reading until one loop has worked.
+- Keep the first run to one project, one or two sources and one judgment; leave the profile, more papers, coauthors, bulk imports, task extensions and deeper reading until one loop has worked.
 
 ## Only after the first run
 
@@ -203,6 +194,6 @@ Use these as optional references:
 - [Collaborator candidate example](onboarding-collaborator-card-levels.md);
 - [Talk card example](onboarding-talk-card-levels.md);
 - [Plan card example](onboarding-plan-card-levels.md);
-- example plugin installation and system maintenance.
+- installing an example task extension (`python3 scripts/manage_extensions.py list`, then `install <id>`) and system maintenance.
 
 These are advanced references, not onboarding prerequisites.

@@ -2,7 +2,7 @@
 type: governance
 title: "受控自我进化控制面"
 status: active
-updated: 2026-08-04
+updated: 2026-12-19
 sensitivity: public
 ---
 
@@ -49,7 +49,7 @@ ReSearchOS 通过受控维护扩展，而不是让模型自治修改系统。它
 - **E3 Canonical change：** 来源知识、研究判断或稳定工作流变更；始终人工。
 - **E4 System or external change：** 代码、schema、provider、公开发布、Git、网络或其他外部动作；始终人工。
 
-“自动维护”偏好永远不能授权 E3/E4。确认只覆盖页面显示的 plan ID；change token 或携带的未决候选来源变化后，旧确认必须被拒绝。风险级别按计划实际触及的最高权限边界计算，manifest 必须如实声明写入 owner。
+“自动维护”偏好永远不能授权 E3/E4。确认只覆盖打印出的 plan ID；change token 或携带的未决候选来源变化后，旧确认必须被拒绝。风险级别按计划实际触及的最高权限边界计算，manifest 必须如实声明写入 owner。
 
 checkpoint 记录执行后的 change token，因此派生输出不会再次触发同一轮安全刷新。如果安全子集完成后仍有人工任务，checkpoint 会保留仅含人工步骤的 pending candidate，并禁用再次安全运行。后续无关变化会继续携带该候选，不会静默覆盖。personal-vault 用户对当前精确 plan ID 选择“保留，稍后处理”时，只停止同一 change token 的重复提醒，候选仍会保留并在后续变化中继续带入；只有“拒绝候选”会清除它。公开 demo 仍为只读。
 
@@ -63,15 +63,15 @@ checkpoint 记录执行后的 change token，因此派生输出不会再次触�
 
 ## 本仓库与个人模式
 
-- **公开 demo：** 只展示公开仓库自身的变化计划；刷新按钮禁用，所有写入 endpoint 继续被阻止。
-- **Personal vault：** 只能运行本仓库 自己的、已确认的固定安全步骤；checkpoint 和本地投影由 Git 忽略。
+- **公开 demo：** 只展示公开仓库自身的变化计划。
+- **Personal vault：** 只能运行本仓库 自己的、已确认的固定安全步骤；checkpoint 由 Git 忽略。
 - **永不允许：** 定位私人 sibling repo、发现私人 provider、读取私人原始材料，或把私人路径、checkpoint、日志复制进本仓库。
 
 公开与私人安装可以共享协议，但不能共享运行态或来源集合。
 
 ## 用户界面
 
-不增加新的聊天页。高级维护只显示一个折叠的系统任务对象：计划为什么出现、哪些路径受影响、哪些步骤可执行、哪些仍需人工、会安全写入哪里、哪些动作被阻止，以及验证结果。需要深度诊断时，通过随附 `system_stewardship` 能力的 `system_evolution_review` 任务复用现有 Work Session 和 Review。
+不增加新的聊天入口或命令。`python3 scripts/plan_evolution.py` 打印一份计划：变化的路径、选中的安全步骤与人工步骤、它们会写入哪里，以及确认安全子集的命令。需要深度诊断时，通过内建对话任务 `system_evolution_review` 复用现有 Work Session 和 Review。
 
 ## V1 边界与升级证据
 
@@ -83,7 +83,7 @@ V1 明确不包含后台 daemon、模型自改代码、自动长期写回、自�
 
 ```bash
 python3 scripts/validate_evolution_control.py
-python3 scripts/plan_evolution.py --changed dashboard/app.js
+python3 scripts/plan_evolution.py --changed scripts/ros.py
 python3 -m unittest evals.test_evolution_control
 python3 scripts/validate_public_safety.py
 ```

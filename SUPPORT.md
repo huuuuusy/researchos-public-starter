@@ -12,13 +12,12 @@ Use the [documentation map](docs/README.md) for setup, usage, runtime and releas
 
 ## What to Include in a Support Request
 
-For startup or dashboard issues, include:
+For startup or command issues, include:
 
 - operating system;
 - Python version;
 - command you ran;
-- port number if relevant;
-- whether you used dashboard, CLI, GUI, public-starter or personal-vault mode;
+- whether you used CLI, GUI, public-starter or personal-vault mode;
 - whether case materials are enabled;
 - the shortest redacted error output that explains the failure.
 
@@ -33,7 +32,7 @@ Never attach credentials, private research memory, personal data, or unpublished
 The project can support:
 
 - setup questions about the public starter;
-- bugs in demo-only scripts, validators, generated data, or dashboard behavior;
+- bugs in demo-only scripts, validators, generated data, or `ros` behavior;
 - documentation gaps;
 - safe contribution questions;
 - non-commercial workflow adaptation questions.

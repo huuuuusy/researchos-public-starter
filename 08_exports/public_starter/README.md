@@ -18,7 +18,7 @@ exportable_to:
 
 # Demo Materials
 
-This directory contains fictional demo materials for ResearchOS Public Starter: the Dashboard's demo agenda, the first-run guide and card examples. The examples help a new user understand what source to register first, how cards are written and how card maturity changes. Your own material does not go here; it goes in the git-ignored `personal_vault/`. Registering a source means adding a local Markdown summary, path clue, or public link; the dashboard does not upload or transmit source files.
+This directory contains fictional demo materials for ResearchOS Public Starter: the demo agenda, the first-run guide and card examples. The examples help a new user understand what source to register first, how cards are written and how card maturity changes. Your own material does not go here; it goes in the git-ignored `personal_vault/`. Registering a source means adding a local Markdown summary, path clue, or public link; nothing uploads or transmits source files.
 
 These files do not represent real research projects, real people, real papers, real collaborators, or content from any non-public working system.
 
@@ -34,14 +34,14 @@ These files do not represent real research projects, real people, real papers, r
    - `onboarding-plan-card-levels.md`
 4. Read `onboarding-card-maturity-rubric.md` to understand when a card is only a draft and when it becomes operational.
 5. Use `../../09_templates/standard-agent-prompts.en.md` when asking Codex or another assistant to create each card.
-6. Optionally, run the Dashboard demo and inspect the fictional agenda.
+6. Optionally, run `python3 scripts/query_research_agenda.py` to count the fictional agenda.
 
 ## Files
 
 | File | Description |
 | --- | --- |
-| `onboarding-step-by-step.md` | First-run path: the scheduler demo, one loop in an agent client, a personal vault with one commitment and one card, and the optional personal-vault Dashboard. |
-| `demo-research-agenda.md` | The six fictional agenda items that the Dashboard demo shows, set on a fixed fictional date. |
+| `onboarding-step-by-step.md` | First-run path: the scheduler demo, one loop in an agent client, a personal vault with one commitment and one card, and an optional page to look at. |
+| `demo-research-agenda.md` | The six fictional agenda items that `query_research_agenda.py` counts, set on a fixed fictional date. |
 | `onboarding-intake-note-example.md` | Example answers to the first intake note. |
 | `onboarding-card-maturity-rubric.md` | General Level 1, Level 2, and Level 3 maturity criteria. |
 | `onboarding-person-card-levels.md` | Personal profile card progression. |

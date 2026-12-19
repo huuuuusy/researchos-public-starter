@@ -18,7 +18,7 @@ exportable_to:
 
 # 示例材料
 
-本目录包含 ResearchOS Public Starter 的虚构示例材料：Dashboard 的示例议程、首次上手说明和卡片示例。它们帮助新用户理解第一步应该登记什么来源、卡片怎样写、卡片成熟度如何变化。你自己的材料不放在这里，而是放进 Git 忽略的 `personal_vault/`。登记来源是加入本地 Markdown 摘要、路径线索或公开链接；dashboard 不会上传或传输源文件。
+本目录包含 ResearchOS Public Starter 的虚构示例材料：示例议程、首次上手说明和卡片示例。它们帮助新用户理解第一步应该登记什么来源、卡片怎样写、卡片成熟度如何变化。你自己的材料不放在这里，而是放进 Git 忽略的 `personal_vault/`。登记来源是加入本地 Markdown 摘要、路径线索或公开链接；不会上传或传输源文件。
 
 这些文件不代表真实研究项目、真实人物、真实论文、真实合作者或任何非公开工作系统内容。
 
@@ -34,14 +34,14 @@ exportable_to:
    - `onboarding-plan-card-levels.zh.md`
 4. 阅读 `onboarding-card-maturity-rubric.zh.md`，理解一张卡片什么时候只是草稿，什么时候可以进入可执行状态。
 5. 让 Codex 或其他助手创建卡片时，使用 `../../09_templates/standard-agent-prompts.zh.md` 中的标准提示词。
-6. 需要时启动 Dashboard 示例，查看虚构议程。
+6. 需要时运行 `python3 scripts/query_research_agenda.py --language zh-CN`，统计虚构议程。
 
 ## 文件说明
 
 | 文件 | 说明 |
 | --- | --- |
-| `onboarding-step-by-step.zh.md` | 首次上手路线：调度器演示、在 Agent 客户端里走一个闭环、建一个有一项承诺和一张卡片的个人库，以及可选的 personal-vault Dashboard。 |
-| `demo-research-agenda.zh.md` | Dashboard 示例显示的六个虚构议程事项，设在一个固定的虚构日期。 |
+| `onboarding-step-by-step.zh.md` | 首次上手路线：调度器演示、在 Agent 客户端里走一个闭环、建一个有一项承诺和一张卡片的个人库，以及可选的页面查看。 |
+| `demo-research-agenda.zh.md` | `query_research_agenda.py` 统计的六个虚构议程事项，设在一个固定的虚构日期。 |
 | `onboarding-intake-note-example.zh.md` | 第一份用户接入笔记的示例回答。 |
 | `onboarding-card-maturity-rubric.zh.md` | 一级、二级和三级成熟度的通用判定标准。 |
 | `onboarding-person-card-levels.zh.md` | 个人画像卡片的升级示例。 |

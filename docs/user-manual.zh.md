@@ -4,13 +4,13 @@
 
 # ReSearchOS 用户手册
 
-这份手册按你上手的顺序排，共五步：先弄清本仓库是什么，再建好你自己的库，然后经历第一次来源变化，接着让库长起来，最后补上做法、成熟度与体检。它像新手教程，先带你走一遍：每一步都写明你会用到什么、动手做什么、应该看到什么、做完之后你能做到什么，命令都可以整行复制。第 6 节收着这条主线之外的用法，包括只用浏览器、可选的 Dashboard 和中断后怎样接上；附录是查阅用的参考。只想走最短的一条路，就按[首次上手说明](../08_exports/public_starter/onboarding-step-by-step.zh.md)做：它从跑一遍演示，一直带到在自己的库里看一次来源变化，本手册是它背后的参考。状态、治理边界、架构、代码 owner 和目录的定义见[系统参考](system-reference.zh.md)；发布、自定义、插件、贡献与许可见[治理与扩展指南](governance-guide.zh.md)。
+这份手册按你上手的顺序排，共五步：先弄清本仓库是什么，再建好你自己的库，然后经历第一次来源变化，接着让库长起来，最后补上做法、成熟度与体检。它像新手教程，先带你走一遍：每一步都写明你会用到什么、动手做什么、应该看到什么、做完之后你能做到什么，命令都可以整行复制。第 6 节收着这条主线之外的用法，包括只用浏览器、以另一条判断为前提的判断和中断后怎样接上；附录是查阅用的参考。只想走最短的一条路，就按[首次上手说明](../08_exports/public_starter/onboarding-step-by-step.zh.md)做：它从跑一遍演示，一直带到在自己的库里看一次来源变化，本手册是它背后的参考。状态、治理边界、架构、代码 owner 和目录的定义见[系统参考](system-reference.zh.md)；发布、自定义、任务扩展、贡献与许可见[治理与扩展指南](governance-guide.zh.md)。
 
 现在是 ReSearchOS 的第一阶段：一个人用，材料是你电脑上的文件，拍板在你自己的终端里。第一阶段包含什么、不包含什么，本手册集中写在[附录 D](#附录-d第一阶段的范围)，[README](../README.zh.md#这一版做什么不做什么) 里也有一份，完整的清单在技术报告的补充说明 6。
 
 ## 1. 第 1 步：本仓库是什么
 
-ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研究者用的小型文件化工具。你的研究记在卡片里，卡片就是你电脑上的普通文件；随附的例子都是虚构的。它做一件事：让你下过的判断，换了工具、换了项目、隔了一段时间之后还接得上。平时你在 Claude Code、Codex 这类 AI 助手里用它，其他能读写本地文件的命令行工具也可以；这是主要执行路线，只用它就能完整地用起来：你给出一个目标和最少的来源，得到回答或成果；要长期保存的改动，都等你批准、检查过才生效。第一次不需要 Dashboard、插件或模型设置，也不需要先弄懂整个仓库。Dashboard 是一个可选的网页界面，让你看见手上的事、相关的资料和等你审阅的内容，但它不替你接受判断，也不扩大助手能做的事。
+ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研究者用的小型文件化工具。你的研究记在卡片里，卡片就是你电脑上的普通文件；随附的例子都是虚构的。它做一件事：让你下过的判断，换了工具、换了项目、隔了一段时间之后还接得上。平时你在 Claude Code、Codex 这类 AI 助手里用它，其他能读写本地文件的命令行工具也可以；这是主要执行路线，只用它就能完整地用起来：你给出一个目标和最少的来源，得到回答或成果；要长期保存的改动，都等你批准、检查过才生效。第一次不需要扩展或模型设置，也不需要先弄懂整个仓库。
 
 分工是这样的：选什么问题、证据到底支持什么，由你判断；模型和工具只做划定了范围的局部工作；ReSearchOS 记着每个结果出自哪份来源、你接受了没有、还有什么没定、下一步做什么，某份来源变了，依赖它的判断会回来等你复核。它不是托管服务，不会自己做科研，不是完整的个人知识库，不是脱离证据也能回答的问答工具，也不是什么都包的成套产品；库是空的时候，它不会替你读懂一个领域。查文献、跑实验和通用的 Agent 运行环境交给专门的工具；有哪些相邻的工具、ReSearchOS 为什么只做这一小块，见[相关科研工具](reference/RELATED_RESEARCH_TOOLS.zh.md)。
 
@@ -18,7 +18,7 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
 
 ### 这一步你会用到什么
 
-除了 Python 3.10 或更新版本，不用再装别的：不需要 Python 包、API key、数据库、Node.js、服务器或云账号；用 Dashboard 时还要一个较新的浏览器。我们在 Python 3.10 和 3.13 上做自动测试（CI）。用 Git、GitHub Desktop 或 GitHub 的 **Download ZIP** 拿到仓库，在仓库文件夹里打开终端，用 `python3` 运行。支持 macOS 与 Linux；Windows 请在 WSL（Windows Subsystem for Linux）中运行，因为它依赖的文件锁在原生 Windows 的 Python 中不可用。真实、敏感或未公开的材料不要放进受跟踪的文件；它们该放在哪里见第 2 步。
+除了 Python 3.10 或更新版本，不用再装别的：不需要 Python 包、API key、数据库、Node.js、服务器或云账号。我们在 Python 3.10 和 3.13 上做自动测试（CI）。用 Git、GitHub Desktop 或 GitHub 的 **Download ZIP** 拿到仓库，在仓库文件夹里打开终端，用 `python3` 运行。支持 macOS 与 Linux；Windows 请在 WSL（Windows Subsystem for Linux）中运行，因为它依赖的文件锁在原生 Windows 的 Python 中不可用。真实、敏感或未公开的材料不要放进受跟踪的文件；它们该放在哪里见第 2 步。
 
 ### 动手做
 
@@ -62,7 +62,7 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
 
 | 词 | 在这里指什么 |
 | --- | --- |
-| 承诺（commitment） | 一个项目当前的那一个下一步或下一个判断。被排期的是它，而不是整个项目。 |
+| 承诺（commitment） | 一个项目当前的那一个下一步或下一个判断。`today` 列出的是它，而不是整个项目。 |
 | 承诺清单 | `06_active_context/research-portfolio.md` 这个文件：每个项目一段，写着它眼下的那项承诺。 |
 | 卡片（card） | 一份带 frontmatter 的 Markdown 文件，记一个项目、一篇论文、一个人或其他来源。承诺和判断都以卡片为依据。 |
 | 研究状态 | 问题、证据、已接受的判断及其范围、仍未决的条件，以及下一步。`ros state` 把它们印成 Q、E、J、B、N。 |
@@ -89,7 +89,7 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
 
 第 1 步看的是虚构的例子。这一步把它换成你自己的：一项承诺、它依据的卡片，以及一条写明依据的判断。大约半小时到一小时，一天之内可以做完。
 
-你自己的材料放在下载下来的仓库里的 `personal_vault/` 文件夹。Git 忽略它，所以里面的东西不会被提交；`ros` 和 Dashboard 的 personal-vault 模式都读它。也正因为它不在 Git 里，你要自己备份：删掉的判断块或卡片没法从本仓库恢复，做法见[第 5 步](#5-第-5-步做法成熟度与体检)。即便如此，含有真实材料的 clone 也不要推送到公开远程仓库。
+你自己的材料放在下载下来的仓库里的 `personal_vault/` 文件夹。Git 忽略它，所以里面的东西不会被提交；`ros` 和库体检都读它。也正因为它不在 Git 里，你要自己备份：删掉的判断块或卡片没法从本仓库恢复，做法见[第 5 步](#5-第-5-步做法成熟度与体检)。即便如此，含有真实材料的 clone 也不要推送到公开远程仓库。
 
 ### 这一步你会用到什么
 
@@ -115,9 +115,9 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
    python3 scripts/ros_demo.py --init personal_vault --lang zh-CN
    ```
 
-   它复制演示库的承诺、卡片和 `config/ros.json`，不带走按第 3 步走查时留在演示库里的记录、示例回答和虚构的判断，并打印接下来的步骤。`personal_vault/` 已经存在时（例如你先启动过 personal-vault Dashboard）也可以用，文件夹里已有的文件会保留；如果其中已经有 `06_active_context/research-portfolio.md`，它会拒绝执行。
+   它复制演示库的承诺、卡片和 `config/ros.json`，不带走按第 3 步走查时留在演示库里的记录、示例回答和虚构的判断，并打印接下来的步骤。`personal_vault/` 已经存在时也可以用，文件夹里已有的文件会保留；如果其中已经有 `06_active_context/research-portfolio.md`，它会拒绝执行。
 
-2. 写你的第一项承诺。打开承诺清单 `personal_vault/06_active_context/research-portfolio.md`，保留开头的 frontmatter 和标题，把两项虚构承诺换成你自己的一项。一项承诺需要标题、id、你的责任和状态、一个问题、一个下一步、你上次核对它的日期，以及它依据的卡片；Dashboard 还会读取最终负责人、你的角色和项目所处阶段。下面是最小的完整写法，把值改成你自己的，`last_verified` 写今天的日期：
+2. 写你的第一项承诺。打开承诺清单 `personal_vault/06_active_context/research-portfolio.md`，保留开头的 frontmatter 和标题，把两项虚构承诺换成你自己的一项。一项承诺需要标题、id、你的责任和状态、一个问题、一个下一步、你上次核对它的日期，以及它依据的卡片；最终负责人、你的角色和项目所处阶段记给你和助手看，`ros` 不读它们。下面是最小的完整写法，把值改成你自己的，`last_verified` 写今天的日期：
 
    ```markdown
    ### 论文第二章
@@ -200,19 +200,19 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
    python3 scripts/ros.py --root personal_vault decide 188045ccc1 confirm
    ```
 
-第一次用不必碰下面这些，跑通第一圈之后它们都还在：插件和插件的安装、系统结构图和完整架构、维护命令和代码、把所有人物关系一次画全、事先选好模型或配置模型服务，以及一次导入全部论文、项目和人物。
+第一次用不必碰下面这些，跑通第一圈之后它们都还在：任务扩展和它的安装、系统结构图和完整架构、维护命令和代码、把所有人物关系一次画全、事先选好模型或配置模型服务，以及一次导入全部论文、项目和人物。
 
 ### 你应该看到什么
 
-第 5 小步的 `today` 在「待判断」下只列出你自己的承诺：
+第 5 小步的 `today` 在「今日」下只列出你自己的承诺：
 
 ```text
-待判断（1 项承诺：未安排、需定下一步、复核到期，或有判断事项等你处理）
-  ■ 论文第二章  ［未安排］
-    （没有要复核的事项）下一步：在新划分上重跑基线；排到今天：ros attend thesis-ch2 today
+今日（来自研究组合：主责推进中与截止已到的项，1 项承诺）
+  ■ 论文第二章
+    （没有要复核的事项）下一步：在新划分上重跑基线
 ```
 
-显示「未安排」是正常的：你还没有给它排日子，排期的做法在第 5 步。把判断贴进文件之后再运行 `today`，这项承诺下面会多出两条：新判断「尚未确认」，以及 `judgments` 字段「还没有确认」；如果你先确认了判断再运行 `today`，就只剩 `judgments` 字段这一条。确认判断时，终端里的回答是这样的：
+它在这里，是因为它是一项主责（`lead`）、推进中（`mainline`）的承诺；「今日」怎样决定见第 5 步。把判断贴进文件之后再运行 `today`，这项承诺下面会多出两条：新判断「尚未确认」，以及 `judgments` 字段「还没有确认」；如果你先确认了判断再运行 `today`，就只剩 `judgments` 字段这一条。确认判断时，终端里的回答是这样的：
 
 ```text
 事后确认判断 j-baseline-split？ [y/N] y
@@ -225,7 +225,7 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
 
 - **`--init` 说承诺清单已经存在**（`research-portfolio.md 已经存在；--init 只用于还没有承诺清单的文件夹`）。你以前建过库：直接改那一份，或者把它挪开再重建。
 - **`today` 出现「承诺清单问题」。** 每一行都写明是哪个字段、可以取哪些值，例如 `state「active」不是可用值（mainline, waiting, queued, conditional, closed, paused）`；卡片不在你写的路径上时，写的是 `source_path … 在这个文件夹里不存在`。照着改承诺清单即可，这项承诺不会悄悄从检查中消失。`python3 scripts/ros.py --root personal_vault rules --check` 报告同样的问题，一切就位时报告 `问题 0 条`。
-- **虚构承诺还在。** 它们还出现在「待判断」下，说明两段虚构承诺还留在文件里。如果只出现在「待你回答的问题」下，写着「这条事项所指的判断已不在了」，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。只在还没确认过任何判断时这样做；这个文件夹以后还存着你的确认记录和注意力安排。
+- **虚构承诺还在。** 它们还出现在「今日」或「待判断」下，说明两段虚构承诺还留在文件里。如果只出现在「待你回答的问题」下，写着「这条事项所指的判断已不在了」，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。只在还没确认过任何判断时这样做；这个文件夹以后还存着你的确认记录。
 - **多出几条「判断类字段……还没有确认」。** `today` 读过这项承诺之后，你又改了它的 `state`、`priority`、`question` 或 `responsibility`，比如为了改正承诺清单问题。`today` 跑过之后才加进清单的新承诺也一样，这四个字段各要确认一次。这几处都在 `close` 之后确认，做法见[附录 B](#手工改了承诺字段之后)。
 - **确认了 `judgments` 一行，`today` 还列着它。** 这一条要在收尾之后确认才关得上：先运行 `close`，再运行 `close` 打印的那行 `decide … confirm`。
 - **助手说它不能替你确认。** 确认判断和判断类字段，只有你本人在终端里回答才生效；由助手代为运行，只记为代理转述，这条确认请求仍然开着。
@@ -270,8 +270,8 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    它会在「待判断」下面列出依赖这张卡的判断，告诉你是哪张卡变了，并给出三个选项。示例库里的输出是这样的；你的判断 id 和编号会不同，下面命令里的 `j-occlusion-scope` 和 `b5d4e33c7c` 都换成你的 `today` 打印的：
 
    ```text
-   待判断（1 项承诺：未安排、需定下一步、复核到期，或有判断事项等你处理）
-     ■ 遮挡迁移论文  ［未安排］
+   待判断（1 项承诺：主责推进中但没有下一步或核实已过期，或有判断事项等你处理）
+     ■ 遮挡迁移论文  ［判断待处理］
        · [b5d4e33c7c] 判断「先在遮挡条件下比较 A 和 B，暂不扩大数据集。」的依据变了
            依据已变化：示例遮挡基准（虚构）（01_knowledge/papers/example-benchmark.md）
            A 复核后仍成立：刷新依据版本并确认 → ros admit --reconfirm j-occlusion-scope
@@ -400,7 +400,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 前三步之后，库里只有一个项目、一张论文卡和一条判断。接下来的一周，把平时用到的东西一点点记进来：更多论文，合作者，开过的会，做过的决定。卡片多了，助手每次读哪几张就成了问题，所以这一步还要写两页摘要，并学会两条命令：`plan_context.py` 列出一项任务该读哪些卡，`ros context` 把卡片取给助手。
 
-卡片里写的是你或助手对材料的理解，写下来不等于它已经是确认过的长期记忆，更不等于可以公开的事实。从一份来源、一张卡片开始：卡片写清这份来源的范围、哪些内容核对过、还缺哪一个事实；核对过第一版结果，再按需要补项目历史、报告、决策理由和其他来源。也不必先攒够卡片才开始用：你给出的来源就是第一张工作卡片，眼前的证据不够时，再去库里找别的（Dashboard 里这一块叫`资料`）。
+卡片里写的是你或助手对材料的理解，写下来不等于它已经是确认过的长期记忆，更不等于可以公开的事实。从一份来源、一张卡片开始：卡片写清这份来源的范围、哪些内容核对过、还缺哪一个事实；核对过第一版结果，再按需要补项目历史、报告、决策理由和其他来源。也不必先攒够卡片才开始用：你给出的来源就是第一张工作卡片，眼前的证据不够时，再去库里找别的。
 
 ### 这一步你会用到什么
 
@@ -426,7 +426,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    cp 09_templates/basic/meeting.zh.md personal_vault/06_active_context/meetings/2026-11-12-benchmark-sync.md
    ```
 
-   每张卡带有 public、internal、sensitive 或 private 的敏感性标签。大多数卡写 `internal`；人物卡和记录别人说话的卡写 `sensitive`；`private` 的卡 `ros context` 从不打包，只用于你不想交给助手的卡。在 `personal_vault/` 里，简短的当前状态放入 `06_active_context/`，有来源的摘要放入 `01_knowledge/`，决策与取舍放入 `02_decisions/`，人物上下文放入 `04_people/`，可复用方法放入 `05_workflows/`；完整的放置表见[新材料放置规则](reference/WHERE_TO_PUT_NEW_MATERIALS.zh.md)。原始材料留在原处、放在仓库之外：卡片记下路径，很多时候已经足够，不要为了让 Dashboard 看见而复制原始文件。库里的任何内容，不经[安全导出规则](reference/SAFE_EXPORT_POLICY.zh.md)下的单独复查，都不会公开。`09_templates/` 里的完整模板（`project-template.md` 等）多了后期用得上的治理小节，现在用不到。
+   每张卡带有 public、internal、sensitive 或 private 的敏感性标签。大多数卡写 `internal`；人物卡和记录别人说话的卡写 `sensitive`；`private` 的卡 `ros context` 从不打包，只用于你不想交给助手的卡。在 `personal_vault/` 里，简短的当前状态放入 `06_active_context/`，有来源的摘要放入 `01_knowledge/`，决策与取舍放入 `02_decisions/`，人物上下文放入 `04_people/`，可复用方法放入 `05_workflows/`；完整的放置表见[新材料放置规则](reference/WHERE_TO_PUT_NEW_MATERIALS.zh.md)。原始材料留在原处、放在仓库之外：卡片记下路径，很多时候已经足够，不要只为了放进库里而复制原始文件。库里的任何内容，不经[安全导出规则](reference/SAFE_EXPORT_POLICY.zh.md)下的单独复查，都不会公开。`09_templates/` 里的完整模板（`project-template.md` 等）多了后期用得上的治理小节，现在用不到。
 
 2. **写两页摘要。** 研究身份摘要是整个库的入口，写你的研究方向、当前主线和做研究的习惯；方向摘要是一个方向的入口，列出这个方向的卡片，并用一张表写明做什么任务读哪张卡：
 
@@ -531,7 +531,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 普通回答已经够用就停；无论如何，说得出依据什么、还有什么没定、下一步做什么，就可以停了。只有内容值得长期留下、而且说得出该存进哪张卡时，才把它留作候选；之后你批准它、再检查一遍，仍是分开的两步。想接着用自己的材料，按第 2 步操作，并告诉助手在你确认前不写文件。
 
-不用 Dashboard 时，每一轮都是同样几步：
+每一轮都是同样几步：
 
 ```text
 一个目标 + 最少的来源
@@ -541,7 +541,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
   -> 你批准之后才改长期内容，并留下检查结果、记录和改回去的办法
 ```
 
-四条规则守住这一轮：助手的输出先是候选；任务做完不等于证据确认；Dashboard 和程序生成的数据文件只是展示，一切以 Markdown 卡片为准；私人材料要单独复查才能公开。这些规则背后的几种状态见系统参考的[状态与权威模型](system-reference.zh.md#状态与权威模型)；来源路径只说明证据从哪里来，从来不是保存的位置。
+四条规则守住这一轮：助手的输出先是候选；任务做完不等于证据确认；程序生成的数据文件只是展示，一切以 Markdown 卡片为准；私人材料要单独复查才能公开。这些规则背后的几种状态见系统参考的[状态与权威模型](system-reference.zh.md#状态与权威模型)；来源路径只说明证据从哪里来，从来不是保存的位置。
 
 ### 现在你能做到
 
@@ -549,12 +549,12 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 ## 5. 第 5 步：做法、成熟度与体检
 
-用了一个月左右，库里记下的材料够多了，有三件事值得补上。第一，把你反复纠正助手的地方记成卡片，它下次就照你的做法来。第二，给卡片标上它长到了哪一步。第三，定期检查库本身：链接断没断，标签对不对，手上到底有几件事，备份了没有，哪件事哪天做。
+用了一个月左右，库里记下的材料够多了，有三件事值得补上。第一，把你反复纠正助手的地方记成卡片，它下次就照你的做法来。第二，给卡片标上它长到了哪一步。第三，定期检查库本身：链接断没断，标签对不对，手上到底有几件事，备份了没有，`today` 先列哪些承诺。
 
 ### 这一步你会用到什么
 
 - `09_templates/basic/` 里的 `style.zh.md`、`heuristic.zh.md`、`boundaries.zh.md` 等骨架。
-- 三条命令：`python3 scripts/build_public_starter_data.py --personal-vault`（库体检）、`python3 scripts/query_research_agenda.py`（议程查询）和 `python3 scripts/ros.py --root personal_vault attend`（注意力安排）。
+- 两条命令：`python3 scripts/build_public_starter_data.py --personal-vault`（库体检）和 `python3 scripts/query_research_agenda.py`（议程查询）。
 
 ### 动手做
 
@@ -571,7 +571,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 3. **需要时补上其他卡。** 边界卡 `personal_vault/00_identity/boundaries.md`（`boundaries.zh.md`）用你自己的话写哪些材料从不交给助手、哪些事对外不说、机构或期刊对 AI 工具的规定、发出去前要谁点头；对外的任务先读它。写论文和申请到了 evidence 档，会再读两张索引：成果与使用边界（`outputs-index.zh.md`，放在 `01_knowledge/papers/`）和论文作者角色（`author-roles.zh.md`，也放在 `01_knowledge/papers/`），用来核对说法能不能对外讲、贡献有没有出处。同一文件夹里还有审稿意见、基金申请、学术邮件、给学生的反馈和心智模型的骨架（`review.zh.md`、`grant.zh.md`、`message.zh.md`、`feedback.zh.md`、`mental-model.zh.md`），每份的填写说明里写了放在哪里。
 
-4. **标成熟度。** 每类卡用一个字段标它长到了哪一步：论文和报告卡用 `analysis_state`（M1 到 M3），项目卡用 `project_maturity`（I0 到 I3），人物卡用 `relationship_maturity`（R0 到 R3），方向摘要用 `group_level`（G0 到 G2）；启发式卡用 `confidence` 和 `status`，风格卡只用 `status`。只有来源、链接和确认变多了才升级，字数变多不算。这些标签都是可选的，不想管就留着骨架里的默认值：`ros` 不看它们，只有可选的 Dashboard 用它们显示一张卡长到了哪一步。需要理解 M/I/R/G 标签，或把卡片缺口变成有边界的 Work 任务时，再读[卡片成熟度与增强](reference/CARD_MATURITY_AND_ENHANCEMENT.zh.md)。
+4. **标成熟度。** 每类卡用一个字段标它长到了哪一步：论文和报告卡用 `analysis_state`（M1 到 M3），项目卡用 `project_maturity`（I0 到 I3），人物卡用 `relationship_maturity`（R0 到 R3），方向摘要用 `group_level`（G0 到 G2）；启发式卡用 `confidence` 和 `status`，风格卡只用 `status`。只有来源、链接和确认变多了才升级，字数变多不算。这些标签都是可选的，不想管就留着骨架里的默认值：`ros` 不看它们，它们告诉你和助手一张卡长到了哪一步。需要理解 M/I/R/G 标签，或把卡片缺口变成有边界的 Work 任务时，再读[卡片成熟度与增强](reference/CARD_MATURITY_AND_ENHANCEMENT.zh.md)。
 
 5. **给库做体检。** 每次手工改过卡片，都可以跑一遍。照体检结果改卡之前要知道一件事：被判断引用的卡，哪怕只改了一个链接，依赖它的判断都会回来等复核，已经延期的也会提前回来：
 
@@ -579,7 +579,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    python3 scripts/build_public_starter_data.py --personal-vault
    ```
 
-   它只读不写，检查仓库里的 `personal_vault/`，在「库体检」下列出手写的库常见的问题：链接到不存在的文件、`sensitivity` 标签写错、Agent Summary 是空的、frontmatter 某行末尾带了 `#` 注释（会被当成值的一部分）、方向摘要比它列出的卡更旧、卡片 `source` 写的原件在本机找不到（只是提醒），以及注意力安排里同一项承诺有两段条目。承诺清单本身由 `ros today` 和 `ros rules --check` 检查。
+   它只读不写，检查仓库里的 `personal_vault/`，在「库体检」下列出手写的库常见的问题：链接到不存在的文件、`sensitivity` 标签写错、Agent Summary 是空的、frontmatter 某行末尾带了 `#` 注释（会被当成值的一部分）、方向摘要比它列出的卡更旧、以及卡片 `source` 写的原件在本机找不到（只是提醒）。承诺清单本身由 `ros today` 和 `ros rules --check` 检查。
 
 6. **查手上有几件事。** 问「我当前主责多少任务」时，运行：
 
@@ -591,22 +591,16 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 7. **备份。** `personal_vault/` 不在 Git 里，你要自己备份它（复制整个文件夹，或放进你自己的私人备份）：删掉的判断块或卡片没法从本仓库恢复。想给库做版本管理，就另建一个没有公开远程的私人仓库副本，并在那个副本的 `.gitignore` 里删掉 `personal_vault/`。无论哪种做法，都用同样的 `personal_vault/` 布局。
 
-8. **安排哪天做哪件事。** `today` 里标着「未安排」的承诺，由你决定什么时候做：
-
-   ```bash
-   python3 scripts/ros.py --root personal_vault attend thesis-ch2 today
-   ```
-
-   `thesis-ch2` 换成你自己的承诺 id；`today` 可以换成 `tomorrow`、`date 2027-06-30`、`park`（搁置）或 `complete-step`（这一步做完）。它给出要写进注意力安排的条目和放在哪里，自己不写入；你自己贴，或你同意后让助手贴。注意力安排是库里的 `06_active_context/work_state/attention-schedule.md`，文件不存在时，从它打印出完整路径的模板建立（本仓库里是 `09_templates/attention-schedule.zh.md`）。哪件事什么时候做，始终由你定。
+8. **决定「今日」列什么。** `today` 只从承诺清单推出「今日」：所有主责（`lead`）、推进中（`mainline`）的承诺，加上 `deadline`（`YYYY-MM-DD` 日期）已到或已过的未关闭承诺，按 `priority` 排序。推进中的协作（`support`）承诺折成一行，`today --all` 展开；「待判断」收主责承诺里没有 `next_step` 或 `last_verified` 已过期的，以及等你处理的判断。想改变列出的内容，就改承诺清单里的 `state`、`priority`、`next_step` 或 `deadline`；哪件事什么时候做，始终由你定。
 
 ### 你应该看到什么
 
 库体检没有问题时，输出是这样的：
 
 ```text
-你的库：读到 3 张卡，其中 2 张会在 Dashboard 里显示。
+你的库：读到 3 张卡，其中 2 张登记为资产。
 库体检：没有发现问题。
-没有写入任何文件。想刷新 Dashboard 里你的库，加上 --write 再运行一次（它写 dashboard/data/researchos-local.json，Git 会忽略这个文件）。
+没有写入任何文件。加上 --write 再运行一次，会补建缺少的库目录。
 ```
 
 议程查询先报数，再逐项列出：
@@ -617,28 +611,14 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 - [P0] 论文第二章 —— 在新划分上重跑基线
 ```
 
-`attend` 打印一段条目，开头写明「未写入：本仓库只显示改动」和它要放进哪个文件：
-
-```text
-### research_portfolio:thesis-ch2
-
-- provider_id: research_portfolio
-- item_id: thesis-ch2
-- attention_date: 2026-11-12
-…
-```
-
-把这段贴进注意力安排之后，`today` 会在「今日」下列出这项承诺；排到以后或搁置的承诺，列在「不在今日」一行。库里还没有注意力安排时，所有承诺都读作未安排。
-
 ### 如果看到的不一样
 
 - **库体检列出了问题。** 每一条都写明是哪张卡、哪一处，照着改，再跑一遍，直到它说「没有发现问题」；找不到原件的那一条只是提醒。
 - **议程查询写着「覆盖：未闭合」。** 这时报出的数量只是已登记的数量，见上面第 6 小步。
-- **想撤销一次安排。** 条目要替换原有的一段时，`attend` 会先打印被替换的那一段，留着它就能撤销；`python3 scripts/ros.py --root personal_vault attend thesis-ch2 undo` 说明怎样手工改回。删掉那一段，承诺就回到未安排。
 
 ### 现在你能做到
 
-你的库里除了材料，还有你自己的做法：风格卡和启发式卡让助手照你的习惯来，边界卡守住不外传的东西。你会给库做体检、查自己手上有几件事、备份，并把承诺排到具体的日子。五步到这里走完了。真正有用的长期记忆仍需要你自己的论文、笔记、项目、报告、决策或关系上下文，并保留可追溯的边界，且只在当前判断需要时补充。
+你的库里除了材料，还有你自己的做法：风格卡和启发式卡让助手照你的习惯来，边界卡守住不外传的东西。你会给库做体检、查自己手上有几件事、备份，并决定「今日」列什么。五步到这里走完了。真正有用的长期记忆仍需要你自己的论文、笔记、项目、报告、决策或关系上下文，并保留可追溯的边界，且只在当前判断需要时补充。
 
 ## 6. 其他用法
 
@@ -649,98 +629,6 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 如果你在浏览器里用 ChatGPT 或 Claude，没法运行命令，`ros` 就跑不起来，来源变了把判断交回来复核的这一圈也就用不上。这是第一阶段的限制（见附录 D）。三层读法仍然有用。打开仓库的 GitHub 页面 <https://github.com/huuuuusy/researchos-public-starter>，点 **Code**，再点 **Download ZIP**，下载后解压。要用的骨架是 `09_templates/basic/research-identity.zh.md` 和 `09_templates/basic/capsule.zh.md`，填好的样子在 `examples/starter-cards/zh-CN/`。把骨架和你的发表清单一起贴进聊天，请 AI 帮你起草；方向摘要里「做什么任务读哪张卡」那张表，只列你会上传的卡。把这两页贴进聊天里项目的说明（project instructions），这是第一层；做某项任务时，只上传它需要的一两张卡，这是第二层；PDF、数据、原始笔记这类原件默认不放进聊天，这是第三层，只有要核对某个具体数字或引文时才上传一份。你贴进去和上传的内容都会发给服务商，所以 README 里「哪些不要交给助手」清单上的东西一律不要上传。
 
 如果你自己或帮你的人偶尔能运行一条命令，`python3 scripts/plan_context.py <路线> --vault personal_vault --mode quick --pack <文件>` 会把这一档要读的卡拼成一份可以直接粘贴的文本，例如 `~/Desktop/chat-pack.md`；换成 `standard` 会再加上方向摘要点名的卡。卡片包开头有一段写给聊天里 AI 的话（这些卡是你写的，里面的路径在你电脑上，需要别的就问你），用 `standard` 时末尾还附上这类任务的做法说明。只有标为 public 或 internal 的卡会放进去；sensitive 和 private 的卡不放进来，命令会告诉你它们在哪里。它不会写进本仓库，除非写在 `personal_vault/` 下。
-
-### 可选的 Dashboard
-
-Dashboard 是可选的，处于冻结状态：可以按这里的说明使用，但不在开发之中。**弃用预告：** 它将在 v1.7 移除；日常使用走 `ros today`、`ros context` 与 Markdown 卡片。
-
-调度器和 Dashboard 用的是两个互不相干的虚构世界。`examples/scheduler-demo/`（中文版是 `examples/scheduler-demo-zh/`）里的调度器演示库是一个关于遮挡论文的库：两项承诺、两张卡片和一条判断。Dashboard 演示显示 `08_exports/public_starter/demo-research-agenda.zh.md` 里的六个虚构议程事项。两者互不引用。
-
-在仓库根目录启动 demo：
-
-```bash
-python3 scripts/start_researchos.py --mode dashboard --port 8880
-```
-
-![公开 Dashboard：打开事项，预览并取消关注日期，预览交接；什么都不保存，也不运行。](figures/readme/dashboard-zh.gif)
-
-然后打开 `http://127.0.0.1:8880/`。这里显示 `08_exports/public_starter/demo-research-agenda.zh.md` 里的六个虚构议程事项，与第 3 步调度器的演示库是两个不同的虚构世界，不需要真实 API key。在 personal-vault 模式下（见下文「用 Dashboard 打开自己的库」），它显示你的论文、人物、项目和报告；决策、启发式、风格卡、方向摘要和会议卡不在这里显示，要通过助手来读。演示设在一个固定的虚构日期 2026-08-11，页面状态栏会显示这个日期，所以无论哪天打开，它的日历和时效读起来都一样。普通启动直接读取随仓发布的公开安全投影，不重写受 Git 跟踪的文件；只有投影缺失时才自动恢复。维护者修改 demo 来源后，用 `python3 scripts/build_public_starter_data.py --write` 显式重建。启动器只在 `/session-config` 确认运行时身份匹配时复用已有服务，因此公开 demo 不会被误认为 personal-vault、报告中的原型或占用同一端口的其他程序；遇到这种情况会停止并建议另一个端口。`--mode public-starter` 只报告本仓库的运行状态，不启动服务器。其余模式：
-
-```bash
-python3 scripts/start_researchos.py --mode public-starter --check --provider codex
-python3 scripts/start_researchos.py --mode cli
-python3 scripts/start_researchos.py --mode gui --port 8880
-python3 scripts/start_researchos.py --mode public-starter
-```
-
-Dashboard 是与 Agent 客户端互补的跨会话注意力与控制面，不是第二个聊天入口，也不是 Agent 路线的前置条件。它以统一工作台呈现现在与资料两个语义区域：`现在`在多项承诺之间分配注意力并承载日历，`资料`通过一项或少量承诺 lens 连接来源与关系。Work 与 Review 是精确事项的局部状态，只在该事项的抽屉中展开，不形成第三个顶层屏幕。各界面的定义和路由规则见[系统参考](system-reference.zh.md#主要路线与辅助界面)。第一次可以判断一个虚构承诺，也可以展开可选的直接 Agent 输入、只给一个目标；默认输入框只收集目标和可选来源，Dashboard 不提供模型、推理档位或输出类型控件。第一次打开时：
-
-1. 在统一工作台选择事项卡，核对当前依据和下一步。
-2. 拖到日历日期只预览关注安排；取消或重新载入即可丢弃预览。
-3. 在右侧查看关联资料，再预览并复制 Agent 交接任务包。
-4. 只在独立的私有助手任务中执行。
-5. 审阅返回结果，再通过研究者确认流程提出长期更新。复制本身不代表已执行或已接受结果。
-
-月历以日为最小单位，不提供小时网格。`+N` 展开当天；“安排”卡可拖拽或用 `Alt + 方向键` 移到另一日，作为内存中的预览，界面标明未保存，刷新即恢复。只有支持写入的私有运行时才会经可撤销的排期 owner 保存日期；复查、截止和生命周期标记始终不可拖动。“完成本步”“结束 Work Session”和“结束项目”关闭的东西不同：当前承诺、执行会话和长期项目生命周期。Work Session 是与 Agent 客户端处理一个意图的有界执行会话，结束会话不等于结束项目。另外三件事也要分开：生命周期说明项目处于投稿、审稿、rebuttal、修订还是完成；进行中 / 待推进 / 暂不推进 / 已结束说明如何管理整个项目；今日 / 明日 / 未来 / 搁置只说明下一步何时再次占用注意力。审稿中的项目仍可从关联资料中找到；真实事件或复核日期到达时，它的下一动作会回到工作台。
-
-本仓库固定为 copy-only。它不启动本机 Codex 或 Claude Code CLI，不探测本机 provider，不调用远程 API，不写长期记忆（它可能写的两类文件列在下文），不执行 Inbox 写回任务，也不接受任意 shell 命令。提交任务只生成交给独立私有助手的任务包；工作台总是只产出可复制的任务说明。受控执行路线是 personal-vault 模式和 private 运行态；private 是报告中原型的运行态，本仓库不支持。各部分的分工如下：
-
-| 界面 | 负责 | 不负责 |
-| --- | --- | --- |
-| Agent 客户端 | 解释意图、深读材料、推理、修改文件、生成成果、与你反复协作、运行验证 | 代替研究者确认证据或修改长期记忆，维护 Today 投影 |
-| CLI | 确定性 route、query、receipt、validation 与维护命令 | 开放研究判断或第二套 authority |
-| canonical Markdown 与 Git | 长期事实、决定、provenance 与恢复坐标 | 生成或仅运行时状态 |
-| Dashboard | 可重建的投影：分诊近期注意力、可视化资源与关系、按天排期、选择执行路线、显示状态与结果 | 产品事实、首次使用前置条件、开放讨论、模型选择、深度推理、跨文件编辑，或批准长期变化 |
-
-后台准备只运行有边界、结果能原位返回的工作；开放讨论或复杂修改时，界面复制一个完整任务包，由你粘贴到 Agent 客户端的新任务中；只有确实存在可核验的绑定时，“继续已有任务”才可用。Dashboard 不复制你的聊天，只显示有界的会话状态。普通选卡保持原位，系统建议可以直接建立 Work Session。独立的私有 Codex runner 更适合深度读取、文件修改、成果生成、验证、后台队列、逐项执行或隔离写入。
-
-```text
-现在：恢复一份有边界的当前研究焦点
-  -> 资料：按需补上下文
-  -> 现在 / Agent：继续研究工作
-  -> 需要时由 Agent 有界读取
-  -> 可见回答、成果或 diff
-  -> 待复核：核对结果、候选变化、回执和交接
-  -> 研究者决定
-  -> 在私人库中验证后写回
-```
-
-一轮工作会明确三件事。Work Session 包含当前目标、按需来源、当前结果、折叠的过程记录、工作牌组和被冻结的 prompt/模板语言；浏览器协调状态和最近任务摘要都不是长期记忆。候选交接是一个有边界的任务，带着来源卡片、证据状态、敏感性、拟议权威变化、影响范围和验证状态。待复核边界提醒你：任务完成不等于证据确认，来源路径也不是写回目标。在私人库中，后续步骤是执行、证据核对、你的决定、验证后写回和恢复包；它们保持受控，本仓库不会把它们伪装成自动完成。
-
-待复核不只接收写回提案。它的[完整接收范围](system-reference.zh.md#共享治理边界)还包括有界未知、break-glass 确认、结果、验证失败、回滚与关闭前必须明确的交接；长期、敏感、公开或破坏性变化一律经过它。公开运行态从不执行持久写回。
-
-页面语言选择只改变可见文案。新建 Work Session 会冻结当时的界面语言，作为该任务的回答和任务包语言；任务中途切换界面语言不会改写已有任务。内容语言在 `config/researchos.runtime.example.json` 中设置，决定生成记录和 prompt：
-
-```json
-"public_starter": {
-  "content_language": "zh-CN",
-  "available_content_languages": ["en", "zh-CN"],
-  "alternate_language_files": "reference_only_do_not_read_by_agent"
-}
-```
-
-用 `python3 scripts/build_public_starter_data.py --language en --write` 或 `--language zh-CN --write` 重建。被选中的语言进入 `08_exports/public_starter/generated-public-starter-data.json` 和 `dashboard/data/researchos-dashboard.json`。另一种语言的文件留在仓库中作为参照；除非你要求翻译、对照或双语维护，Agent 正常运行时不读取它们。
-
-```text
-浏览器 Dashboard
-  -> 运行在 127.0.0.1 的本地 Python 服务器
-  -> 当前选择的 demo 或 personal-vault 投影 / provider 状态
-  -> 交给独立私有助手的可复制任务包
-```
-
-Agent 路线与 Dashboard 依赖同一套 Markdown 和确认规则，本仓库遵守上文说明的只复制边界，所有 `/codex-runner` 提交都被拒绝，不启动线程或命令。personal-vault 与私有运行态可以把本地回答或成果返回待复核；只有在你提交任务后才启动本地 Codex。公开 demo 中保存反馈、Inbox 条目或卡片分组、撤回确认、运行更新的本地端点都返回 403 `public_starter_writeback_blocked`，只在 personal-vault 模式下执行。公开 demo 只会写两类文件：上传到 Git 忽略的会话目录的来源，以及你运行已登记的 `build_public_starter_data` 动作时重建的示例投影（示例来源不变时字节不变）。这些本地 HTTP 端点服务 Dashboard，不是公网 API；完整列表见[系统参考](system-reference.zh.md#本地-http-端点)。
-
-本地 **打开**/**定位** 在 macOS 使用 Finder，在 Windows 使用 Explorer，在 Linux 尝试 `xdg-open`；当前桌面环境没有可用 opener 时，服务器返回清楚的失败信息并保留路径，供手动打开。
-
-**用 Dashboard 打开自己的库。** 需要时，在 `personal_vault/` 上打开 Dashboard：
-
-```bash
-python3 scripts/start_researchos.py --mode personal-vault --port 8881
-```
-
-然后打开 `http://127.0.0.1:8881/`。这个模式读取 `personal_vault/06_active_context/research-portfolio.md`，以及 `personal_vault/00_identity/` 到 `personal_vault/06_active_context/` 中带 frontmatter 的卡片，从不显示虚构的示例数据。服务器在启动时读取卡片，所以新建或修改的卡片要重启服务器后才出现。第一次启动只建出部分分层目录（`00_identity/`、`01_knowledge/papers/` 及其下的 `own_papers/reading_notes/` 与 `source_files/`、`01_knowledge/projects/`、`04_people/collaborators/` 和 `06_active_context/`）；`02_decisions/`、`05_workflows/` 等其他目录，需要时自己建。`ros` 不读 `lifecycle_phase` 和 `activation_trigger`，阶段写错或缺少触发条件，只会在 Dashboard 的 personal-vault 投影里标出。
-
-personal-vault 投影写入 Git 忽略的 `dashboard/data/researchos-local.json`，因为它可能含私人派生元数据；公开 demo 与 personal-vault 不共用生成数据文件。在这个模式下，Dashboard 和本机的 Codex 都只往 `personal_vault/` 里写；公开的模板只能读，不能借这个模式改动仓库里受跟踪的演示文件（写入范围的细节见系统参考的[三种运行方式](system-reference.zh.md#三种运行方式)）。personal-vault 也不会把任务完成变成证据确认：长期变化需要明确目标、证据检查、你的批准和写回后的验证。
 
 ### 一条判断以另一条判断为前提
 
@@ -790,19 +678,19 @@ personal-vault 投影写入 Git 忽略的 `dashboard/data/researchos-local.json`
 在出厂的 `runtime_scope: public_starter` 下：
 
 - 每条 `ros` 命令只在 `--root` 下 git 忽略的 `06_active_context/work_state/` 里写出任务包、候选与会话记录。没有命令写长期来源。
-- `run` 只接受 `--executor copy_packet`，拒绝所有 provider。personal-vault 模式（第 6 节）不改变这一点。
+- `run` 只接受 `--executor copy_packet`，拒绝所有 provider。personal-vault 模式不改变这一点。
 - `admit <candidate>`、`admit --reconfirm` 和 `admit --history` 不先询问，直接通过复制回退显示拟议差异，并在其后打印可以直接贴进文件的文本和位置，因此不向长期来源准入任何东西。
 - `admit --confirm` 只有你在自己的终端回答时，才会在 git 忽略的本地账里记一笔事后确认；由 Agent 转述时只记为转述（asserted），确认请求仍未关闭。两种情况都不写来源，也不算准入。
 - `close` 列出会话开始以来回收或登记、尚未决定的候选。这里它们始终尚未决定，因为 `admit` 既不准入，也不记录拒绝；你手工应用、又确认了其判断的候选单独列出，不用再处理。
 - `recheck --card`、`admit --card` 与 `admit --reconfirm-source` 在原型里用一次回答记下多条判断；这里它们给出说明后停止：请用 `admit --reconfirm <判断 id>` 逐条重新确认。
 
-准入与派发的代码随本仓提供，但默认关闭。只有 `config/ros.json` 显式写明 `runtime_scope: "private"` 才会开启；缺这个键、拼错或写成其他值，都按只复制模式运行。`runtime_scope: "private"` 是技术报告里原型的设置，原型开启准入与派发运行；本仓库不支持这个设置，例如 `ros attend` 此时会给出说明后停止，什么也不写。从演示库复制出来的库保留它的 `config/ros.json`，所以同样按只复制运行。
+准入与派发的代码随本仓提供，但默认关闭。只有 `config/ros.json` 显式写明 `runtime_scope: "private"` 才会开启；缺这个键、拼错或写成其他值，都按只复制模式运行。`runtime_scope: "private"` 是技术报告里原型的设置，原型开启准入与派发运行；本仓库不支持这个设置。从演示库复制出来的库保留它的 `config/ros.json`，所以同样按只复制运行。
 
-14 个子命令在本仓库里都有。多数命令先跑一次边界检查，记在同一份 git 忽略的账里；`receipt`、`propose rule`、`admit --rollback`、`collect --abandon` 与 `attend` 不跑。所有命令都不写长期来源：
+13 个子命令在本仓库里都有。多数命令先跑一次边界检查，记在同一份 git 忽略的账里；`receipt`、`propose rule`、`admit --rollback` 与 `collect --abandon` 不跑。所有命令都不写长期来源：
 
 | 命令 | 本仓库里的行为 |
 | --- | --- |
-| `today` | 只复制：列出变化与待处理事项并开启会话；库里有注意力安排（`06_active_context/work_state/attention-schedule.md`）时，「今日」列出排在今天的承诺，没有时所有承诺都读作未安排；排到以后或搁置的承诺列在「不在今日」一行 |
+| `today` | 只复制：列出变化与待处理事项并开启会话；「今日」列出主责推进中的承诺和 `deadline` 已到的承诺，推进中的协作承诺折成一行、`--all` 展开；「待判断」列出没有下一步或核实已过期的主责承诺，以及有判断等你处理的承诺 |
 | `close` | 与报告中的原型同语义；列出的候选始终尚未决定，你手工应用并确认过的除外；范围一行在其中有非零项时显示，或加 `--all` 显示 |
 | `propose judgment`、`episode-close`、`rule` | 同语义：登记候选 |
 | `admit` | 只显示拟议改动：`<candidate>` 与 `--reconfirm` 显示拟议差异，以及要贴的文本和位置；`--history` 显示把判断定为历史的那一行，此后不再复核它的依据；`--confirm` 只记确认、不写入，且只有你在自己的终端回答时才生效；`--reconfirm-source` 与 `--card` 被拒绝；`--rollback` 被拒绝，因为这里不写来源，也就不回滚来源 |
@@ -812,11 +700,10 @@ personal-vault 投影写入 Git 忽略的 `dashboard/data/researchos-local.json`
 | `recheck` | 列出依据已变化的判断，按改动的来源分组；留有当时的文本或 Git 历史里有那个版本时，列出自所记版本以来改动的行；每组下面列出判断 id，以及仍成立时逐条运行的 `admit --reconfirm <判断 id>`；`--card` 被拒绝 |
 | `run` | 只复制：只接受 `--executor copy_packet`，拒绝所有 provider |
 | `collect` | 同语义，只是不记 run-state 账 |
-| `attend` | 给出要写进注意力安排的条目（今天、明天、某天、搁置、这一步做完）和放在哪里，不写入；你自己贴，或你同意后让助手贴，`today` 就会列出；文件从它打印出完整路径的模板建立（本仓库里是 `09_templates/attention-schedule.zh.md`）。条目要替换原有的一段时，先打印被替换的那一段，留着它就能撤销；`undo` 说明怎样手工改回 |
 
 ### 承诺的字段与取值
 
-承诺清单（commitment list）是在声明范围内记录主责/协作、承诺状态、优先级、时效、负责人与角色、唯一下一步和权威来源的账本。承诺（commitment）是项目当前唯一的下一步或下一次判断；被排期的是它，而不是整个项目；无论用哪个客户端查看或继续，它都只保留一个有边界的状态和一个下一安全动作。一项承诺的最小写法见[第 2 步](#2-第-2-步建好你自己的库)，各字段的取值如下：
+承诺清单（commitment list）是在声明范围内记录主责/协作、承诺状态、优先级、时效、负责人与角色、唯一下一步和权威来源的账本。承诺（commitment）是项目当前唯一的下一步或下一次判断；`today` 列出的是它，而不是整个项目；无论用哪个客户端查看或继续，它都只保留一个有边界的状态和一个下一安全动作。一项承诺的最小写法见[第 2 步](#2-第-2-步建好你自己的库)，各字段的取值如下：
 
 | 字段 | 取值 |
 | --- | --- |
@@ -824,15 +711,16 @@ personal-vault 投影写入 Git 忽略的 `dashboard/data/researchos-local.json`
 | `responsibility` | `lead` 或 `support`。 |
 | `state` | `mainline`、`queued`、`conditional`、`waiting`、`paused` 或 `closed` 之一。 |
 | `last_verified` | 写成 `YYYY-MM-DD` 的日期。 |
+| `deadline` | 可选：真实外部事件的 `YYYY-MM-DD` 日期；从这一天起，不论状态如何，这项承诺都在「今日」里。 |
 | `source_path` | 这项承诺依据的卡片，路径相对于 `personal_vault/`，由你自己定。 |
 | `lifecycle_phase` | `scoping`、`planned`、`experiment_preparation`、`production`、`gated_operation`、`writing`、`release_preparation`、`submitted`、`under_review`、`rebuttal`、`decision`、`revision`、`accepted`、`published`、`paused`、`completed` 之一。 |
 | `activation_trigger` | `lifecycle_phase` 取 `submitted`、`under_review` 或 `decision` 时还要写，即让这一项重新回到眼前的事件。 |
 
-`ros` 用不了的值会列在 `today` 输出的「承诺清单问题」一栏和 `ros rules --check` 里，这项承诺不会悄悄从检查中消失。`ros` 不读 `lifecycle_phase` 和 `activation_trigger`，阶段写错或缺少触发条件，只会在 Dashboard 的 personal-vault 投影里标出。`question`、`judgments`、`responsibility`、`state` 和 `priority` 是判断类字段，手工改过之后要确认，做法见[附录 B](#附录-b替换一条判断以及改过承诺字段之后的确认)；`last_verified`、`current_stage`、`next_step` 这类事实不用确认。
+`ros` 用不了的值会列在 `today` 输出的「承诺清单问题」一栏和 `ros rules --check` 里，这项承诺不会悄悄从检查中消失。`ros` 不读 `lifecycle_phase` 和 `activation_trigger`，阶段写错或缺少触发条件不会被标出。`question`、`judgments`、`responsibility`、`state` 和 `priority` 是判断类字段，手工改过之后要确认，做法见[附录 B](#附录-b替换一条判断以及改过承诺字段之后的确认)；`last_verified`、`current_stage`、`next_step` 这类事实不用确认。
 
-### 不用 Dashboard 的入口命令
+### 入口命令
 
-CLI 路线准备同一个“目标、来源、结果、边界”的闭环，不启动服务器或 Dashboard；第二条命令给出第一次上手要读的那一个文件，即[首次上手说明](../08_exports/public_starter/onboarding-step-by-step.zh.md)：
+CLI 路线准备同一个“目标、来源、结果、边界”的闭环，不启动服务器；第二条命令给出第一次上手要读的那一个文件，即[首次上手说明](../08_exports/public_starter/onboarding-step-by-step.zh.md)：
 
 ```bash
 python3 scripts/start_researchos.py --mode cli
@@ -913,27 +801,26 @@ python3 scripts/ros.py --root personal_vault decide 1f43c540ed confirm
 
 ### 仓库安全与常见错误
 
-不要把 Dashboard 暴露到公网。不要提交 API 密钥、令牌、`.env` 或本地运行配置，也不要把真实敏感人物、未公开稿件、真实关系笔记、原始语料或私人运行日志放进本仓库。发布前，`python3 scripts/validate_public_safety.py` 会检查这些内容。
+不要提交 API 密钥、令牌、`.env` 或本地运行配置，也不要把真实敏感人物、未公开稿件、真实关系笔记、原始语料或私人运行日志放进本仓库。发布前，`python3 scripts/validate_public_safety.py` 会检查这些内容。
 
-公开 demo 的跟踪文件约 19 MB，连同 Git 历史约 100 MB，不复制任何私人的库。ReSearchOS 不治理你的磁盘空间：在 personal-vault 与私有运行态中，本地 Work Session 接收你选择的研究材料，不设产品级文件类型、大小、数量或保存期限配额，实际上限只是本机文件系统和运行环境；公开 demo 则接受单个文件最大 1 GiB 的上传。两者都不因空间阈值自动删除你的材料。系统只约束自己产生的冗余，具体见[低冗余运行契约](system-reference.zh.md#低冗余运行契约)；本机空间较低或会话副本较大时只给出非阻断提醒。
+公开 demo 的跟踪文件约 19 MB，连同 Git 历史约 100 MB，不复制任何私人的库。ReSearchOS 不治理你的磁盘空间，也不因空间阈值自动删除你的材料。系统只约束自己产生的冗余，具体见[低冗余运行契约](system-reference.zh.md#低冗余运行契约)；本机空间较低或会话副本较大时只给出非阻断提醒。
 
-常见错误是：任务尚未明确就扫描整个仓库；把 Agent 回答当成已确认记忆；把 Dashboard 的 JSON 数据或浏览器里的状态当作权威来源；把真实材料放在 `personal_vault/` 之外，或把含有真实材料的 clone 推送到公开远程仓库；在 Markdown 或受跟踪配置中写入密钥；删除虚构示例；期待一个空库自己理解一个研究领域。正确使用时，助手会说明读了什么、刻意没读什么；每个来源都有边界；每个解释都先成为候选；每个长期变化最后都有验证结果，或一个明确的缺失证据。
+常见错误是：任务尚未明确就扫描整个仓库；把 Agent 回答当成已确认记忆；把生成的 JSON 数据当作权威来源；把真实材料放在 `personal_vault/` 之外，或把含有真实材料的 clone 推送到公开远程仓库；在 Markdown 或受跟踪配置中写入密钥；删除虚构示例；期待一个空库自己理解一个研究领域。正确使用时，助手会说明读了什么、刻意没读什么；每个来源都有边界；每个解释都先成为候选；每个长期变化最后都有验证结果，或一个明确的缺失证据。
 
 ## 附录 D：第一阶段的范围
 
 现在是 ReSearchOS 的第一阶段：一个人用，材料是你电脑上的文件，拍板在你自己的终端里。这一节把本仓库做什么、不做什么集中讲清楚；手册其他地方只在用到时提一句。
 
-本仓库只打印改动、由你复制进去，自己不写入；文档里把这叫「复制回退」或「只复制」。它和技术报告里的原型用同一套核心代码，随附的数据都是虚构的。它可以读卡片、做检查、准备交给助手的任务包、显示计划中的改动，但不会说某件事已经替你做了，也不会说你的长期记录已经改了。排期、准入后的写入、维护写入和记下「这一步做完了」，都只在原型里有。[技术报告](technical-report.zh.md)描述的就是这个原型，它能做的比本仓库多，报告里的主张不是本仓库的能力清单。同一套代码有三种用法：
+本仓库只打印改动、由你复制进去，自己不写入；文档里把这叫「复制回退」或「只复制」。它和技术报告里的原型用同一套核心代码，随附的数据都是虚构的。它可以读卡片、做检查、准备交给助手的任务包、显示计划中的改动，但不会说某件事已经替你做了，也不会说你的长期记录已经改了。准入后的写入、维护写入和记下「这一步做完了」，都只在原型里有。[技术报告](technical-report.zh.md)描述的就是这个原型，它能做的比本仓库多，报告里的主张不是本仓库的能力清单。同一套代码有三种用法：
 
-| | 本仓库（出厂） | 用你自己的材料（第 2 步；Dashboard 的个人库模式见第 6 节） | 技术报告里的原型 |
+| | 本仓库（出厂） | 用你自己的材料（第 2 步） | 技术报告里的原型 |
 | --- | --- | --- | --- |
 | 里面是什么 | 虚构的例子，可以公开 | 你自己的卡片，放在 Git 忽略的 `personal_vault/` 里 | 真实的本地研究材料 |
 | `ros` 命令 | 只打印改动，由你复制进去 | 一样，`ros` 仍然只打印改动 | 你在终端确认之后，由系统写进卡片（包括 `ros admit`） |
-| 可选的 Dashboard | 只能看：拖动日期只是预览，把事情交给助手时只生成可复制任务包，由你贴进自己的助手 | 经你确认后会写进 `personal_vault/`；本机装了 Codex 命令行的话，还能在页面里直接拿到回答或成果 | 页面里直接拿到回答或成果，也能写入 |
 | 和别的私人系统相连 | 没有 | 没有 | 只在作者自己的部署里 |
 | 公开出去 | 例子本身可以公开 | 任何内容都要先单独复查（见安全导出规则） | 同左 |
 
-三种用法都可以配 Claude Code、Codex 或其他能读写本地文件的助手，没有哪一步要求你安装 Codex。只有在 personal-vault 模式下想让 Dashboard 页面直接给出回答时，才用到本机的 Codex 命令行（附录 E「本地执行 provider」）。执行设置、写入范围这类工程细节，见系统参考的[三种运行方式](system-reference.zh.md#三种运行方式)。
+三种用法都可以配 Claude Code、Codex 或其他能读写本地文件的助手，没有哪一步要求你安装 Codex。执行设置、写入范围这类工程细节，见系统参考的[三种运行方式](system-reference.zh.md#三种运行方式)。
 
 第一阶段的 `ros` 要在终端里运行。只在浏览器里聊天时它跑不起来，来源变了把判断交回来复核的这一圈也就用不上；这时还能怎么用，见第 6 节的[没有终端：只在浏览器里聊天](#没有终端只在浏览器里聊天)。
 
@@ -960,17 +847,17 @@ python3 scripts/ros.py --root personal_vault decide 1f43c540ed confirm
 
 ### 工程检查
 
-工程检查运行 `python3 scripts/validate_headless.py`。它验证完整的无 Dashboard profile，这个 profile 必须在 `dashboard/` 目录不存在时通过：routing、receipts、runtime 与 provider 边界、task extensions、public safety、links 和 focused zero-dashboard 行为，且不为通过而放宽 authority 检查。它不是用 Agent 客户端读一份来源的前提。
+工程检查运行 `python3 scripts/validate_headless.py`。它验证完整的无 Dashboard profile：routing、receipts、runtime 与 provider 边界、task extensions、public safety、links 和 focused zero-dashboard 行为，且不为通过而放宽 authority 检查。它不是用 Agent 客户端读一份来源的前提。
 
 ### 关闭示例案例
 
-这一步可选，只改变公开 demo 的投影。`python3 scripts/build_public_starter_data.py --disable-cases` 预览去掉虚构案例后的投影；加上 `--write` 会重写受跟踪的 `08_exports/public_starter/generated-public-starter-data.json` 和 `dashboard/data/researchos-dashboard.json`，所以除非你确实要发布不带案例的 demo，不要提交这个结果。`python3 scripts/build_public_starter_data.py --write` 会把它们恢复。关闭案例不删除任何文件；示例保留为字段和放置位置的对照。
+这一步可选，只改变公开 demo 的投影。`python3 scripts/build_public_starter_data.py --disable-cases` 预览去掉虚构案例后的投影；加上 `--write` 会重写受跟踪的 `08_exports/public_starter/generated-public-starter-data.json`，所以除非你确实要发布不带案例的 demo，不要提交这个结果。`python3 scripts/build_public_starter_data.py --write` 会把它们恢复。关闭案例不删除任何文件；示例保留为字段和放置位置的对照。
 
 ### 本地执行 provider
 
-除了 Agent 路线和 Dashboard，也可以在文本编辑器或 GitHub 上直接读 Markdown，了解目录、案例和手册。Codex 图形界面适合 AI 协助阅读和修改，Codex 命令行可执行小型交接并记录日志；ReSearchOS 没有远程 API provider。ReSearchOS 不附带 Codex，公开 Dashboard 也不会启动它。若要在独立私有 Agent 任务中执行复制出的任务包，按 OpenAI 当前官方说明安装 Codex 图形界面或命令行，并用 `command -v codex` 与 `codex --version` 检查。macOS 桌面应用可能把命令行程序放在 `/Applications/Codex.app/Contents/Resources/codex`；如果 `codex --version` 不可用而该文件存在，把它加入 `PATH`，或设置 `alias codex="/Applications/Codex.app/Contents/Resources/codex"`。不要把登录令牌、API 密钥或账号信息写入仓库。
+除了 Agent 路线，也可以在文本编辑器或 GitHub 上直接读 Markdown，了解目录、案例和手册。Codex 图形界面适合 AI 协助阅读和修改，Codex 命令行可执行小型交接并记录日志；ReSearchOS 没有远程 API provider。ReSearchOS 不附带 Codex，本仓库也不会启动它。若要在独立私有 Agent 任务中执行复制出的任务包，按 OpenAI 当前官方说明安装 Codex 图形界面或命令行，并用 `command -v codex` 与 `codex --version` 检查。macOS 桌面应用可能把命令行程序放在 `/Applications/Codex.app/Contents/Resources/codex`；如果 `codex --version` 不可用而该文件存在，把它加入 `PATH`，或设置 `alias codex="/Applications/Codex.app/Contents/Resources/codex"`。不要把登录令牌、API 密钥或账号信息写入仓库。
 
-本仓库登记了两个本地 provider：`codex` 与 `claude_code`，在这里两者都是 `copy_only`。`python3 scripts/runtime_profile_cli.py list --scope public_starter` 显示本仓库的只复制配置档，`show --profile codex --scope public_starter` 查看某个保留 provider 在本版中的投影；两者都不需要凭据或网络。公开 Dashboard 的默认配置是：
+本仓库登记了两个本地 provider：`codex` 与 `claude_code`，在这里两者都是 `copy_only`。`python3 scripts/runtime_profile_cli.py list --scope public_starter` 显示本仓库的只复制配置档，`show --profile codex --scope public_starter` 查看某个保留 provider 在本版中的投影；两者都不需要凭据或网络。公开运行态的默认配置是：
 
 ```json
 {
@@ -984,4 +871,4 @@ python3 scripts/ros.py --root personal_vault decide 1f43c540ed confirm
 
 换成白话：本机 runner 关闭，只能运行登记过的维护动作（例如重建演示数据），也不调用真实 API。
 
-不要把公开 Dashboard 改成执行主机。如需使用两个本地命令行 provider 之一，先切换到 personal-vault 模式（private 运行态属于报告中的原型，本仓库不支持），配置不纳入 Git，运行 provider 检查，再在那里启用它；命令行工具的登录信息留在仓库之外。检查命令是 `python3 scripts/validate_runtime_config.py` 和 `python3 scripts/start_researchos.py --mode personal-vault --check --provider codex`，后者会报告本机是否装了这个命令行工具。
+不要把公开 starter 改成执行主机。如需使用两个本地命令行 provider 之一，先切换到 personal-vault 模式（private 运行态属于报告中的原型，本仓库不支持），配置不纳入 Git，运行 provider 检查，再在那里启用它；命令行工具的登录信息留在仓库之外。检查命令是 `python3 scripts/validate_runtime_config.py` 和 `python3 scripts/start_researchos.py --mode personal-vault --check --provider codex`，后者会报告本机是否装了这个命令行工具。

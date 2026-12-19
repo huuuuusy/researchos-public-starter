@@ -100,7 +100,7 @@ python3 scripts/validate_task_extensions.py
 python3 -m unittest evals.test_method_comparison_example evals.test_task_extensions evals.test_extension_lifecycle
 ```
 
-These integration tests use temporary repositories; they do not install the plugin in your daily configuration. They check source/adapter drift, the actual task loader and lifecycle, including a missing method file. They do not run an LLM or establish scientific quality. Keep the ordinary plugin-standard checks for a distributed derivative.
+These integration tests use temporary repositories; they do not install the plugin in your daily configuration. They check source/adapter drift, the actual task loader and lifecycle, including a missing method file. They do not run an LLM or establish scientific quality. For a distributed derivative, also run `python3 scripts/validate_task_extensions.py`.
 
 Try these fictional source bundles to inspect the method's behavior:
 

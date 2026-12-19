@@ -55,7 +55,7 @@ When `AGENTS.md` is not loaded, the single route file is "One loop in your agent
 
 A request to update a specified document or source-backed fact authorizes the bounded edit and its necessary validation. If the user asks only for a proposal, return a proposal. Changes to stable identity, sensitive judgments, authority, permissions or public boundaries need authorization for the concrete change; reuse existing authorization instead of asking again. A reviewable diff is evidence, not a new approval gate.
 
-Reading limits control batches, not permission. Explain the missing evidence and continue necessary in-scope investigation. If one action lacks authorization, pause that action and complete independent authorized work. Do not stop at a plan when implementation was requested. Repository editing does not enable Dashboard/provider execution or authorize commit, push, publication or external messages.
+Reading limits control batches, not permission. Explain the missing evidence and continue necessary in-scope investigation. If one action lacks authorization, pause that action and complete independent authorized work. Do not stop at a plan when implementation was requested. Repository editing does not enable provider execution or authorize commit, push, publication or external messages.
 
 ## Safety Rules
 

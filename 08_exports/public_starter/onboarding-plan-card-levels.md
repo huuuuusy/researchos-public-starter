@@ -37,7 +37,7 @@ known:
   - Existing demo cases can be disabled.
 missing:
   - Exact files and validation checks.
-  - Dashboard smoke-check route.
+  - Release smoke-check route.
 next_action: Convert this idea into a scoped plan with outputs and checks.
 ```
 

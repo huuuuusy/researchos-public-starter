@@ -8,7 +8,7 @@ tags:
   - cross-domain-research
   - case-pack
   - capability-admission
-  - plugin
+  - task-extension
 sensitivity: public_safe
 exportable_to:
   - public_template

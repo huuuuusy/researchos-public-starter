@@ -13,4 +13,4 @@
 - `standard-agent-prompts.zh.md`：中文标准 Agent 提示词，覆盖个人接入、论文卡片、合作者抽取、报告卡片、关系卡片、计划卡片和收件箱处理。
 - `standard-agent-prompts.en.md`：英文标准 Agent 提示词。
 - `data_contracts/`：生成数据和前后端交互的数据契约。
-  - `data_contracts/researchos-extension-contract-v1.md`：新增类别、资源对象、工作流对象和 dashboard surface 前的扩展协议。
+  - `data_contracts/researchos-extension-contract-v1.md`：新增类别、资源对象、工作流对象和命令前的扩展协议。

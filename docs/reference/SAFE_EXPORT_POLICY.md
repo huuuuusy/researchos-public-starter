@@ -19,7 +19,7 @@ This repository may only export public-safe content. Demo materials must be fict
 - Real sensitive people, students, collaborators, reviewers, or relationship strategy.
 - Unpublished manuscript details, grant materials, review materials, or internal project strategy.
 - Raw corpus, mailbox content, chat logs, local paths, API keys, or secrets.
-- Dashboard projections or runtime logs from a non-public working system unless they have passed a public-safe review.
+- Generated projections or runtime logs from a non-public working system unless they have passed a public-safe review.
 - Names, paths, topology, capability catalogs, operator identifiers, request receipts, or program state from sibling private systems.
 - Domain facts, identity memory, relationship context, or authority copied from another private system.
 - Unreviewed agent output presented as confirmed knowledge.

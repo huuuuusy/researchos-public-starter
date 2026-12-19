@@ -13,4 +13,4 @@ Stores reusable templates, standard prompts, card formats, and data contracts th
 - `standard-agent-prompts.en.md`: English standard agent prompts for onboarding, paper cards, collaborator extraction, talk cards, relation cards, plan cards, and inbox processing.
 - `standard-agent-prompts.zh.md`: Chinese standard agent prompts.
 - `data_contracts/`: data contracts for generated data and frontend/backend interaction.
-  - `data_contracts/researchos-extension-contract-v1.md`: extension protocol for new categories, resource objects, workflow objects, and dashboard surfaces.
+  - `data_contracts/researchos-extension-contract-v1.md`: extension protocol for new categories, resource objects, workflow objects, and commands.

@@ -84,7 +84,7 @@ It should contain:
 - validation route;
 - update trigger.
 
-It should be safe to use in planning, writing, dashboard review, or agent handoff.
+It should be safe to use in planning, writing, review, or agent handoff.
 
 ## Upgrade Rule
 
