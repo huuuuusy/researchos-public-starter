@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """One read-only page of where the research stands, for a researcher who would rather look than type.
 
-    python3 scripts/ros_page.py [--out FILE] [--today YYYY-MM-DD] [--lang zh-CN|en]
+    python3 scripts/ros_page.py [--root VAULT] [--out FILE] [--today YYYY-MM-DD] [--lang zh-CN|en]
 
 It reads the cards, the requirement ledger and the attention schedule, and writes one self-contained
 HTML file (no server, no network, no script). It runs no boundary and records nothing: the lists are
 those `ros today` builds, from the states the ledger already holds, so the page names when the last
 check ran. Nothing can be confirmed or scheduled on the page; each item shows the command to run, or
-can be handed to the agent in conversation (Shiyu 12-13: the web view is for looking, never the main tool).
+can be handed to the agent in conversation (the web view is for looking, never the main tool).
 """
 from __future__ import annotations
 

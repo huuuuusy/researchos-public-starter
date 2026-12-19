@@ -742,6 +742,33 @@ Then open `http://127.0.0.1:8881/`. This mode reads `personal_vault/06_active_co
 
 The personal-vault projection is written to the git-ignored `dashboard/data/researchos-local.json` because it may contain private derived metadata; public demo and personal-vault modes never share a generated data file. In this mode the Dashboard and the local Codex write only inside `personal_vault/`; the public templates can be read but not changed, and this mode cannot be used to modify the repository's tracked demo files (the details of where each mode writes are in the System Reference, under [Three ways to run the code](system-reference.en.md#three-ways-to-run-the-code)). Personal-vault mode still does not turn task completion into evidence confirmation: a durable change needs a named target, an evidence check, your approval and validation after writeback.
 
+### A judgment that rests on another judgment
+
+Sometimes a judgment holds only because an earlier one does: you chose the baseline because you had decided to compare moderate occlusion only. Name the earlier judgment in the basis, with the prefix `judgment:`:
+
+```text
+> [!judgment] j-baseline-choice
+> Conclusion: Keep the tracker from the first round as the baseline for the moderate-occlusion comparison.
+> Basis: judgment:j-occlusion-moderate · 01_knowledge/papers/example-benchmark.md
+```
+
+The text `admit` prints pins the earlier judgment to the version of its block, as it pins a card. The later judgment then holds only while the earlier one is admitted or confirmed and its own basis is current. When the earlier judgment is waiting for a recheck and nothing else in the later one's basis changed, `today` and `ros recheck` list the later one under that same item instead of as a second item; when the earlier one was never admitted, the later one is listed on its own. Each still needs its own reconfirmation: reconfirming the earlier judgment does not reconfirm the later one.
+
+### Setting an option aside for later
+
+When you set an option aside, you can say what would make it worth another look and where you keep track of that. Add a `Revisit` line to the judgment: the condition, then `·`, then the card section where you record it, here a `## Protocol` section you keep in the paper's card:
+
+```text
+> Rejected: heavy occlusion in this paper.
+> Revisit: the final protocol includes heavy-occlusion sequences · 01_knowledge/papers/example-benchmark.md#Protocol
+```
+
+The text `admit` prints pins that section as it pins a basis. When the section changes, `today` lists one item saying the set-aside option may be worth another look. It only proposes: nothing resumes by itself. If you still want it set aside, run `ros admit --reconfirm <judgment id>`: in this repository it prints the judgment with the section pinned again, which you paste and then confirm with `ros admit --confirm <judgment id>`; if you change your mind, replace the judgment as in Appendix B. Deleting the `Revisit` line while its item is open does not close the item quietly: `today` asks about it under "Questions for you", and you answer `cancel` with `ros answer <question id> cancel --reason "…"` once you no longer need it. A section that cannot be found proposes nothing.
+
+### A page to look at instead of typing
+
+`python3 scripts/ros_page.py --root personal_vault` writes one HTML file, by default `page.html` in the runtime directory (`--out <file>` chooses another path), with no script, no network and no server. It groups your commitments as `today` does and lists the judgments settled in the last seven days; items for today and for you to decide show the command to run. Opening it starts no session and confirms nothing. In this repository, where `admit` writes nothing, the settled list holds the judgments you confirmed with `ros admit --confirm` after pasting them, marked as confirmed after the fact; `ros decide` confirmations do not appear there.
+
 ### Picking up after an interruption
 
 After an interruption, leave a short handoff in `personal_vault/`: the question, the sources and their versions, the last confirmed judgment (or "none"), the candidates not yet decided, and the next step. A handoff is only a note; it does not approve the candidates in it. When you come back, first check whether the sources changed, then carry on; what you already approved stays approved within its original scope, so nobody needs to ask again. The command that checks whether a handoff still matches its sources is in the System Reference, under [Resuming after an interruption and changes made outside ReSearchOS](system-reference.en.md#resuming-after-an-interruption-and-changes-made-outside-researchos).

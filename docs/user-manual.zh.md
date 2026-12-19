@@ -742,6 +742,33 @@ python3 scripts/start_researchos.py --mode personal-vault --port 8881
 
 personal-vault 投影写入 Git 忽略的 `dashboard/data/researchos-local.json`，因为它可能含私人派生元数据；公开 demo 与 personal-vault 不共用生成数据文件。在这个模式下，Dashboard 和本机的 Codex 都只往 `personal_vault/` 里写；公开的模板只能读，不能借这个模式改动仓库里受跟踪的演示文件（写入范围的细节见系统参考的[三种运行方式](system-reference.zh.md#三种运行方式)）。personal-vault 也不会把任务完成变成证据确认：长期变化需要明确目标、证据检查、你的批准和写回后的验证。
 
+### 一条判断以另一条判断为前提
+
+有时一条判断成立，只因为前面一条成立：你选这个基线，是因为先前定了只比较中度遮挡。把前面那条判断写进依据，加前缀 `judgment:`：
+
+```text
+> [!judgment] j-baseline-choice
+> 结论：中度遮挡的比较沿用第一轮的跟踪器作基线。
+> 依据：judgment:j-occlusion-moderate · 01_knowledge/papers/example-benchmark.md
+```
+
+`admit` 打印的文本会把前面那条判断钉在它判断块的版本上，和钉住一张卡一样。之后，后一条判断只在前一条已被准入或确认、且前一条自己的依据仍是当前版本时成立。前一条在等复核、而后一条的其他依据没变时，`today` 和 `ros recheck` 把后一条列在同一项下面，不另开一项；前一条从未被准入时，后一条单独成一项。两条各自都要重新确认：重新确认前一条，不会顺带确认后一条。
+
+### 把一个方案先搁置
+
+搁置一个方案时，可以写下什么变化值得再看一眼，以及你在哪里记录它。在判断里加一行 `重看`：先写条件，再写 `·`，再写你记录它的卡片小节，这里是你在论文卡里记的 `## Protocol` 一节：
+
+```text
+> 放弃的选项：这篇论文里的重度遮挡。
+> 重看：定稿协议加入重度遮挡序列 · 01_knowledge/papers/example-benchmark.md#Protocol
+```
+
+`admit` 打印的文本会像钉住依据一样钉住这一节。这一节变了，`today` 会列出一项，说被搁置的方案也许值得重看。它只是提议，什么都不会自动恢复。仍要搁置，就运行 `ros admit --reconfirm <判断 id>`：本仓库里它打印出重新钉住这一节的判断，你贴入后再用 `ros admit --confirm <判断 id>` 确认；改了主意，就照附录 B 替换这条判断。这一项还开着时删掉 `重看` 一行，不会悄悄关掉它：`today` 会在「待你回答的问题」下问你，确认不再需要时用 `ros answer <问题 id> cancel --reason "…"` 回答。找不到的小节不提议。
+
+### 用一个页面看，不必敲命令
+
+`python3 scripts/ros_page.py --root personal_vault` 写出一个 HTML 文件，默认是运行目录里的 `page.html`（`--out <文件>` 换别的路径），不含脚本、不联网、不需要服务。它按 `today` 的分组列出你的承诺，并列出近七天定下的判断；「今日」和「待判断」的每一项给出要运行的命令。打开它不会开会话，也不确认任何东西。本仓库的 `admit` 什么也不写，所以近七天一栏列的是你贴入后用 `ros admit --confirm` 确认的判断，标为事后确认；`ros decide` 的确认不在这里。
+
 ### 中断了怎么接上
 
 中断后，在 `personal_vault/` 里留一份简短交接：问题、来源及版本、最后确认的判断（没有就写「无」）、还没定的候选、下一步。交接只是备忘，不等于批准了里面的候选。回来后先看来源有没有变，再接着做；你之前已经批准的事，在原来的范围内继续有效，不用再问一遍。核对交接和来源是否还对得上的命令，见系统参考的[中断后接续与 ReSearchOS 之外的修改](system-reference.zh.md#中断后接续与-researchos-之外的修改)。
