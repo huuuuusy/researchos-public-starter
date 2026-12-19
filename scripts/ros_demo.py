@@ -142,6 +142,7 @@ def record_demo_fields(target: Path) -> None:
     from researchos_adapters.markdown_repo import parse_portfolio
     from researchos_kernel.ledger import requirement_binding
     ctx = ros.Context(target, date.today())
+    ctx.boundary()  # freeze the first spec, so these records are not read as its unrecomputed work (D5)
     names = set(ctx.write_class()["commitment_fields"]) - {"judgments"}
     text = (target / ctx.config["portfolio"]).read_text(encoding="utf-8")
     rows = [{"commitment_id": cid, "field": key, "before": "", "after": value}
@@ -153,6 +154,7 @@ def record_demo_fields(target: Path) -> None:
     states, registry = ledger.derive_states()["issues"], ledger.requirements()
     for issue in opened:
         ledger.transition(requirement_binding(issue, states[issue], registry[issue]), "resolved", "demo_init:recorded")
+    ledger.cache_path.unlink(missing_ok=True)  # rebuildable; dropped so the first today still lists every card as new
 
 
 def init(folder: str, say: dict, lang: str = "en") -> int:
