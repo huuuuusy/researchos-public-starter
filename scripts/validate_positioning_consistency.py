@@ -219,6 +219,8 @@ def validate(root: Path = ROOT) -> list[str]:
     for relative_path, markers in REQUIRED_MARKERS.items():
         path = root / relative_path
         if not path.exists():
+            if relative_path.startswith("dashboard/") and not (root / "dashboard").is_dir():
+                continue  # v1.7: the Dashboard is being retired
             failures.append(f"missing active positioning document: {relative_path}")
             continue
         normalized = path.read_text(encoding="utf-8").lower()
