@@ -134,6 +134,27 @@ def step(title: str, output: str) -> None:
     print(output.rstrip())
 
 
+def record_demo_fields(target: Path) -> None:
+    """Record the fictional commitments' judgment-class field values as confirmed, so the first `today` of a new
+    vault does not ask the researcher to confirm values she never wrote (since v1.8 every such value needs a
+    record pinning it, HJ-12). The record says it came from this demo set-up, not from a researcher decision;
+    a value she later changes is opened as usual."""
+    from researchos_adapters.markdown_repo import parse_portfolio
+    from researchos_kernel.ledger import requirement_binding
+    ctx = ros.Context(target, date.today())
+    names = set(ctx.write_class()["commitment_fields"]) - {"judgments"}
+    text = (target / ctx.config["portfolio"]).read_text(encoding="utf-8")
+    rows = [{"commitment_id": cid, "field": key, "before": "", "after": value}
+            for cid, c in parse_portfolio(text).items() for key, value in c.fields.items() if key in names and value]
+    rule = {"rule_id": ros.FIELD_CONFIRMATION, "rule_version": ros.KERNEL_VERSION, "purpose_version": ros.PURPOSE_VERSION}
+    ledger = ctx.ledger
+    opened = ledger.open_field_confirmations(rows, ledger.derive_states()["issues"], ledger.requirements(), rule=rule,
+                                             summary=lambda row: f"{row['commitment_id']} {row['field']} (demo set-up)")
+    states, registry = ledger.derive_states()["issues"], ledger.requirements()
+    for issue in opened:
+        ledger.transition(requirement_binding(issue, states[issue], registry[issue]), "resolved", "demo_init:recorded")
+
+
 def init(folder: str, say: dict, lang: str = "en") -> int:
     """Copy the demo graph into ``folder`` the way the demo's temporary copy is made, minus the sample answer
     and the fictional judgment; files already in the folder are kept."""
@@ -165,6 +186,7 @@ def init(folder: str, say: dict, lang: str = "en") -> int:
                                "06_active_context"]
     config.write_text(json.dumps(settings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     portfolio.write_text(text, encoding="utf-8")
+    record_demo_fields(target)
     shown = target.as_posix().rstrip("/")
     print("\n".join(say["init.done"]).format(folder=shown))
     return 0

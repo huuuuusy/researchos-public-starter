@@ -96,7 +96,11 @@ class RosDemoTest(unittest.TestCase):
                     self.assertEqual(ros_demo.main(["--init", str(vault)]), 0)
             finally:
                 ros_demo.DEMO = saved
-            self.assertFalse((vault / "06_active_context" / "work_state").exists())
+            work_state = vault / "06_active_context" / "work_state"
+            leftovers = [p.relative_to(work_state).as_posix() for p in work_state.rglob("*") if p.is_file()]
+            self.assertEqual([p for p in leftovers if not p.startswith("evolution/")], [], "only the field ledger written at set-up")
+            ledger = (work_state / "evolution" / "context-impact-review.coordination.jsonl").read_text(encoding="utf-8")
+            self.assertNotIn("researcher_decision", ledger, "set-up records are not the researcher's confirmations")
             self.assertFalse((vault / "sample-answer.md").exists())
             self.assertEqual(mine.read_text(encoding="utf-8"), "---\ntitle: Mine\n---\n# Mine\n", "kept as it was")
             portfolio = (vault / "06_active_context" / "research-portfolio.md").read_text(encoding="utf-8")
