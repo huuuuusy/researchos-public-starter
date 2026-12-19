@@ -30,14 +30,5 @@ The documents are listed in the order a newcomer needs them. Read the one that a
 
 - [Technical report](technical-report.en.md) ([English PDF](technical-report.en.pdf) · [Chinese PDF](technical-report.zh.pdf)): read it when you want to know why the architecture looks this way and what evidence supports it. It has Sections 1–7 and Appendices A–B, and [Supplementary Notes 1–6](technical-report-supplement.en.md) are kept outside the PDFs. The report describes the prototype and has not been peer reviewed; current contracts, the guides and the release gates govern actual behavior.
 - [V1.6 release notes](releases/v1.6.0.md): judgments that rest on other judgments, set-aside options raised again when their record changes, status updates that no longer unpin judgments, fixes to the review card and field confirmation, and the Dashboard deprecated.
-- [V1.5 release notes](releases/v1.5.0.md): a four-step first run, a recut README, setup and privacy details in the User Manual, and a lead animation that opens on its finished picture.
-- [V1.4 release notes](releases/v1.4.0.md): `ros recheck` groups the judgments whose basis changed and shows what changed; a basis can name one section of a card; commitment fields keep a `#` in their text.
-- [V1.3 release notes](releases/v1.3.0.md): working style that grows from your corrections, craft in the workflows, carrying lessons across projects, cleanup, and technical report V13.
-- [V1.2.1 release notes](releases/v1.2.1.md): the User Manual reordered into five steps, and two fixes found by walking it.
-- [V1.2 release notes](releases/v1.2.0.md): reading your own cards level by level, example cards and skeletons, working-style and boundary cards, research workflows, the vault check and the attention schedule.
-- [V1.1 release notes](releases/v1.1.0.md): no new features; what the first stage includes and does not include, and the corrections from the post-release code review.
-- [V1.0.4 release notes](releases/v1.0.4.md): the first run rewritten for researchers new to terminals and AI assistants.
-- [V1.0.3 release notes](releases/v1.0.3.md): corrections to technical report V11 after three independent checks.
-- [V1.0.2 release notes](releases/v1.0.2.md): what changed in technical report V11.
-- [V1.0.1 release notes](releases/v1.0.1.md): what changed since V1.0.
 - [V1.0 release notes](releases/v1.0.0.md): what V1.0 includes and what remains limited.
+- Every other release has its notes in [releases/](releases/) and a summary in the [changelog](../CHANGELOG.md).
