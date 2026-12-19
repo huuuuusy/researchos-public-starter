@@ -17,7 +17,7 @@ import subprocess
 from researchos_kernel.judgments import strip_judgments
 from researchos_kernel.ledger import OPEN_STATUSES, digest
 from researchos_kernel.messages import t, unknowns_line
-from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups
+from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status
 
 from .markdown_repo import _strip_relations, commitment_basis_text, parse_portfolio, section_text, sha256_text
 
@@ -115,8 +115,11 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
     """(data, text) for `ros recheck`: each changed source, what changed since a pin, the judgments on it.
     The copy-only public starter reconfirms one judgment at a time, so its hints name `--reconfirm <id>`."""
     snapshot, kept, groups = result.snapshot, ledger.basis_texts(), open_groups(result, ledger)
+    # A basis that no longer resolves opens no group; it is named here so it does not vanish (R11 Q1-04).
+    lost = sorted(j.id for j in snapshot.judgments.values() if judgment_status(snapshot, j) == "unresolved")
+    footer = [t(lang, "recheck.lost", n=len(lost), ids=", ".join(lost))] if lost else []
     if not groups:
-        return {"groups": [], "judgments": 0}, t(lang, "recheck.none")
+        return {"groups": [], "judgments": 0, "unresolved": lost}, "\n".join([t(lang, "recheck.none")] + footer)
     total, sep = counts(result, ledger), ", " if lang == "en" else "、"
     lines, data = [t(lang, "recheck.header", n=total["judgments"], groups=total["groups"]), ""], []
     for ref, rows in groups.items():
@@ -150,7 +153,7 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
                                     "judgments": [j.id for j, _ in sub["rows"]]} for sub in subgroups],
                      "judgments": [{"id": j.id, "other_changed_sources": [o for o in stale if o != ref],
                                     "waiting": _waiting_on(snapshot, j)} for j, stale in rows]})
-    return {"groups": data, "judgments": total["judgments"]}, "\n".join(lines).rstrip()
+    return {"groups": data, "judgments": total["judgments"], "unresolved": lost}, "\n".join(lines + footer).rstrip()
 
 
 def _waiting_on(snapshot, judgment) -> list:

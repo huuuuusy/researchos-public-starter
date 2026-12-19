@@ -986,62 +986,24 @@ def _overlay_failures(
 
 
 def ownership_overlay_failures(root: Path) -> list[str]:
-    """Validate one logical owner per active frontend, style, and data source owner."""
-    from researchos_data.frontend_manifest import (
-        FRONTEND_CORE_OWNER_SCRIPTS,
-        FRONTEND_PLUGIN_OWNER_SCRIPTS,
-        frontend_logical_ownership,
-        frontend_script_load_order,
-    )
+    """Validate one logical owner per active data source owner (the frontend and style planes left with the Dashboard)."""
     from researchos_data.plugin_ownership import (
         DATA_CORE_OWNER_MODULES,
         DATA_PLUGIN_OWNER_MODULES,
         data_logical_ownership,
     )
-    from researchos_data.style_manifest import (
-        STYLE_CORE_OWNER_IDS,
-        STYLE_LAYER_IMPORTS,
-        STYLE_PLUGIN_OWNER_IDS,
-        style_logical_ownership,
-    )
 
     failures: list[str] = []
+    paths = [path for members in {**DATA_CORE_OWNER_MODULES, **DATA_PLUGIN_OWNER_MODULES}.values() for path in members]
+    duplicates = sorted({path for path in paths if paths.count(path) > 1})
+    if duplicates:
+        failures.append(f"data logical-owner declarations overlap: {duplicates}")
 
-    def duplicate_declarations(groups: dict[str, tuple[str, ...]], label: str) -> None:
-        paths = [path for members in groups.values() for path in members]
-        duplicates = sorted({path for path in paths if paths.count(path) > 1})
-        if duplicates:
-            failures.append(f"{label} logical-owner declarations overlap: {duplicates}")
-
-    duplicate_declarations(
-        {**FRONTEND_CORE_OWNER_SCRIPTS, **FRONTEND_PLUGIN_OWNER_SCRIPTS}, "frontend"
-    )
-    duplicate_declarations({**STYLE_CORE_OWNER_IDS, **STYLE_PLUGIN_OWNER_IDS}, "style")
-    duplicate_declarations({**DATA_CORE_OWNER_MODULES, **DATA_PLUGIN_OWNER_MODULES}, "data")
-
-    if (root / "dashboard").is_dir():  # v1.7: the Dashboard is gone, so its frontend and style owners have nothing to own
-        failures.extend(
-            _overlay_failures(
-                root=root,
-                label="frontend",
-                ownership=frontend_logical_ownership(),
-                active_paths=set(frontend_script_load_order()),
-            )
-        )
-        failures.extend(
-            _overlay_failures(
-                root=root,
-                label="style",
-                ownership=style_logical_ownership(),
-                active_paths={entry["path"] for entry in STYLE_LAYER_IMPORTS},
-            )
-        )
-    data_ownership = data_logical_ownership(root)
     failures.extend(
         _overlay_failures(
             root=root,
             label="data",
-            ownership=data_ownership,
+            ownership=data_logical_ownership(root),
             active_paths={
                 path.relative_to(root).as_posix()
                 for path in sorted((root / "scripts" / "researchos_data").glob("*.py"))
@@ -1052,14 +1014,10 @@ def ownership_overlay_failures(root: Path) -> list[str]:
 
 
 def ownership_registry_summary(root: Path) -> dict[str, Any]:
-    """Return compact ownership and change-radius reports for all three active owner planes."""
-    from researchos_data.frontend_manifest import frontend_ownership_report
+    """Return the compact ownership and change-radius report for the active data owner plane."""
     from researchos_data.plugin_ownership import data_ownership_report
-    from researchos_data.style_manifest import style_ownership_report
 
     return {
         "schema_id": "researchos-plugin-ownership-overlay-v1",
-        "frontend": frontend_ownership_report(),
-        "style": style_ownership_report(),
         "data": data_ownership_report(root),
     }

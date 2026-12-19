@@ -96,7 +96,7 @@ class PluginLifecycleTest(unittest.TestCase):
     def test_failed_rebuild_restores_manifest_and_projection(self) -> None:
         with self.fixture() as directory:
             root = Path(directory)
-            builder = root / "scripts/build_dashboard_data.py"
+            builder = root / "scripts/build_public_starter_data.py"
             builder.parent.mkdir(parents=True)
             builder.write_text("# fixture\n", encoding="utf-8")
             failure = __import__("subprocess").CalledProcessError(1, ["builder"])

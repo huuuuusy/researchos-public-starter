@@ -155,16 +155,13 @@ def _validate(root: Path) -> None:
 
 
 def rebuild_command(root: Path) -> list[str]:
-    # Headless validation is the default projection check. Dashboard builders
-    # remain a compatibility fallback for packages that do not ship the host
-    # validator yet.
+    # Headless validation is the default projection check; the public builder is the fallback
+    # for packages that do not ship the host validator yet.
     if (root / "scripts/validate_plugins.py").is_file():
         return [sys.executable, "scripts/validate_plugins.py"]
-    if (root / "scripts/build_dashboard_data.py").is_file():
-        return [sys.executable, "scripts/build_dashboard_data.py"]
     if (root / "scripts/build_public_starter_data.py").is_file():
         return [sys.executable, "scripts/build_public_starter_data.py", "--write"]
-    raise PluginLifecycleError("no registered dashboard builder is available")
+    raise PluginLifecycleError("no registered projection builder is available")
 
 
 def _restore(path: Path, previous: bytes | None) -> None:

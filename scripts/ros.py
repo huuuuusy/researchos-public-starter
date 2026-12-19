@@ -67,7 +67,7 @@ from researchos_kernel.admission_state import initial_admission_state, transitio
 from researchos_kernel.candidate_envelope import normalize_candidate_envelope  # noqa: E402
 from researchos_adapters.filesystem_staging import (FilesystemStagingError, begin_canonical_staging,  # noqa: E402
                                                   rollback_artifact_mutation)
-from researchos_kernel.rules import PURPOSE_VERSION, judgment_status, load_rules, write_class  # noqa: E402
+from researchos_kernel.rules import PURPOSE_VERSION, judgment_status, load_rules, relayed_only, write_class  # noqa: E402
 from researchos_kernel import scope as scope_axis  # noqa: E402
 from researchos_kernel.triage import triage  # noqa: E402
 
@@ -420,7 +420,9 @@ def cmd_today(ctx: Context, args) -> int:
             "spec": frozen_spec or None, "spec_proposed": spec,
             "spec_changes_pending": spec_changes if continuing else [],
             "portfolio_problems": portfolio_problems(ctx.root, ctx.config, result.snapshot.commitments),
-            "basis_groups": basis_counts(result, ctx.ledger), **view}
+            "basis_groups": basis_counts(result, ctx.ledger),
+            "relayed_unconfirmed": sorted(j.id for j in result.snapshot.judgments.values()
+                                          if not j.historical and relayed_only(j, result.states)), **view}
     shown = frozen_spec.get("scope_declaration") and start.get("scope") or scope_detail
     return emit(args, data, _render_today(ctx, data, shown=shown, coverage=coverage, continuing=continuing,
                                           problems=len(result.problems), show_all=args.all))
@@ -519,6 +521,10 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
     if problems:
         lines.append(t(L, "today.problems", n=problems))
     lines += [t(L, "today.basis_groups" + "_copy" * copy_only, n=data["basis_groups"]["judgments"], groups=data["basis_groups"]["groups"])] * bool(data["basis_groups"]["groups"])
+    relayed = data.get("relayed_unconfirmed", [])
+    if relayed:
+        lines.append(t(L, "today.relayed_unconfirmed", n=len(relayed), ids=", ".join(relayed[:5]) + (" …" if len(relayed) > 5 else ""),
+                       first=relayed[0]))
     if data["stale_sessions"]:
         lines.append(t(L, "today.stale_sessions", n=len(data["stale_sessions"]), ids=", ".join(data["stale_sessions"][-3:])))
     return "\n".join(lines)
@@ -1603,8 +1609,9 @@ def cmd_admit(ctx: Context, args) -> int:
                 judgment = snapshot.judgments.get(args.confirm)
                 if not judgment:
                     raise SystemExit(f"judgment not found: {args.confirm}")
-                if judgment.block_hash in result.states.get("confirmed_judgments", {}).get(judgment.id, set()) \
-                        | result.states["admitted_judgments"].get(judgment.id, set()):
+                if (judgment.block_hash in result.states.get("confirmed_judgments", {}).get(judgment.id, set())
+                        | result.states["admitted_judgments"].get(judgment.id, set())) \
+                        and not relayed_only(judgment, result.states):  # a relayed admission is hers once she confirms it
                     raise SystemExit(f"this version of {judgment.id} is already confirmed or admitted")
                 landed = {"path": judgment.path, "block_hash": judgment.block_hash, "line": judgment.line}
             else:
@@ -1836,7 +1843,8 @@ def cmd_state(ctx: Context, args) -> int:
             "J": [{"id": j.id, "conclusion": j.conclusion, "path": j.path,
                    "admitted": j.block_hash in result.states["admitted_judgments"].get(j.id, set()),
                    "confirmed_post_hoc": j.block_hash in result.states.get("confirmed_judgments", {}).get(j.id, set()),
-                   "stale": judgment_status(snapshot, j) == "stale", "historical": j.historical}
+                   "stale": judgment_status(snapshot, j) == "stale", "unresolved": judgment_status(snapshot, j) == "unresolved",
+                   "historical": j.historical}
                   for j in judgments],
             "B": [{"id": r["short_id"], "summary": r["summary"]} for r in open_rows], "N": commitment.get("next_step")}
     L = ctx.lang
@@ -1845,7 +1853,8 @@ def cmd_state(ctx: Context, args) -> int:
     lines += [f"  · {ref}" for ref in evidence or [t(L, "none")]]
     lines += [t(L, "state.j")] + [f"  · {j['id']}: {j['conclusion']}" + (
         "" if j["admitted"] else t(L, "state.confirmed_post_hoc") if j["confirmed_post_hoc"] else t(L, "state.unadmitted"))
-                               + ("  " + t(L, "context.stale") if j["stale"] else "  " + t(L, "context.historical") if j["historical"] else "")
+                               + ("  " + t(L, "context.stale") if j["stale"] else "  " + t(L, "context.unresolved") if j["unresolved"]
+                                  else "  " + t(L, "context.historical") if j["historical"] else "")
                                for j in data["J"]] + (["  " + t(L, "none")] if not data["J"] else [])
     lines += [t(L, "state.b")] + [f"  · [{b['id']}] {b['summary']}" for b in data["B"]] \
         + (["  " + t(L, "none")] if not data["B"] else [])

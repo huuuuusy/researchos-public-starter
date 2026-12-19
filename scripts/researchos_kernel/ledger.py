@@ -538,7 +538,7 @@ class Ledger:
 
     def derive_states(self, trajectory: list | None = None) -> dict:
         """Replay the trajectory into per-requirement state. Pure and deterministic."""
-        states, admitted, confirmed, relayed = {}, {}, {}, {}
+        states, admitted, confirmed, relayed, own = {}, {}, {}, {}, {}
         decisions, channels = {}, {}
         rows = trajectory if trajectory is not None else self.trajectory()
         # A rolled-back admission is not an admission: the same block pasted back needs confirming.
@@ -594,5 +594,7 @@ class Ledger:
                         # Soul §3: an admission an agent relayed counts, and is shown as relayed, not as hers
                         if channels.get(payload.get("detail", {}).get("decision_id", "")) == "invoker_asserted":
                             relayed.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
+                        else:
+                            own.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
         return {"issues": states, "admitted_judgments": admitted, "confirmed_judgments": confirmed,
-                "relayed_judgments": relayed}
+                "relayed_judgments": relayed, "own_admitted_judgments": own}

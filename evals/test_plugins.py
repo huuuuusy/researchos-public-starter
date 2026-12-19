@@ -563,20 +563,7 @@ class PluginHostContractTest(unittest.TestCase):
     def test_every_active_owner_has_one_complete_logical_owner(self) -> None:
         self.assertEqual(ownership_overlay_failures(ROOT), [])
         summary = ownership_registry_summary(ROOT)
-        self.assertEqual(
-            summary["frontend"]["active_owner_count"],
-            sum(summary["frontend"]["change_radius_by_owner"].values()),
-        )
-        self.assertEqual(
-            summary["style"]["active_owner_count"],
-            sum(summary["style"]["change_radius_by_owner"].values()),
-        )
         self.assertGreaterEqual(summary["data"]["active_owner_count"], 8)
-        self.assertIn("system_stewardship", summary["frontend"]["change_radius_by_owner"])
-        self.assertEqual(summary["frontend"]["change_radius_by_owner"]["material_pipeline"], 5)
-        self.assertEqual(summary["style"]["change_radius_by_owner"]["material_pipeline"], 1)
-        self.assertLessEqual(summary["frontend"]["change_radius_by_owner"]["research_assets"], 10)
-        self.assertEqual(summary["frontend"]["change_radius_by_owner"]["research_portfolio"], 5)
         self.assertIn("stable_kernel", summary["data"]["change_radius_by_owner"])
 
 

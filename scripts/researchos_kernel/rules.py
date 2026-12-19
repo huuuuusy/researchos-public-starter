@@ -275,12 +275,21 @@ def _basis_rows(snapshot, judgment) -> list:
     return rows
 
 
+def relayed_only(judgment, ledger_state) -> bool:
+    """This version of the block was admitted only on an agent's relay, never by the researcher at the terminal
+    nor confirmed by her since (v1.7, Shiyu 12-18 ①: 239 of 388 admissions were relayed, the upstream inlet)."""
+    accepted = lambda key: judgment.block_hash in ledger_state.get(key, {}).get(judgment.id, set())
+    return accepted("relayed_judgments") and not accepted("own_admitted_judgments") and not accepted("confirmed_judgments")
+
+
 def judgment_status(snapshot, judgment) -> str:
     """"historical" (kept as history, not re-checked), "stale" (a basis changed or was never pinned, so it
-    awaits a recheck) or "" — the same test ``basis_groups`` uses to open a recheck."""
+    awaits a recheck — the same test ``basis_groups`` uses to open one), "unresolved" (a basis no longer
+    resolves, e.g. its card was deleted: a question for the researcher, R11 Q1-04) or ""."""
     if judgment.historical:
         return "historical"
-    return "stale" if any(state in {"changed", "unpinned"} for *_, state in _basis_rows(snapshot, judgment)) else ""
+    states = {state for *_, state in _basis_rows(snapshot, judgment)}
+    return "stale" if states & {"changed", "unpinned"} else "unresolved" if "unresolved" in states else ""
 
 
 def basis_groups(snapshot) -> dict:
@@ -317,6 +326,9 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
             return UNKNOWN, "subject_absent", "subject_absent"
         if judgment.historical:
             return MET, "judgment kept as history: its basis is not re-checked", ""
+        if relayed_only(judgment, ledger_state):
+            # Not yet hers: its basis is re-checked once she confirms it at the terminal (ros admit --confirm).
+            return MET, "admitted on an agent's relay and not yet confirmed: its basis is re-checked once confirmed", ""
         if not judgment.basis:
             return UNKNOWN, "judgment has no basis to be current", "no_basis"
         for basis, ref, _, state in _basis_rows(snapshot, judgment):
@@ -443,6 +455,8 @@ def _check_status(snapshot, config, rule, key, ledger_state, today):
     if parsed is None:
         return UNKNOWN, "last_verified or stale_after_days cannot be read", "unreadable_field"
     _, age, limit = parsed
+    if age < 0:  # a date after today is a typo or a guess, not a check (R11 Q2-04)
+        return UNMET, f"last_verified is {-age} day(s) in the future", ""
     return (MET, f"verified {age} day(s) ago, within {limit}", "") if age <= limit else \
         (UNMET, f"verified {age} day(s) ago, beyond {limit}", "")
 
@@ -455,12 +469,13 @@ def status_verify(snapshot, config, rule, ledger_state, today: date) -> list:
                                                             ledger_state, today)[0] != UNMET:
             continue
         verified, age, limit = _verified_age(commitment, today)
-        changed = snapshot.changed_after(commitment.get("source_path"), verified)
-        detail = (t(lang, "status.source_changed", source=commitment.get("source_path"), date=changed) if changed
+        changed = snapshot.changed_after(commitment.get("source_path"), verified) if age >= 0 else ""
+        detail = (t(lang, "status.future", date=verified.isoformat()) if age < 0 else
+                  t(lang, "status.source_changed", source=commitment.get("source_path"), date=changed) if changed
                   else t(lang, "status.no_change"))
         findings.append(Finding(
             rule_id=rule["id"], rule_version=rule["version"], binding_key=f"commitment:{commitment.id}",
-            summary=t(lang, "status.summary", title=commitment.title, age=age, limit=limit),
+            summary=t(lang, "status.summary_future" if age < 0 else "status.summary", title=commitment.title, age=age, limit=limit),
             read_set={"last_verified": commitment.get("last_verified"), "stale_after_days": str(limit), "source_changed": changed},
             commitment_id=commitment.id, consequence=TOUCHES_NEXT_STEP, only_you=False, details=[detail],
             options=_options((t(lang, "status.opt.verified"), t(lang, "status.opt.verified.action")),

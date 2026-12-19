@@ -130,7 +130,7 @@ def main() -> int:
             f"{registry['disabled_count']} disabled, {len(registry['tasks'])} contributed tasks, "
             f"tiers={registry['product_tier_counts']}"
         )
-    for plane in ("frontend", "style", "data"):
+    for plane in ("data",):
         report = ownership[plane]
         print(
             f"- {plane}: {report['active_owner_count']} active owners, "

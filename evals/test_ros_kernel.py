@@ -447,7 +447,7 @@ class RosKernelTest(unittest.TestCase):
     # issue_id and read_set are persisted (a change re-opens every requirement as a new generation),
     # and summaries, details, options and check reasons are shown or recorded; this pins them all.
     # 2026-11-10: re-pinned after the v1.1 wording pass (item terms, field and deadline options, no "on track" once due); ids and read sets unchanged.
-    RULE_OUTPUT_DIGEST = "4ec20b30e2a80e71c08b1cc3a65589de6aa225801ff1a339afd027fb87166863"
+    RULE_OUTPUT_DIGEST = "6879d20fb9339c78c1144c9624a97d85fe3bbc5f6823ae847e82f0f34d87b1d3"
 
     def test_rule_findings_and_checks_stay_byte_for_byte_the_same(self) -> None:
         from researchos_kernel import rules as rule_table
@@ -702,6 +702,34 @@ class RosKernelTest(unittest.TestCase):
         text = (self.tmp / card).read_text(encoding="utf-8")
         self.write(card, text + "\n> [!judgment] j-rec\n> 结论：Recommend A\n> 依据：" + pin("01_knowledge/projects/beta.md")
                    + " · " + pin("j-basis") + "\n> 承诺：alpha\n")
+
+    def test_a_judgment_whose_basis_was_deleted_stays_visible(self) -> None:
+        """R11 Q1-04: a pinned source deleted opens no recheck group; state, context and recheck still name it."""
+        from researchos_kernel import rules as rule_table
+        self.write_pair()
+        (self.tmp / "01_knowledge/projects/beta.md").unlink()
+        snapshot = build_snapshot(self.tmp, self.config())[0]
+        self.assertEqual(rule_table.judgment_status(snapshot, snapshot.judgments["j-rec"]), "unresolved")
+        self.assertEqual(rule_table.judgment_status(snapshot, snapshot.judgments["j-basis"]), "")
+        self.assertEqual([j["unresolved"] for j in self.ros("state", "alpha")["J"] if j["id"] == "j-rec"], [True])
+        self.assertEqual(self.ros("recheck")["unresolved"], ["j-rec"])
+        self.assertIn("j-rec", self.run_ros("--lang", "en", "recheck", json_out=False)[1])
+
+    def test_a_verified_date_in_the_future_is_not_a_check(self) -> None:
+        """R11 Q2-04: last_verified after today used to count as fresh (a negative age)."""
+        from researchos_kernel import rules as rule_table
+        self.write("06_active_context/research-portfolio.md", PORTFOLIO.replace("- last_verified: 2026-09-18",
+                                                                                "- last_verified: 2027-10-01"))
+        config = self.config()
+        snapshot = build_snapshot(self.tmp, config)[0]
+        rules, _ = rule_table.load_rules(self.tmp, "private", ROOT)
+        result, why, _ = rule_table.check(snapshot, config, rules["status_verify"], "commitment:alpha", {}, TODAY)
+        self.assertEqual((result, why), ("unmet", "last_verified is 376 day(s) in the future"))
+        findings = rule_table.evaluate(snapshot, dict(config, language="en"), rules,
+                                       {"admitted_judgments": {}, "confirmed_judgments": {}}, TODAY)
+        alpha = next(f for f in findings.values() if f.binding_key == "commitment:alpha" and f.rule_id == "status_verify")
+        self.assertEqual(alpha.summary, '"Alpha Paper": verified date is in the future')
+        self.assertIn("2027-10-01", alpha.details[0])
 
     def test_a_later_judgment_holds_only_while_its_premise_is_established(self) -> None:
         self.write_pair()
@@ -2646,6 +2674,34 @@ class RosKernelTest(unittest.TestCase):
         line = next(row for row in text.splitlines() if relayed["judgment_id"] in row and "invoker_asserted" in row)
         self.assertRegex(line, "本次会话已准入|admitted in this session")
 
+    def ros_expect_1(self, *argv: str) -> dict:
+        return json.loads(self.run_ros(*argv, expect=1)[1])
+
+    def basis_finding(self, judgment_id: str) -> bool:
+        return any(f.rule_id == "basis_recheck" and f.binding_key == f"judgment:{judgment_id}"
+                   for f in self.boundary().findings.values())
+
+    def test_a_relayed_admission_opens_no_basis_recheck_until_she_confirms_it(self) -> None:
+        """v1.7 (Shiyu 12-18 ①): a relayed judgment is listed for her confirmation; its basis is rechecked only after."""
+        self.ros("today")
+        jid = self.ros("admit", self.propose_beta())["judgment_id"]
+        self.assertEqual(self.ros("today")["relayed_unconfirmed"], [jid])
+        self.write(self.CARD, (self.tmp / self.CARD).read_text(encoding="utf-8") + "\nReviews are back\n")
+        self.assertFalse(self.basis_finding(jid), "转述准入、她未确认：依据变了也不开复核")
+        self.assertIn(f"ros admit --confirm {jid}", self.run_ros("--lang", "en", "today", json_out=False)[1])
+        self.assertFalse(self.ros_expect_1("admit", "--confirm", jid)["applied"], "代理转述的确认不生效")
+        self.assertEqual(self.ros("today")["relayed_unconfirmed"], [jid])
+        self.ros("admit", "--confirm", jid, answer="y")
+        self.assertEqual(self.ros("today")["relayed_unconfirmed"], [])
+        self.assertTrue(self.basis_finding(jid), "她确认后，变过的依据进复核")
+
+    def test_a_terminal_admission_opens_a_basis_recheck_as_before(self) -> None:
+        self.ros("today")
+        jid = self.ros("admit", self.propose_beta(), answer="y")["judgment_id"]
+        self.assertEqual(self.ros("today")["relayed_unconfirmed"], [])
+        self.write(self.CARD, (self.tmp / self.CARD).read_text(encoding="utf-8") + "\nReviews are back\n")
+        self.assertTrue(self.basis_finding(jid))
+
     def test_a_terminal_admission_is_not_labelled_relayed(self) -> None:
         self.ros("today")
         mine = self.ros("admit", self.propose_beta(), answer="y")
@@ -3351,7 +3407,7 @@ class RosKernelTest(unittest.TestCase):
         view = self.ros("today")
         self.assertEqual(set(view) - {"session_id", "kernel_version", "changed", "transitions", "stale_sessions",
                                       "spec", "spec_proposed", "spec_changes_pending", "budget", "change_details",
-                                  "portfolio_problems", "basis_groups"},
+                                  "portfolio_problems", "basis_groups", "relayed_unconfirmed"},
                          {"today", "decision", "later", "questions", "waiting_on_trigger", "proposals", "needs_review", "network",
                           "total_open", "completion"},
                          "分流不再自持今日、本周、积压")
@@ -4477,6 +4533,14 @@ class R10LosslessParsingTest(RosKernelTest):
         self.add_alpha_judgment()
         self.label_internal("01_knowledge/papers/j.md")
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nsensitivity: internal\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+
+    def test_a6_context_marks_a_judgment_whose_basis_no_longer_resolves(self) -> None:
+        """R11 Q1-04: the pack used to show such a block with no status line at all."""
+        self.add_alpha_judgment()
+        self.label_internal("01_knowledge/papers/j.md")
+        (self.tmp / "01_knowledge/projects/alpha.md").unlink()
+        en = json.loads(self.run_ros("context", "commitment:alpha", lang="en")[1])["pack"]
+        self.assertRegex(en, r"\[a basis no longer resolves, a question for you\]\n> \[!judgment\] j-alpha-scope")
 
     def test_a6_context_puts_a_status_line_in_front_of_a_stale_judgment_block(self) -> None:
         self.stale_alpha()
