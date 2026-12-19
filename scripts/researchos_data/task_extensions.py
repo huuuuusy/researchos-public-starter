@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from researchos_data.conversation_contract import authority_contract, with_conversation_contract
-from researchos_data.plugin_docs import validate_documentation
-from researchos_data.plugin_governance import validate_governance
+from researchos_data.extension_docs import validate_documentation
+from researchos_data.extension_governance import validate_governance
 
 
 SCHEMA_ID = "researchos-task-extension-v1"
@@ -302,7 +302,6 @@ def validate_descriptor(
         root=root,
         source=source,
         plugin_id=extension_id,
-        product_tier="optional_extension",
         enabled=data["enabled"],
         result_modes=set(result_modes),
         public_safe=public_safe,

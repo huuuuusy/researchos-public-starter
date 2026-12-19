@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from researchos_data.plugin_lifecycle import apply_action, catalog  # noqa: E402
+from researchos_data.extension_lifecycle import apply_action, catalog  # noqa: E402
 from researchos_data.task_extensions import load_task_extensions, validate_descriptor  # noqa: E402
 
 
@@ -56,7 +56,7 @@ class CrossDomainScientificEntryExtensionTest(unittest.TestCase):
     def test_selected_language_loads_only_its_public_safe_case_pack(self) -> None:
         with self.fixture() as directory:
             root = Path(directory)
-            installed = apply_action(root, "cross_domain_scientific_entry", "install", rebuild=False)
+            installed = apply_action(root, "cross_domain_scientific_entry", "install")
             self.assertTrue(installed["enabled"])
             result = load_task_extensions(root, runtime_scope="public_starter", language="zh-CN")
         task = result["tasks"][0]
@@ -70,10 +70,10 @@ class CrossDomainScientificEntryExtensionTest(unittest.TestCase):
             root = Path(directory)
             listing = {item["id"]: item for item in catalog(root)}
             self.assertFalse(listing["cross_domain_scientific_entry"]["installed"])
-            self.assertTrue(apply_action(root, "cross_domain_scientific_entry", "install", rebuild=False)["enabled"])
-            self.assertFalse(apply_action(root, "cross_domain_scientific_entry", "disable", rebuild=False)["enabled"])
-            self.assertTrue(apply_action(root, "cross_domain_scientific_entry", "enable", rebuild=False)["enabled"])
-            self.assertFalse(apply_action(root, "cross_domain_scientific_entry", "uninstall", rebuild=False)["installed"])
+            self.assertTrue(apply_action(root, "cross_domain_scientific_entry", "install")["enabled"])
+            self.assertFalse(apply_action(root, "cross_domain_scientific_entry", "disable")["enabled"])
+            self.assertTrue(apply_action(root, "cross_domain_scientific_entry", "enable")["enabled"])
+            self.assertFalse(apply_action(root, "cross_domain_scientific_entry", "uninstall")["installed"])
 
     def test_public_runtime_manifest_allows_every_public_read_target(self) -> None:
         manifest = json.loads(PUBLIC_RUNTIME_MANIFEST.read_text(encoding="utf-8"))

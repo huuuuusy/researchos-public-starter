@@ -35,7 +35,6 @@ jobs:
         run: |
           python3 scripts/validate_runtime_config.py
           python3 scripts/validate_task_extensions.py
-          python3 scripts/validate_plugins.py
           python3 scripts/validate_agent_architecture.py
           python3 scripts/validate_evolution_control.py
           python3 scripts/validate_public_safety.py
@@ -43,7 +42,6 @@ jobs:
           python3 scripts/validate_positioning_consistency.py
           python3 scripts/validate_headless.py
           python3 scripts/validate_semantic_receipts.py
-          python3 scripts/validate_plugin_standard.py
           python3 scripts/validate_release_metadata.py --expected-commit "$GITHUB_SHA" --require-clean
           python3 scripts/check_all_links.py
       - name: Run Python regression suite

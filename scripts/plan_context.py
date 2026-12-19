@@ -9,8 +9,8 @@ import re
 import sys
 from pathlib import Path
 
-from researchos_data.plugins import load_plugin_registry
 from researchos_data.public_conversation_catalog import public_tasks_for_language
+from researchos_data.task_extensions import load_task_extensions
 from researchos_data.conversation_contract import with_conversation_contract
 from researchos_data.task_router import route_task_intent
 
@@ -27,6 +27,8 @@ ALIASES = {
     "maintenance": "maintenance_check",
     "relationship_network": "relationship_opportunity",
     "self_evolution": "system_evolution_review",
+    "evolution_review": "system_evolution_review",
+    "self_evolution_audit": "system_evolution_review",
     "system_maintenance": "maintenance_check",
     "memory_update": "card_upgrade",
     "codex_thread_handoff": "codex_handoff",
@@ -35,14 +37,14 @@ ALIASES = {
 
 def task_routes(language: str) -> list[dict[str, object]]:
     base_tasks = public_tasks_for_language(language)
-    plugins = load_plugin_registry(
+    # The plugin system retired in v1.7 (2026-12-19): built-in routes plus task extensions, as in the private edition.
+    extensions = load_task_extensions(
         ROOT,
         runtime_scope="public_starter",
         language=language,
         base_task_ids={str(task.get("id", "")) for task in base_tasks} | set(ALIASES),
     )
-    tasks = [*base_tasks, *plugins["tasks"]]
-    return [with_conversation_contract(task, language) for task in tasks]
+    return [with_conversation_contract(task, language) for task in [*base_tasks, *extensions["tasks"]]]
 
 
 def route_for(task_id: str, language: str) -> dict[str, object] | None:

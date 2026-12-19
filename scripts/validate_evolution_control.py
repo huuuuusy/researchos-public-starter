@@ -22,7 +22,6 @@ DOC_ZH = ROOT / "docs/self-evolution-control-plane.zh.md"
 PLANNER_PATH = ROOT / "scripts/researchos_server/evolution_planner.py"
 RUNNER_PATH = ROOT / "scripts/researchos_server/auto_update_runner.py"
 CLI_PATH = ROOT / "scripts/plan_evolution.py"
-PLUGIN_MANIFEST_PATH = ROOT / "config/plugins/system-stewardship.json"
 EXECUTION_POLICIES = {"observe", "safe_refresh", "manual_heavy", "network_manual"}
 COSTS = {"small", "medium", "large"}
 
@@ -34,7 +33,7 @@ def relative_write_allowed(path: str, allowed_prefixes: tuple[str, ...]) -> bool
 
 def failures() -> list[str]:
     issues: list[str] = []
-    required_paths = (CONTRACT_PATH, DOC_EN, DOC_ZH, PLANNER_PATH, RUNNER_PATH, CLI_PATH, PLUGIN_MANIFEST_PATH)
+    required_paths = (CONTRACT_PATH, DOC_EN, DOC_ZH, PLANNER_PATH, RUNNER_PATH, CLI_PATH)
     for path in required_paths:
         if not path.exists():
             issues.append(f"missing public evolution control file: {path.relative_to(ROOT)}")
@@ -103,15 +102,15 @@ def failures() -> list[str]:
     traversal_plan = maintenance_plan(["../outside.md", "/absolute/path.md"], runtime_mode="public_starter")
     if traversal_plan.get("changed_path_count"):
         issues.append("public evolution planning must reject absolute and traversal paths")
-    plugin = json.loads(PLUGIN_MANIFEST_PATH.read_text(encoding="utf-8"))
-    authority = plugin.get("authority", {})
-    if plugin.get("public_safe") is not True or "public_starter" not in plugin.get("available_in", []):
-        issues.append("public system stewardship plugin must be explicitly public-safe")
-    if authority.get("requires_human_confirmation") is not True or authority.get("writeback_route") != "review":
-        issues.append("public system stewardship plugin must remain candidate-before-confirmation")
-    task_ids = [item.get("id") for item in plugin.get("contributions", {}).get("tasks", [])]
-    if task_ids != ["system_evolution_review"]:
-        issues.append("public system evolution task must have one native system_stewardship manifest owner")
+    # The system-stewardship plugin retired in v1.7; the route is now a built-in public conversation task.
+    from plan_context import route_for
+
+    route = route_for("system_evolution_review", "en") or {}
+    authority = route.get("authority", {})
+    if not route:
+        issues.append("public system evolution review must remain a built-in conversation route")
+    elif authority.get("requires_human_confirmation") is not True or authority.get("writeback_route") != "review":
+        issues.append("public system evolution review must remain candidate-before-confirmation")
     if "06_active_context/work_state/evolution/" not in (ROOT / ".gitignore").read_text(encoding="utf-8"):
         issues.append("public evolution checkpoint must remain Git-ignored")
     runner_source = RUNNER_PATH.read_text(encoding="utf-8")

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from researchos_data.task_extensions import validate_descriptor
-from researchos_data.plugin_docs import public_documentation_leaks
+from researchos_data.extension_docs import public_documentation_leaks
 
 
 EXAMPLE = ROOT / "config/extensions/codex-thread-handoff.example.json"

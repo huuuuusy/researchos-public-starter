@@ -133,7 +133,7 @@ ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库
 | “处理 Review 或 handoff” | `docs/reference/AGENT_PROTOCOL.zh.md`、`06_active_context/` 或 `08_exports/public_starter/` 中的相关文件 | 先总结待确认项，再讨论写回。 |
 | “修改或调试代码” | `docs/system-reference.zh.md` 中的代码地图，再读一个公开入口和一个 owner 模块 | 先复现，只改 owner，并运行对应 eval。 |
 | “增加自己的重复任务” | `docs/governance-guide.zh.md` 中的任务扩展，再读 `config/extensions/method-comparison.example.json` | 优先只加一份声明式 descriptor；不要新建 Work Session、Inbox 或存储路径。 |
-| “安装示例插件” | `docs/governance-guide.zh.md` 中的“安装随附示例” | 运行 `python3 scripts/manage_plugins.py install method_comparison`，说明它只在本地、不联网、不写 canonical memory，并确认生成的任务已出现。不要让用户手动复制 manifest。 |
+| “安装示例插件” | `docs/governance-guide.zh.md` 中的“安装随附示例” | 运行 `python3 scripts/manage_extensions.py install method_comparison`，说明它只在本地、不联网、不写 canonical memory，并确认生成的任务已出现。不要让用户手动复制 manifest。 |
 | “检查是否可发布” | `docs/reference/PUBLIC_RELEASE_CHECKLIST.zh.md`、`docs/reference/SAFE_EXPORT_POLICY.zh.md` | 跑验证，检查密钥、本地路径、原始语料和私人材料。 |
 
 `README.zh.md` 是给人看的项目概览。用户问项目定位或文档导航时再读；不是每个任务都必须读。
@@ -160,7 +160,7 @@ python3 scripts/start_researchos.py --mode dashboard --port 8880
 python3 scripts/start_researchos.py --mode personal-vault --port 8881
 python3 scripts/plan_context.py --list --lang zh-CN
 python3 scripts/query_research_agenda.py --language zh-CN
-python3 scripts/manage_plugins.py list
+python3 scripts/manage_extensions.py list
 python3 scripts/start_researchos.py --mode public-starter --check --provider codex
 python3 scripts/build_public_starter_data.py --personal-vault --write
 ```

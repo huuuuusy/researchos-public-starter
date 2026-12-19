@@ -43,11 +43,11 @@ From the repository root:
 
 ```bash
 python3 docs/plugins/method-comparison/build_adapter.py --check
-python3 scripts/manage_plugins.py install method_comparison
+python3 scripts/manage_extensions.py install method_comparison
 python3 scripts/plan_context.py method_comparison --lang en --mode standard --headless-json
 ```
 
-If already installed at an earlier version, use `python3 scripts/manage_plugins.py upgrade method_comparison` explicitly. `install` and `enable` preserve an existing version. The manager validates the host and verifies the contribution; it does not need to launch or rebuild the dashboard when the headless host validator is available.
+If already installed at an earlier version, use `python3 scripts/manage_extensions.py upgrade method_comparison` explicitly. `install` and `enable` preserve an existing version. The manager validates the extension's task contract and files; it does not rebuild anything.
 
 Give the plan to your agent with the question, selected source paths and desired result mode. For example:
 
@@ -56,9 +56,9 @@ Give the plan to your agent with the question, selected source paths and desired
 The plan's `read_now` includes `docs/plugins/method-comparison/skill-adapter.md`. The host checks its consistency, reads the method and works on the supplied sources. `plan_context.py` itself produces a plan, not a comparison. Retain the extension ID/version, method source hash, source versions and actual output with the result. Before resuming, run the returned `extension.resume_command`; a version mismatch or missing extension stops that route.
 
 ```bash
-python3 scripts/manage_plugins.py disable method_comparison
-python3 scripts/manage_plugins.py enable method_comparison
-python3 scripts/manage_plugins.py uninstall method_comparison
+python3 scripts/manage_extensions.py disable method_comparison
+python3 scripts/manage_extensions.py enable method_comparison
+python3 scripts/manage_extensions.py uninstall method_comparison
 ```
 
 Disable removes the active task contribution. Uninstall removes a managed local descriptor and its installation baseline, not the repository's skill or earlier research results. Customized manifests are protected from overwrite/deletion. Recovery restores configuration after validation failure; it is not a crash-safe multi-file transaction.
@@ -97,7 +97,7 @@ The plugin defaults to an answer. An artifact uses the requested output location
 ```bash
 python3 docs/plugins/method-comparison/build_adapter.py --check
 python3 scripts/validate_task_extensions.py
-python3 -m unittest evals.test_method_comparison_example evals.test_task_extensions evals.test_plugin_lifecycle
+python3 -m unittest evals.test_method_comparison_example evals.test_task_extensions evals.test_extension_lifecycle
 ```
 
 These integration tests use temporary repositories; they do not install the plugin in your daily configuration. They check source/adapter drift, the actual task loader and lifecycle, including a missing method file. They do not run an LLM or establish scientific quality. Keep the ordinary plugin-standard checks for a distributed derivative.
@@ -128,7 +128,7 @@ Retire or absorb the method when it adds no net benefit or duplicates a maintain
 
 The pseudocode, control flow and implementation boundary for this function are given below. The bundled skill and deterministic adapter are executable reading-method examples. The scalar branch is a specification example: evidence comparability and qualitative comparison remain method judgments.
 
-Symbols are plugin shorthand defined in the [plugin directory README](../README.md). The plugin system is frozen; see the [governance guide](../../governance-guide.en.md#task-extensions-and-plugins).
+Symbols are shorthand from the plugin standard, which retired with the plugin system in v1.7; the task-extension mechanism is unchanged.
 
 | Plugin, form and deployment | Core operator or constraint | Meaning, definitions and checks |
 | --- | --- | --- |

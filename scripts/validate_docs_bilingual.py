@@ -157,12 +157,12 @@ def validate_operational_doc_semantics(root: Path) -> list[str]:
         return failures
     contracts = {
         Path("scripts/researchos_data/README.md"): (
-            "plugin_lifecycle.py",
-            "scripts/manage_plugins.py",
+            "extension_lifecycle.py",
+            "scripts/manage_extensions.py",
         ),
         Path("scripts/researchos_data/README.zh.md"): (
-            "plugin_lifecycle.py",
-            "scripts/manage_plugins.py",
+            "extension_lifecycle.py",
+            "scripts/manage_extensions.py",
         ),
     }
     for relative, markers in contracts.items():

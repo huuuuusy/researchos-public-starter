@@ -132,6 +132,16 @@ def _specs(language: str) -> list[dict[str, Any]]:
             "standard_extra": [f"docs/reference/SAFE_EXPORT_POLICY{suffix}"],
         },
         {
+            "id": "system_evolution_review",
+            "name": "系统进化审计" if zh else "System evolution review",
+            "goal": "根据真实使用证据诊断维护压力，并提出最小、受治理的系统候选改动。" if zh else "Diagnose maintenance pressure and propose the smallest governed change supported by real use evidence.",
+            "user_input_hint": "说明维护摩擦、最近的仓库变化，或暴露系统缺口的真实任务。" if zh else "Describe the maintenance pain, recent repository change, or real task that exposed a system gap.",
+            "output": "有边界的诊断 + 受影响 owner + 候选改动 + 验证与回滚 + 确认边界" if zh else "bounded diagnosis + affected owners + candidate change + validation and rollback + confirmation boundary",
+            "read_first": [f"docs/self-evolution-control-plane{guide_suffix}", f"docs/system-reference{guide_suffix}"],
+            "primary_read": f"docs/self-evolution-control-plane{guide_suffix}",
+            "evidence_extra": [f"docs/reference/SAFE_EXPORT_POLICY{suffix}"],
+        },
+        {
             "id": "material_understanding",
             "name": "材料理解" if zh else "Material understanding",
             "goal": "基于用户指定来源区分事实、推断、未知与下一步。" if zh else "Separate facts, inferences, unknowns, and next steps from user-selected sources.",

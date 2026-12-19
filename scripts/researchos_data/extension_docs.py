@@ -1,4 +1,6 @@
-"""Validate the repository-local README contract shared by every ResearchOS plugin."""
+"""Validate the repository-local README contract of every ResearchOS task extension.
+
+The README still lives under docs/plugins/<extension>/ until the v1.8 data migration."""
 
 from __future__ import annotations
 
@@ -43,7 +45,7 @@ def validate_documentation(
 
     Documentation is deliberately repository-local. It cannot be a URL, an
     absolute path, a symlink escape, or a generic shared file that hides which
-    lifecycle and security boundaries belong to this plugin.
+    lifecycle and security boundaries belong to this extension.
     """
     if not isinstance(value, dict) or set(value) != {"readme"}:
         raise fail(source, "documentation must define exactly one readme")

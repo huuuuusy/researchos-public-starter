@@ -10,36 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import plan_context  # noqa: E402
-from researchos_data.plugin_portfolio import current_plugin_portfolio  # noqa: E402
 from researchos_data.task_router import TaskIntentError, route_task_intent  # noqa: E402
 
 
 class PublicCapabilityAlignmentTests(unittest.TestCase):
-    def test_reflection_is_public_safe_scoped_candidate_only_and_excludes_plain_writeback(self) -> None:
-        manifest = json.loads(
-            (ROOT / "config/plugins/reflection-stewardship.json").read_text(encoding="utf-8")
-        )
-        self.assertEqual(manifest["version"], "1.1.1")
-        self.assertEqual(manifest["available_in"], ["public_starter", "personal_vault"])
-        self.assertTrue(manifest["public_safe"])
-        distribution = manifest["governance"]["distribution"]
-        self.assertEqual(distribution["variant"], "public")
-        self.assertEqual(distribution["parity_policy"], "scoped_variant")
-        self.assertIn("authority", distribution["allowed_divergence_fields"])
-        self.assertIn("governance.composition.optional_integrations", distribution["allowed_divergence_fields"])
-        self.assertIn("contributions.tasks", distribution["allowed_divergence_fields"])
-        non_goals = manifest["governance"]["routing"]["non_goals"]
-        self.assertIn("plain_content_writeback", non_goals)
-        self.assertIn("automatic_rule_admission", non_goals)
-        self.assertFalse(manifest["permissions"]["canonical_write"])
-        self.assertEqual(manifest["permissions"]["state_access"], "none")
-        self.assertEqual(manifest["governance"]["composition"]["optional_integrations"], [])
-        self.assertEqual(
-            manifest["governance"]["routing"]["handoff_to"],
-            [{"kind": "core_route", "id": "review", "availability": "required"}],
-        )
-        self.assertEqual(manifest["governance"]["effects"]["default_effect"], "answer")
-        self.assertNotIn("external_state_change", manifest["governance"]["effects"]["allowed_effects"])
+    def test_reflection_claim_keeps_its_public_authority_boundary(self) -> None:
         registry = json.loads(
             (ROOT / "09_templates/data_contracts/researchos-capability-registry-v1.json").read_text(encoding="utf-8")
         )
@@ -59,18 +34,6 @@ class PublicCapabilityAlignmentTests(unittest.TestCase):
             ["foundation", "research_work", "stewardship", "experimental"],
         )
         self.assertTrue(all("ownership_boundary" in item for item in registry["capability_groups"]))
-
-    def test_portfolio_groups_without_granting_effects(self) -> None:
-        portfolio = current_plugin_portfolio(ROOT)
-        groups = {item["id"]: item["plugin_ids"] for item in portfolio["groups"]}
-        self.assertEqual(groups["research_work"], ["research_context", "research_expression"])
-        self.assertEqual(
-            groups["stewardship"],
-            ["alignment_stewardship", "audit_stewardship", "reflection_stewardship", "system_stewardship"],
-        )
-        self.assertEqual(portfolio["execution"], "copy_only")
-        self.assertFalse(portfolio["canonical_write"])
-        self.assertFalse(portfolio["legacy_ui_fields_consumed"])
 
     def test_typed_receipt_is_copy_only_and_non_effectful(self) -> None:
         receipt = route_task_intent({
@@ -141,6 +104,8 @@ class PublicCapabilityAlignmentTests(unittest.TestCase):
         aliases = {
             "relationship_network": "relationship_opportunity",
             "self_evolution": "system_evolution_review",
+            "evolution_review": "system_evolution_review",
+            "self_evolution_audit": "system_evolution_review",
             "system_maintenance": "maintenance_check",
             "memory_update": "card_upgrade",
             "codex_thread_handoff": "codex_handoff",

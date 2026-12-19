@@ -26,7 +26,7 @@ Requires `researchos_core`, the case workflow/template, and a named domain-admis
 
 ## Lifecycle
 
-Install with `python3 scripts/manage_plugins.py install cross_domain_scientific_entry`; use matching `disable`, `enable`, or `uninstall` actions.
+Install with `python3 scripts/manage_extensions.py install cross_domain_scientific_entry`; use matching `disable`, `enable`, or `uninstall` actions.
 
 ## Data, permissions, and export
 
@@ -34,7 +34,7 @@ Installation copies a reviewed manifest locally and runs no remote code. Sources
 
 ## Verification
 
-Run `python3 scripts/validate_task_extensions.py`, the manifest proof test, and `python3 scripts/validate_plugin_standard.py`. Its cross-repository parity mode (`--public-root`) runs only from the private repository.
+Run `python3 scripts/validate_task_extensions.py` and the extension's own test.
 
 ## Failure recovery
 
@@ -52,7 +52,7 @@ Retire if the workflow can no longer distinguish search, admission, learning, re
 
 The pseudocode, control flow and implementation boundary for this function are given below. The optional descriptor, workflow and case-pack template implement a structured host method. The updates of the affected frontier and the persistent unresolved set are mathematical specifications; there is no complete automatic domain-entry scheduler.
 
-Symbols are plugin shorthand defined in the [plugin directory README](../README.md). The plugin system is frozen; see the [governance guide](../../governance-guide.en.md#task-extensions-and-plugins).
+Symbols are shorthand from the plugin standard, which retired with the plugin system in v1.7; the task-extension mechanism is unchanged.
 
 | Plugin, form and deployment | Core operator or constraint | Meaning, definitions and checks |
 | --- | --- | --- |

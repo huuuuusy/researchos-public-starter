@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from researchos_data.plugin_docs import README_SECTIONS, validate_documentation
+from researchos_data.extension_docs import README_SECTIONS, validate_documentation
 
 
 class DocumentationError(ValueError):
@@ -22,7 +22,7 @@ def fail(source: Path, message: str) -> DocumentationError:
     return DocumentationError(f"{source}: {message}")
 
 
-class PluginDocumentationTest(unittest.TestCase):
+class ExtensionDocumentationTest(unittest.TestCase):
     def fixture(self, *, omit: Optional[str] = None) -> tuple[tempfile.TemporaryDirectory[str], Path, Path]:
         context = tempfile.TemporaryDirectory()
         root = Path(context.name)

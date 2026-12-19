@@ -37,11 +37,11 @@ updated: 2026-09-11
 
 ```bash
 python3 docs/plugins/method-comparison/build_adapter.py --check
-python3 scripts/manage_plugins.py install method_comparison
+python3 scripts/manage_extensions.py install method_comparison
 python3 scripts/plan_context.py method_comparison --lang zh-CN --mode standard --headless-json
 ```
 
-已有旧版时，明确运行 `python3 scripts/manage_plugins.py upgrade method_comparison`。普通 install／enable 保留已安装版本。管理器校验宿主并核对贡献；存在无 UI 宿主校验器时，不需要启动或重建 Dashboard。
+已有旧版时，明确运行 `python3 scripts/manage_extensions.py upgrade method_comparison`。普通 install／enable 保留已安装版本。管理器校验扩展的任务合同与文件，不重建任何东西。
 
 把计划、明确问题、来源路径和结果模式交给 Agent，例如：
 
@@ -50,9 +50,9 @@ python3 scripts/plan_context.py method_comparison --lang zh-CN --mode standard -
 `read_now` 包含 `docs/plugins/method-comparison/skill-adapter.md`。宿主核验适配一致性、读取方法，再处理选定来源；`plan_context.py` 自身只产出计划，不产出比较。结果一并保留扩展标识／版本、skill 源哈希、来源版本和实际产出。接续时执行返回的 `extension.resume_command`；扩展缺失或版本不符会停止该路线。
 
 ```bash
-python3 scripts/manage_plugins.py disable method_comparison
-python3 scripts/manage_plugins.py enable method_comparison
-python3 scripts/manage_plugins.py uninstall method_comparison
+python3 scripts/manage_extensions.py disable method_comparison
+python3 scripts/manage_extensions.py enable method_comparison
+python3 scripts/manage_extensions.py uninstall method_comparison
 ```
 
 disable 撤下活动任务贡献；uninstall 删除受管理的本地描述符及安装基线，不删除仓库中的 skill 或早期研究结果。用户定制的 manifest 不被覆盖或删除。校验失败可恢复配置，但不声称多文件操作具备断电原子性。
@@ -91,7 +91,7 @@ python3 docs/plugins/method-comparison/build_adapter.py --check
 ```bash
 python3 docs/plugins/method-comparison/build_adapter.py --check
 python3 scripts/validate_task_extensions.py
-python3 -m unittest evals.test_method_comparison_example evals.test_task_extensions evals.test_plugin_lifecycle
+python3 -m unittest evals.test_method_comparison_example evals.test_task_extensions evals.test_extension_lifecycle
 ```
 
 这些集成测试在临时仓库运行，不安装到日常配置。它们核对 skill／适配文件漂移、实际任务加载器及生命周期，并检查方法文件缺失等失败路径；不运行 LLM，也不确立科学质量。分发派生插件时继续执行现有 plugin-standard 检查。
@@ -116,7 +116,7 @@ python3 -m unittest evals.test_method_comparison_example evals.test_task_extensi
 
 本功能的数学伪代码、控制流程与实现边界见下文。随附 skill 与确定性适配器是可使用的读取方法示例。标量分支属于规格示例；证据可比性和定性比较仍需方法判断。
 
-数学符号是插件简写，定义见[插件目录首页](../README.zh.md)。插件体系处于冻结状态，见[治理指南](../../governance-guide.zh.md#任务扩展与插件)。
+数学符号是插件标准里的简写；插件体系已在 v1.7 退役，任务扩展机制不变。
 
 | 插件、形态与部署 | 核心算子或约束 | 含义、定义与核查 |
 | --- | --- | --- |

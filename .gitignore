@@ -4,7 +4,6 @@ Thumbs.db
 # Local runtime config and secrets
 config/researchos.runtime.local.json
 config/extensions.local/
-config/plugins.local/
 .env
 .env.local
 

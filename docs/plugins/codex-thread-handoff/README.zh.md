@@ -40,7 +40,7 @@ ChatGPT 的工具可用性还受会话运行时约束。连接器 schema 更新�
 本地、可逆安装：
 
 ```bash
-python3 scripts/manage_plugins.py install codex_thread_handoff
+python3 scripts/manage_extensions.py install codex_thread_handoff
 ```
 
 `disable`、`enable` 和 `uninstall` 使用同一个 id，见[安装随附示例](../../governance-guide.zh.md#安装随附示例)。这些命令只管理 Git 忽略的本地目录中一份已审阅的 manifest，并重新校验插件宿主；它们不安装连接器、不开放网络访问，也不写 canonical memory。
@@ -56,7 +56,6 @@ ReSearchOS 插件是声明式的，不请求网络、命令或 canonical-write �
 ```bash
 python3 scripts/validate_task_extensions.py
 python3 -m unittest evals.test_codex_thread_handoff_extension
-python3 scripts/validate_plugin_standard.py
 ```
 
 然后按 [SETUP.zh.md](SETUP.zh.md) 用用户明确选定的 thread 验证连接器合同。不要把这个真实 UUID 提交到公开 fixture。
@@ -77,7 +76,7 @@ bridge 更新后工具缺失时，重启本地服务并刷新或重建客户端�
 
 本功能的数学伪代码、控制流程与实现边界见下文。扩展、桥接合同与就绪检查规定连接器使用，实际读取由宿主执行；分页和脱敏义务属于该方法合同。安装本身不证明连接器就绪。
 
-数学符号是插件简写，定义见[插件目录首页](../README.zh.md)。插件体系处于冻结状态，见[治理指南](../../governance-guide.zh.md#任务扩展与插件)。
+数学符号是插件标准里的简写；插件体系已在 v1.7 退役，任务扩展机制不变。
 
 | 插件、形态与部署 | 核心算子或约束 | 含义、定义与核查 |
 | --- | --- | --- |

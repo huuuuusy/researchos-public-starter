@@ -1,8 +1,8 @@
 {
   "schema_id": "researchos-capability-registry-v1",
   "version": "2026-08-25",
-  "authority": "05_workflows/research_management/researchos-plugin-standard-v1.2.md",
-  "purpose": "Own canonical public-safe capability claims separately from plugin contributions, task projections, and legacy implementation records.",
+  "authority": "docs/system-reference.en.md",
+  "purpose": "Own canonical public-safe capability claims separately from task projections, task extensions, and legacy implementation records.",
   "core_chain": [
     "Intent",
     "Task Episode",
@@ -35,7 +35,7 @@
       "id": "foundation",
       "purpose": "Group material, asset, and portfolio projections without merging their owners.",
       "claim_ids": ["material_intake", "research_asset_navigation", "research_portfolio_attention"],
-      "ownership_boundary": "Display and routing group only; every claim and manifest keeps its owner."
+      "ownership_boundary": "Display and routing group only; every claim keeps its owner."
     },
     {
       "id": "research_work",
@@ -47,7 +47,7 @@
       "id": "stewardship",
       "purpose": "Expose audit, reflection, alignment, and system evolution as one operator group.",
       "claim_ids": ["research_audit", "system_reflection", "collaborative_alignment", "self_evolution"],
-      "ownership_boundary": "User-surface group only; the four manifests remain distinct semantic owners."
+      "ownership_boundary": "User-surface group only; the four claims remain distinct semantic owners."
     },
     {
       "id": "experimental",

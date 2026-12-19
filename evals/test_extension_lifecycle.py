@@ -11,14 +11,14 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from researchos_data.plugin_lifecycle import (  # noqa: E402
-    PluginLifecycleError,
+from researchos_data.extension_lifecycle import (  # noqa: E402
+    ExtensionLifecycleError,
     apply_action,
     catalog,
 )
 
 
-class PluginLifecycleTest(unittest.TestCase):
+class ExtensionLifecycleTest(unittest.TestCase):
     def fixture(self) -> tempfile.TemporaryDirectory[str]:
         context = tempfile.TemporaryDirectory()
         root = Path(context.name)
@@ -66,76 +66,77 @@ class PluginLifecycleTest(unittest.TestCase):
             self.assertFalse(catalog(root)[0]["installed"])
             installed = apply_action(root, "method_comparison", "install")
             self.assertTrue(installed["enabled"])
-            disabled = apply_action(root, "method_comparison", "disable", rebuild=False)
+            disabled = apply_action(root, "method_comparison", "disable")
             self.assertFalse(disabled["enabled"])
-            enabled = apply_action(root, "method_comparison", "enable", rebuild=False)
+            enabled = apply_action(root, "method_comparison", "enable")
             self.assertTrue(enabled["enabled"])
-            removed = apply_action(root, "method_comparison", "uninstall", rebuild=False)
+            removed = apply_action(root, "method_comparison", "uninstall")
             self.assertFalse(removed["installed"])
 
     def test_local_customization_is_never_overwritten_or_deleted(self) -> None:
         with self.fixture() as directory:
             root = Path(directory)
-            apply_action(root, "method_comparison", "install", rebuild=False)
+            apply_action(root, "method_comparison", "install")
             local = root / "config/extensions.local/method-comparison.json"
             value = json.loads(local.read_text(encoding="utf-8"))
             value["version"] = "9.9.9"
             local.write_text(json.dumps(value), encoding="utf-8")
-            with self.assertRaisesRegex(PluginLifecycleError, "differs from the bundled example"):
-                apply_action(root, "method_comparison", "uninstall", rebuild=False)
+            with self.assertRaisesRegex(ExtensionLifecycleError, "differs from the bundled example"):
+                apply_action(root, "method_comparison", "uninstall")
             self.assertTrue(local.is_file())
 
-    def test_unknown_or_unsafe_plugin_id_fails_closed(self) -> None:
+    def test_unknown_or_unsafe_extension_id_fails_closed(self) -> None:
         with self.fixture() as directory:
             root = Path(directory)
-            with self.assertRaisesRegex(PluginLifecycleError, "lower_snake_case"):
-                apply_action(root, "../method", "install", rebuild=False)
-            with self.assertRaisesRegex(PluginLifecycleError, "unknown bundled"):
-                apply_action(root, "missing_plugin", "install", rebuild=False)
+            with self.assertRaisesRegex(ExtensionLifecycleError, "lower_snake_case"):
+                apply_action(root, "../method", "install")
+            with self.assertRaisesRegex(ExtensionLifecycleError, "unknown bundled"):
+                apply_action(root, "missing_extension", "install")
 
-    def test_failed_rebuild_restores_manifest_and_projection(self) -> None:
+    def test_local_copy_that_spells_out_the_default_deployment_mode_stays_managed(self) -> None:
+        # The two private installs (2026-08) carry governance.deployment_mode explicitly; examples leave it defaulted.
         with self.fixture() as directory:
             root = Path(directory)
-            builder = root / "scripts/build_public_starter_data.py"
-            builder.parent.mkdir(parents=True)
-            builder.write_text("# fixture\n", encoding="utf-8")
-            failure = __import__("subprocess").CalledProcessError(1, ["builder"])
-            with mock.patch(
-                "researchos_data.plugin_lifecycle.subprocess.run",
-                side_effect=[failure, mock.Mock(returncode=0)],
-            ) as run:
-                with self.assertRaises(__import__("subprocess").CalledProcessError):
-                    apply_action(root, "method_comparison", "install", rebuild=True)
-            self.assertFalse((root / "config/extensions.local/method-comparison.json").exists())
-            self.assertEqual(run.call_count, 2, "rollback must also rebuild the previous projection")
+            source = root / "config/extensions/method-comparison.example.json"
+            data = json.loads(source.read_text())
+            data["governance"] = {"archetype": "task_led"}
+            source.write_text(json.dumps(data))
+            local = root / "config/extensions.local/method-comparison.json"
+            local.parent.mkdir(parents=True)
+            spelled_out = {"archetype": "task_led", "deployment_mode": "local_installable"}
+            local.write_text(json.dumps({**data, "governance": spelled_out, "enabled": True}))
+            status = catalog(root)[0]
+            self.assertTrue(status["installed"])
+            self.assertTrue(status["managed"])
+            self.assertFalse(status["upgrade_available"])
 
     def test_upgrade_preserves_disabled_state_and_old_version_can_be_removed(self) -> None:
         with self.fixture() as directory:
             root = Path(directory)
-            apply_action(root, "method_comparison", "install", rebuild=False)
-            apply_action(root, "method_comparison", "disable", rebuild=False)
+            apply_action(root, "method_comparison", "install")
+            apply_action(root, "method_comparison", "disable")
             source = root / "config/extensions/method-comparison.example.json"
             data = json.loads(source.read_text()); data["version"] = "1.0.1"
             source.write_text(json.dumps(data))
             self.assertTrue(catalog(root)[0]["managed"])
             self.assertTrue(catalog(root)[0]["upgrade_available"])
-            result = apply_action(root, "method_comparison", "upgrade", rebuild=False)
+            result = apply_action(root, "method_comparison", "upgrade")
             self.assertEqual(result["installed_version"], "1.0.1")
             self.assertFalse(result["enabled"])
             data["version"] = "1.0.2"; source.write_text(json.dumps(data))
-            apply_action(root, "method_comparison", "enable", rebuild=False)
+            apply_action(root, "method_comparison", "enable")
             self.assertEqual(catalog(root)[0]["installed_version"], "1.0.1")
-            apply_action(root, "method_comparison", "uninstall", rebuild=False)
+            apply_action(root, "method_comparison", "uninstall")
             baseline = root / "config/extensions.local/method-comparison.installed-baseline"
             self.assertFalse(baseline.exists())
             # An orphaned receipt must not poison a fresh install.
             baseline.write_text(json.dumps({"id": "old", "version": "0.0.0"}))
-            self.assertTrue(apply_action(root, "method_comparison", "install", rebuild=False)["managed"])
+            self.assertTrue(apply_action(root, "method_comparison", "install")["managed"])
 
     def test_failed_upgrade_restores_manifest_and_baseline(self) -> None:
         with self.fixture() as directory:
             root = Path(directory)
-            apply_action(root, "method_comparison", "install", rebuild=False)
+            apply_action(root, "method_comparison", "install")
             local = root / "config/extensions.local/method-comparison.json"
             baseline = local.with_suffix(".installed-baseline")
             before = (local.read_bytes(), baseline.read_bytes())
@@ -143,29 +144,29 @@ class PluginLifecycleTest(unittest.TestCase):
             data = json.loads(source.read_text()); data["version"] = "1.0.1"
             data["authority"]["requires_human_confirmation"] = False
             source.write_text(json.dumps(data))
-            with self.assertRaises(PluginLifecycleError):
-                apply_action(root, "method_comparison", "upgrade", rebuild=False)
+            with self.assertRaises(ExtensionLifecycleError):
+                apply_action(root, "method_comparison", "upgrade")
             self.assertEqual((local.read_bytes(), baseline.read_bytes()), before)
 
     def test_legacy_unknown_baseline_and_customized_install_stay_protected(self) -> None:
         with self.fixture() as directory:
             root = Path(directory)
-            apply_action(root, "method_comparison", "install", rebuild=False)
+            apply_action(root, "method_comparison", "install")
             local = root / "config/extensions.local/method-comparison.json"
             baseline = local.with_suffix(".installed-baseline")
             baseline.unlink()
             # Matching legacy install acquires a baseline without replacing content.
-            apply_action(root, "method_comparison", "disable", rebuild=False)
+            apply_action(root, "method_comparison", "disable")
             self.assertTrue(baseline.exists())
             value = json.loads(local.read_text()); value["task"]["locales"]["en"]["goal"] = "My custom goal"
             local.write_text(json.dumps(value)); before = local.read_bytes()
             for action in ("install", "upgrade", "disable", "enable", "uninstall"):
-                with self.assertRaises(PluginLifecycleError):
-                    apply_action(root, "method_comparison", action, rebuild=False)
+                with self.assertRaises(ExtensionLifecycleError):
+                    apply_action(root, "method_comparison", action)
                 self.assertEqual(local.read_bytes(), before)
             baseline.unlink()
-            with self.assertRaises(PluginLifecycleError):
-                apply_action(root, "method_comparison", "upgrade", rebuild=False)
+            with self.assertRaises(ExtensionLifecycleError):
+                apply_action(root, "method_comparison", "upgrade")
 
     def test_headless_result_remove_resume_and_reinstall_chain(self) -> None:
         import contextlib
@@ -196,13 +197,13 @@ class PluginLifecycleTest(unittest.TestCase):
             (root / readme).write_bytes((ROOT / readme).read_bytes())
             source.write_text(json.dumps(descriptor))
             with mock.patch.object(plan_context, "ROOT", root):
-                apply_action(root, "method_comparison", "install", rebuild=False)
+                apply_action(root, "method_comparison", "install")
                 packet = command("method_comparison", "--lang", "en", "--headless-json")
                 self.assertEqual(packet["extension"]["version"], "1.0.0")
                 self.assertIn("--expected-extension-version 1.0.0", packet["extension"]["resume_command"])
                 # Fake answer is a test result, never a provider or research-value claim.
                 answer = "Synthetic A supports X; B is unresolved. Next: verify B."
-                apply_action(root, "method_comparison", "uninstall", rebuild=False)
+                apply_action(root, "method_comparison", "uninstall")
                 with self.assertRaisesRegex(SystemExit, "cannot resume"):
                     command("method_comparison", "--expected-extension-version", "1.0.0", "--headless-json")
                 # Headless result recovery uses the receipt CLI, never browser state.
@@ -229,10 +230,10 @@ class PluginLifecycleTest(unittest.TestCase):
                 self.assertEqual(verified["source_freshness"], "matches_current_file")
                 self.assertEqual((root / "result.md").read_text(), answer)
                 self.assertEqual(json.loads((root / "task-plan.json").read_text())["extension"]["version"], "1.0.0")
-                apply_action(root, "method_comparison", "install", rebuild=False)
+                apply_action(root, "method_comparison", "install")
                 self.assertEqual(command("method_comparison", "--expected-extension-version", "1.0.0", "--headless-json")["extension"]["version"], "1.0.0")
                 descriptor["version"] = "1.0.1"; source.write_text(json.dumps(descriptor))
-                apply_action(root, "method_comparison", "upgrade", rebuild=False)
+                apply_action(root, "method_comparison", "upgrade")
                 with self.assertRaisesRegex(SystemExit, "version changed"):
                     command("method_comparison", "--expected-extension-version", "1.0.0", "--headless-json")
                 self.assertEqual(command("method_comparison", "--headless-json")["extension"]["version"], "1.0.1")

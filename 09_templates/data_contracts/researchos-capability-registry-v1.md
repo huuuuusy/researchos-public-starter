@@ -16,9 +16,9 @@ exportable_to:
 
 ## Agent Summary
 
-This contract separates canonical capability claims from replaceable plugin contributions, task projections, and legacy implementation/action records. A claim is a conditional transformation under context variation; it must state its unit of analysis, context envelope, evidence criteria, known failures, authority boundary, review triggers, and retirement condition. A task, installed skill, enabled plugin, or passing test cannot establish the claim by itself.
+This contract separates canonical capability claims from task projections, task extensions, and legacy implementation/action records. A claim is a conditional transformation under context variation; it must state its unit of analysis, context envelope, evidence criteria, known failures, authority boundary, review triggers, and retirement condition. A task, installed skill, enabled extension, or passing test cannot establish the claim by itself.
 
-The enforced identity chain is `capability claim -> plugin contribution -> task projection -> episode evidence -> admission receipt`. Claim identity lives in `capability_claims` in the JSON authority. The older `capabilities` array remains an implementation/action record only.
+The identity chain is `capability claim -> task projection (built-in route or task extension) -> episode evidence -> admission receipt`; the plugin binding layer retired in v1.7. Claim identity lives in `capability_claims` in the JSON authority. The older `capabilities` array remains an implementation/action record only.
 
 ## Legacy Implementation Record Fields
 

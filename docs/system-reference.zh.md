@@ -123,18 +123,9 @@ python3 scripts/receipt_cli.py --root . recheck-source --input handoff.json --so
 
 ### 产品层
 
-最小产品是直接对话核心：目标、最小相关来源、`answer / artifact / writeback` 结果协议与人工确认。它不需要 Dashboard，也不需要安装扩展。`researchos-plugin-v1` 是统一技术宿主，不代表每个 manifest 都是用户眼中的可选插件；`config/plugins/` 下每个 native manifest 都登记 `product_tier`：
+最小产品是直接对话核心：目标、最小相关来源、`answer / artifact / writeback` 结果协议与人工确认。它不需要 Dashboard，也不需要安装扩展。其余都是任务扩展：`config/extensions/` 下的声明式 descriptor，只在用户用自然语言明确要求后用 `python3 scripts/manage_extensions.py` 安装，默认不存在、可逆（`method_comparison` 示例）。可安装扩展必须保持本地、可逆、不联网，不能写 canonical memory，也不能增加顶层页面、第二个对话入口或平行的状态 owner。插件体系（`config/plugins/`、插件宿主及其校验器）已在 v1.7 退役，原来的维护路线 `system_evolution_review` 现在是内建对话任务。
 
-| 产品层 | 含义 | 当前例子 |
-| --- | --- | --- |
-| 最小对话核心 | 不启动 Dashboard 也能完成`目标 → 最小来源 → 回答/成果/diff → 用户确认`；它不是插件 | context router、source authority、`answer / artifact / writeback`、确认与安全边界 |
-| `foundation_projection` | 为可选 Dashboard 提供统一工作台、语义区域与事项呈现；不拥有对话任务或 canonical authority | `material_pipeline`、`research_assets`、`research_portfolio` |
-| `bundled_capability` | 随版本提供、按需调用；关闭后最小对话闭环仍成立 | 折叠的 `system_stewardship` |
-| `optional_extension` | 只在用户用自然语言明确要求后安装；默认不存在、可逆 | `method_comparison` 示例 |
-
-因此，“零插件可用”的准确含义是：直接对话完成工作时不需要任何 `optional_extension`；不是删除 Dashboard 的 foundation owner 后界面仍然完整。`system_stewardship` 是折叠的维护能力，不是首次使用 owner。可安装扩展必须保持本地、可逆、不联网，不能写 canonical memory，也不能增加顶层页面、第二个对话入口或平行的状态 owner。普通用户不需要理解这些层；manifest、验证器和本参考负责守住边界。
-
-核心拥有的 `researchos_plugin_capability_v1` 是不可安装的母版。canonical capability claim 是稳定身份；具体 manifest 提供可替换的 contribution，task 只是入口、工作流适配器或评价探针。机器强制的身份链是 `claim -> contribution -> task projection -> episode evidence -> admission receipt`，字符串同名不形成隐式身份。外部 skill 在出现一个真实能力缺口、且当前裸模型基线足以支持改造或多来源组合之前，只作为带版本与许可的来源候选链接保留。ReSearchOS 没有原样搬运模式，也不把自己变成插件堆。验证后的 contribution 以后可以被 foundation owner 吸收，或经过独立架构 Review 进入稳定内核。详见 [Plugin Standard v1.2](../05_workflows/research_management/researchos-plugin-standard-v1.2.zh.md)。插件系统处于冻结状态，相关模块保留现有 owner；冻结允许做什么只在[治理指南](governance-guide.zh.md#任务扩展与插件)中说明。
+canonical capability claim 是[能力注册表](../09_templates/data_contracts/researchos-capability-registry-v1.md)中的稳定身份；内建路线和任务扩展只是入口、工作流适配器或评价探针。身份链是 `claim -> task projection -> episode evidence -> admission receipt`，字符串同名不形成隐式身份。外部 skill 在出现一个真实能力缺口、且当前裸模型基线足以支持改造或多来源组合之前，只作为带版本与许可的来源候选链接保留。ReSearchOS 没有原样搬运模式。扩展可以做什么只在[治理指南](governance-guide.zh.md#任务扩展与插件)中说明。
 
 ### 稳定内核
 
@@ -157,10 +148,7 @@ python3 scripts/receipt_cli.py --root . recheck-source --input handoff.json --so
 | 端口 | Owner | 预期改动半径 |
 | --- | --- | --- |
 | 重复任务 | `config/extensions/*.json` 或被忽略的 `config/extensions.local/*.json` | 一份 descriptor、验证、重建。 |
-| 插件宿主、治理与 ownership overlay | `scripts/researchos_data/plugins.py`、`plugin_governance.py`、`plugin_ownership.py`、前端与样式 manifest | 失败关闭的 manifest、来源、作用、准入、runtime availability、ownership 与 contribution 元数据；不从 manifest 加载任意代码。 |
-| 经审查的 candidate adapter | `plugin-runtime.js`、经审查的第一方插件模块与 `candidate_envelope.py` | 插件拥有领域 normalize/generate/withdraw；Review 只消费统一 envelope。 |
-| manifest 控制的 surface dependency | `plugin-runtime.js` 与一个具名 surface/dependency provider | 插件只向既有界面提供有界只读领域计算；manifest 禁用即移除。 |
-| Work Item provider | 插件 manifest 与一个经审查的投影 adapter | 向共享的`现在`界面提供 identity、lifecycle、唯一下一步和可选真实截止日期，不创建新路由。 |
+| 扩展治理与生命周期 | `scripts/researchos_data/extension_governance.py`、`extension_docs.py`、`extension_lifecycle.py` | 失败关闭的治理卡、README 合同与任务扩展的本地可逆安装；不加载 descriptor 指向的任意代码。 |
 | 注册式原位动作 | 完整五字段 action contract 与平台 owner handler | 低风险、可撤销的 session/attention 写入可以原位执行；长期内容仍进入 Review。 |
 | 直接对话路由 | `scripts/plan_context.py` | 有效 descriptor 不再增加任务专用 Python 分支。 |
 | Provider | `scripts/researchos_adapters/provider_registry.py` 与 provider config | 只改 adapter、config 和测试。 |
@@ -200,7 +188,6 @@ Application Shell
 
 稳定内核只拥有 authority、result、准入、运行状态、上下文外发、Work Session、Review、request 和存储安全合同；platform adapter 拥有 source reader、projection builder、HTTP client 和共享 UI primitive；一个 capability slice 完整拥有一个 user job 的 model、view、workbench、copy key、style、payload schema、行为测试与退场条件；application shell 只负责启动、workspace 组合、渲染调度和失败恢复。`core/services/components/views` 目录可以保持现状：先在 manifest 中声明每个模块属于哪个 capability、platform 或 kernel 边界，依赖图稳定后再考虑物理移动。只有安全不变量，或至少三个 capability 以相同语义复用的逻辑，才提升为 shared/core。一个 feature 不得直接读取另一个 feature 的 DOM、浏览器状态或内部 model。
 
-`material_pipeline` 是第一个在 candidate adapter 边界上验证过的跨前后端 capability plugin。材料接入、材料升级和 research scout 保留各自的领域输入，但进入 Review 前由经审查的第一方 adapter 归一化为统一的 `CandidateEnvelope`；统一 Inbox 与 Codex handoff 只消费 envelope，不按原始字段分支。registry 不是任意代码加载器：manifest 只声明 runtime availability、安全、权限与 candidate type，adapter 实现仍是静态加载、经过审查的第一方模块。本仓库 共享宿主、adapter、envelope、endpoint 形状和浏览器行为，服务器仍拒绝长期 canonical 材料写回。禁用插件只移除它的 contribution，不新建第二套 Inbox、Review 或存储 owner。registry 之外没有旧 rule module、`ActionInboxStore` owner 或核心 type 分支，因此它不是永久双写层。另有两个端口在同一边界上验证过：`research_assets` 拥有资料投影、组合动作和 group/dissolution 候选，`research_portfolio` 拥有首屏可行动投影与资料中的完整生命周期板；`现在`与`资料`的壳层不计算这些领域状态。外部连接器尚未验证：Zotero/iPad 或证据阅读 bridge 必须单独审查 source adapter、权限和卸载边界。
 
 更新分类与扩展阶梯的层级不是一回事，它决定每次改动走哪条路：
 
@@ -226,8 +213,7 @@ Demo 或 personal 启动
   scripts/start_researchos.py
     -> scripts/build_public_starter_data.py
     -> scripts/researchos_data/task_extensions.py
-    -> scripts/researchos_data/plugins.py
-    -> scripts/researchos_data/plugin_governance.py
+    -> scripts/researchos_data/extension_governance.py
     -> scripts/serve_dashboard.py
     -> dashboard/index.html
     -> dashboard/src/* owner 模块
@@ -257,8 +243,8 @@ Demo 写入 `08_exports/public_starter/generated-public-starter-data.json` 和 `
 | 注意力安排（`ros today` 的今日部分） | `scripts/researchos_data/attention_schedule.py` | 只读投影仓库里的 `06_active_context/work_state/attention-schedule.md`，并给出注意力动作产生的条目；本仓库里 `ros attend` 只打印这段条目供贴入（文件从 `09_templates/attention-schedule.zh.md` 建立），不写任何文件 |
 | Markdown 元数据 profile | `scripts/researchos_data/metadata_profiles.py` | metadata-profile 数据合同及其 eval；只读投影，不写 Markdown |
 | 声明式任务 DIY | `config/extensions/*.json`、`scripts/researchos_data/task_extensions.py` | `scripts/plan_context.py`、任务扩展 schema 与 validator |
-| 插件宿主、治理、文档、portfolio 与逻辑归属 | `scripts/researchos_data/plugins.py`、`plugin_governance.py`、`plugin_docs.py`、`plugin_ownership.py`、`plugin_portfolio.py` | `scripts/query_plugin_portfolio.py`、插件与治理 schema、`docs/plugins/`、前端与样式 manifest、`scripts/validate_plugin_standard.py`、`scripts/validate_plugins.py` |
-| 随附示例生命周期 | `scripts/manage_plugins.py`、`scripts/researchos_data/plugin_lifecycle.py` | Git 忽略的本地 manifest、插件校验、Dashboard 重建 |
+| 扩展治理与文档 | `scripts/researchos_data/extension_governance.py`、`extension_docs.py` | 治理 schema、`docs/plugins/<extension>/` 下的 README（路径在 v1.8 迁移）、`scripts/validate_task_extensions.py` |
+| 随附扩展生命周期 | `scripts/manage_extensions.py`、`scripts/researchos_data/extension_lifecycle.py` | Git 忽略的本地 descriptor、扩展校验 |
 | Codex 执行和用量报告 | `scripts/researchos_server/codex_runner.py` | `scripts/researchos_adapters/command_runner.py`、前端 runner client |
 | 低冗余运行与空间提醒 | `work_session_upload.py`、`runtime_retention.py` | 用户附件不设任意配额、不自动删除；仅压缩日志和清理 owner 生成的 `.tmp` |
 | 本地 Markdown 预览与写回 bridge | `scripts/researchos_server/local_file_bridge.py` | preview file server 和对应 eval |
@@ -269,7 +255,6 @@ Demo 写入 `08_exports/public_starter/generated-public-starter-data.json` 和 `
 | 用户交互逻辑 | 对应 `dashboard/src/services/*-workbench.js` | 对应 view |
 | 界面渲染 | 对应 `dashboard/src/views/*.js` | 对应 component 和 style |
 | 共用视觉原语 | `dashboard/src/components/*.js` | 使用它的 view |
-| 插件前端贡献 | `dashboard/src/plugins/*.js` | `config/plugins/` 中对应的 manifest、前端 manifest |
 | 文案和语言 | `dashboard/src/core/ui-copy*.js`、`i18n*.js` | 只有语义变化时才读成对文档 |
 | 页面组合 | `dashboard/index.html` | 被引用的 source 模块 |
 | 应用编排 | `dashboard/app.js` | 功能 owner；不要先把新逻辑写进 app.js |
@@ -284,9 +269,9 @@ Demo 写入 `08_exports/public_starter/generated-public-starter-data.json` 和 `
 
 新功能必须扩展或替换一个现有 owner，不得并行创建第二条`现在`、`资料`、Review 或接入主路径。兼容层必须同时带迁移回归和删除条件；迁移完成后删除旧分支，不长期保留两种语义。与报告中的原型共享的模块默认逐字节一致；只有在该原型的一致性登记表中、因隐私、示例或运行差异登记为分叉的文件可以不同。新增代码前先看能否删除或合并旧分支；若 `app.js`、某个 owner 或某条文档路线持续增长，应抽取职责或收敛路线，而不是提高预算。
 
-Markdown 材料、用户明确确认和已记录规则是权威输入；Dashboard JSON、运行时 store、provider response 和 Agent 输出只是投影或候选，`dashboard/data/researchos-dashboard.json` 是生成的 demo 数据。`scripts/researchos_data/` 包含受支持的 runtime owner：`maintenance_pipeline.py`、`task_extensions.py`、`plugins.py`、`plugin_governance.py`、`plugin_docs.py`、`plugin_lifecycle.py`、`plugin_ownership.py`、`conversation_contract.py`、`capability_registry.py`、`plugin_portfolio.py`、`task_router.py`、`repository_layout.py`、`metadata_profiles.py`、`public_conversation_catalog.py`、`attention_schedule.py`，以及供架构验证使用的只读前端与样式 manifest；`vault_check_text.py` 只存放 `build_public_starter_data.py --personal-vault` 只读库体检的提示文字，`vault_reminders.py` 找出这次体检的三条提醒（出现两次的纠正、不止一个当前状态、放久了的带出）。三个 headless owner `capability_registry.py`、`plugin_portfolio.py` 与 `task_router.py` 只读取声明式合同并输出无副作用的 receipt 或分组投影，不拥有 provider、command、存储、Dashboard 或 canonical write。`plugin_docs.py` 负责机器校验的逐插件 README 合同与公开文档泄漏检查，不读取插件运行数据。`plugin_governance.py` 验证能力来源、作用、组合、路由和准入，不拥有运行时状态。`plugin_lifecycle.py` 只能经 `scripts/manage_plugins.py` 进入，并且只管理 Git 忽略目录中的随附示例。Research Agenda 解析是有文档的顶层投影 owner，不是兼容层。不要加入 `fake-*`、`walkthrough` 或 `example-original-developer-*` 案例：架构验证器会拒绝它们，starter 只保留一条接入路线。
+Markdown 材料、用户明确确认和已记录规则是权威输入；Dashboard JSON、运行时 store、provider response 和 Agent 输出只是投影或候选，`dashboard/data/researchos-dashboard.json` 是生成的 demo 数据。`scripts/researchos_data/` 包含受支持的 runtime owner：`maintenance_pipeline.py`、`task_extensions.py`、`extension_governance.py`、`extension_docs.py`、`extension_lifecycle.py`、`conversation_contract.py`、`capability_registry.py`、`task_router.py`、`repository_layout.py`、`metadata_profiles.py`、`public_conversation_catalog.py`、`attention_schedule.py`；`vault_check_text.py` 只存放 `build_public_starter_data.py --personal-vault` 只读库体检的提示文字，`vault_reminders.py` 找出这次体检的三条提醒（出现两次的纠正、不止一个当前状态、放久了的带出）。两个 headless owner `capability_registry.py` 与 `task_router.py` 只读取声明式合同并输出无副作用的 receipt，不拥有 provider、command、存储、Dashboard 或 canonical write。`extension_docs.py` 负责机器校验的逐扩展 README 合同与公开文档泄漏检查。`extension_governance.py` 验证扩展的能力来源、作用、组合、路由和准入，不拥有运行时状态。`extension_lifecycle.py` 只能经 `scripts/manage_extensions.py` 进入，并且只管理 Git 忽略的 `config/extensions.local/` 中的随附任务扩展。Research Agenda 解析是有文档的顶层投影 owner，不是兼容层。不要加入 `fake-*`、`walkthrough` 或 `example-original-developer-*` 案例：架构验证器会拒绝它们，starter 只保留一条接入路线。
 
-`frontend_manifest.py` 声明全部活动 JavaScript owner；源码树必须与活动 manifest 完全一致，每个 owner 在 `index.html` 中只注册一次并先于 `app.js` 加载；数量由架构验证实时计算，文档不重复维护。`style_manifest.py` 拥有 `dashboard/styles/` 下全部样式，不允许未被引用的旁路样式。重新引入已移除的 UI 模块，需要提交 user job、替换关系、公私边界和回归证据。
+`frontend_manifest.py` 声明全部活动 JavaScript owner；源码树必须与活动 manifest 完全一致，每个 owner 在 `index.html` 中只注册一次并先于 `app.js` 加载；数量由架构验证实时计算，文档不重复维护。重新引入已移除的 UI 模块，需要提交 user job、替换关系、公私边界和回归证据。
 
 ### 可维护性预算
 
@@ -350,7 +335,7 @@ Work Session 恢复历史最多保留 10 项摘要，而不是完整聊天；其
 | `09_templates/` | Markdown skill 格式、frontmatter、卡片、提示词和验证模板。 | 已填入敏感真实内容的模板。 |
 | `09_templates/data_contracts/` | Dashboard、案例、验证、关系、能力和扩展字段约定。 | 真实运行数据或密钥。 |
 | `config/` | 无凭据的运行配置（`ros.json` 设为 `runtime_scope: public_starter`：本仓库 只走复制回退，不向长期来源准入）、报告中的原型所用的 provider 字段和案例开关。 | `.env`、API 密钥、私人端点。 |
-| `config/plugins/` + `scripts/manage_plugins.py` | 本地、可逆的插件 manifest 与生命周期。 | 远程安装或 canonical 写回权。 |
+| `config/extensions/` + `scripts/manage_extensions.py` | 本地、可逆的任务扩展 descriptor 与生命周期。 | 远程安装或 canonical 写回权。 |
 | `corpus/` | 原始材料边界的空目录说明。 | PDF、邮件、聊天记录、网页抓取。 |
 | `distilled/` | 公开安全的短摘要和可迁移原则。 | 私人长期记忆的压缩包。 |
 | `evals/` | 公开安全的验证样例和冒烟测试格式。 | 用真实敏感材料构造的评估。 |
@@ -370,8 +355,6 @@ ReSearchOS 文件应写成 skill 可读的 Markdown，而不只是给人看的�
 
 ```bash
 python3 scripts/validate_task_extensions.py
-python3 scripts/validate_plugins.py
-python3 scripts/validate_plugin_standard.py
 python3 scripts/validate_agent_architecture.py
 python3 scripts/validate_public_safety.py
 python3 scripts/plan_context.py --list --lang zh-CN

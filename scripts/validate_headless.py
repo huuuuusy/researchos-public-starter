@@ -59,7 +59,7 @@ STEPS = (
             "evals.test_receipt_cli",
             "evals.test_zero_dashboard_receipt_flow",
             "evals.test_task_extensions",
-            "evals.test_plugin_lifecycle",
+            "evals.test_extension_lifecycle",
             "evals.test_runtime_profile_cli",
             "evals.test_public_codex_runner_boundary",
             "evals.test_public_capability_alignment",

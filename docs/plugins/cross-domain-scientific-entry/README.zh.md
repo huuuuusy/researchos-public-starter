@@ -26,7 +26,7 @@ status: active
 
 ## 生命周期
 
-用 `python3 scripts/manage_plugins.py install cross_domain_scientific_entry` 安装；对应的 `disable`、`enable` 或 `uninstall` 动作可以撤回。
+用 `python3 scripts/manage_extensions.py install cross_domain_scientific_entry` 安装；对应的 `disable`、`enable` 或 `uninstall` 动作可以撤回。
 
 ## 数据、权限与导出
 
@@ -34,7 +34,7 @@ status: active
 
 ## 验证
 
-运行 `python3 scripts/validate_task_extensions.py`、manifest proof 测试和 `python3 scripts/validate_plugin_standard.py`。它的跨仓 parity 模式（`--public-root`）只能在私有仓库中运行。
+运行 `python3 scripts/validate_task_extensions.py` 和该扩展自己的测试。
 
 ## 故障恢复
 
@@ -52,7 +52,7 @@ status: active
 
 本功能的数学伪代码、控制流程与实现边界见下文。可选描述符、工作流和案例包模板提供结构化宿主方法。受影响范围与持续未决集的更新属于数学规格，尚无完整自动入域调度器。
 
-数学符号是插件简写，定义见[插件目录首页](../README.zh.md)。插件体系处于冻结状态，见[治理指南](../../governance-guide.zh.md#任务扩展与插件)。
+数学符号是插件标准里的简写；插件体系已在 v1.7 退役，任务扩展机制不变。
 
 | 插件、形态与部署 | 核心算子或约束 | 含义、定义与核查 |
 | --- | --- | --- |

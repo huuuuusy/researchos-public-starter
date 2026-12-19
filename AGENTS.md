@@ -133,7 +133,7 @@ The first-pass file and estimated-token limits of each tier are in the [Context 
 | "Process Review or handoff" | `docs/reference/AGENT_PROTOCOL.md`, relevant file in `06_active_context/` or `08_exports/public_starter/` | Summarize pending decisions before any writeback. |
 | "Modify or debug code" | The code map in `docs/system-reference.en.md`, then one public entrypoint and one owner module | Reproduce first, change the owner, and run the matching eval. |
 | "Add my own repeated task" | Task extensions in `docs/governance-guide.en.md`, then `config/extensions/method-comparison.example.json` | Prefer one declarative descriptor; do not add another Work Session, Inbox, or storage path. |
-| "Install the example plugin" | Installing the bundled examples in `docs/governance-guide.en.md` | Run `python3 scripts/manage_plugins.py install method_comparison`, report its local/no-network/no-canonical-write boundary, and verify the generated task. Do not ask the user to copy a manifest. |
+| "Install the example plugin" | Installing the bundled examples in `docs/governance-guide.en.md` | Run `python3 scripts/manage_extensions.py install method_comparison`, report its local/no-network/no-canonical-write boundary, and verify the generated task. Do not ask the user to copy a manifest. |
 | "Check release readiness" | `docs/reference/PUBLIC_RELEASE_CHECKLIST.md`, `docs/reference/SAFE_EXPORT_POLICY.md` | Run validators and look for secrets, local paths, raw corpus, and private material. |
 
 `README.md` is a human overview. Read it when the user asks for project positioning or documentation navigation; it is not required for every task.
@@ -160,7 +160,7 @@ python3 scripts/start_researchos.py --mode dashboard --port 8880
 python3 scripts/start_researchos.py --mode personal-vault --port 8881
 python3 scripts/plan_context.py --list --lang en
 python3 scripts/query_research_agenda.py
-python3 scripts/manage_plugins.py list
+python3 scripts/manage_extensions.py list
 python3 scripts/start_researchos.py --mode public-starter --check --provider codex
 python3 scripts/build_public_starter_data.py --personal-vault --write
 ```

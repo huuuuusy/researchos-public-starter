@@ -12,12 +12,10 @@
 | `python3 scripts/receipt_cli.py --help` | 无需 Dashboard/server，在 Agent 客户端或终端中构建、校验或查看 ContextReceipt/HandoffReceipt JSON。 | 仅使用显式相对文件或 stdin/stdout；不发现材料、不调用 provider、不外发、不写 canonical、不覆盖文件、不签发人类判断。 |
 | `python3 scripts/build_public_starter_data.py --write` | 从虚构 case 文件生成 demo records 和 dashboard 投影。 | 只读取本仓库的示例材料，不读取非 demo 工作区材料。 |
 | `python3 scripts/build_public_starter_data.py --disable-cases --write` | 关闭 demo case 后重新生成数据，同时保留示例文件作为参考。 | 在替换为用户自己的公开安全材料前使用。 |
-| `python3 scripts/plan_context.py <task-id> --lang zh-CN` | 输出 20 个 public-safe task ID 或 13 个兼容别名的最小路线；`--intent-json`、`--prior-receipt-json` 与 `--headless-json` 提供 typed、有边界的任务连续性。 | 只读且 copy-only；route receipt 不授予 mutation、external effect、network、command 或 canonical write。 |
-| `python3 scripts/query_plugin_portfolio.py` | 查询四个非 owning capability groups 及其声明式 contributions，不读取 Dashboard 字段。 | 只提供分组投影；登记、启用或测试通过都不等于 capability admitted。 |
+| `python3 scripts/plan_context.py <task-id> --lang zh-CN` | 输出 20 个 public-safe task ID 或 15 个兼容别名的最小路线；`--intent-json`、`--prior-receipt-json` 与 `--headless-json` 提供 typed、有边界的任务连续性。 | 只读且 copy-only；route receipt 不授予 mutation、external effect、network、command 或 canonical write。 |
 | `python3 scripts/query_research_agenda.py` | 回答当前主导任务数，并返回覆盖与完整性证据。显式视图为 `lead-active`、`lead-all`、`support-active`、`support-all`、`waiting`、`queued`、`conditional`、`paused`、`review`、`unclassified` 与 `all`；旧的 `lead`/`support` 只表示活跃项。 | 从所选议程 Markdown 生成只读投影；缺失或无效的 responsibility fail closed，不从活动推断归属。 |
 | `python3 scripts/validate_task_extensions.py` | 检查扩展 API 版本、读取上限、authority、语言和公开安全字段。 | Fail closed；不会启用或执行扩展。 |
-| `python3 scripts/validate_plugin_standard.py` | 检查显式治理、来源与许可、部署、效果、组合、路由、成熟度证明与退役；加 `--public-root` 检查语义变体一致性。 | Fail closed；不安装、不执行，也不吸收 capability。 |
-| `python3 scripts/manage_plugins.py install method_comparison` | 安装、校验、停用、启用或卸载仓库随附的示例插件。 | 只使用 Git 忽略的本地状态；可逆，不联网、不执行远程代码、不写 canonical memory。 |
+| `python3 scripts/manage_extensions.py install method_comparison` | 安装、校验、停用、启用或卸载仓库随附的任务扩展。 | 只使用 Git 忽略的本地状态；可逆，不联网、不执行远程代码、不写 canonical memory。 |
 | `python3 scripts/plan_evolution.py` | 显示有路径边界的维护候选；只有精确确认 plan ID 后才运行固定安全子集。 | 公开 demo 保持只读；personal-vault checkpoint 仅存本地并由 Git 忽略。 |
 | `python3 scripts/validate_evolution_control.py` | 检查计划、固定步骤、确认、运行模式和公私隔离契约。 | 只报告，不执行维护。 |
 | `python3 scripts/check_all_links.py` | 检查本仓库 内部 Markdown 链接。 | 只报告问题，不改写文档。 |

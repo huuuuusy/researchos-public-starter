@@ -1,9 +1,10 @@
-"""Shared ResearchOS Plugin Standard v1.2 governance contract.
+"""Governance card contract for ResearchOS task extensions.
 
-The host permissions contract answers what code may access.  This module answers
-the separate governance questions for both task-led and capability-led plugins:
-how a contribution is distributed, deployed, composed, routed, admitted, and
-what research effects it may produce.
+Each extension descriptor in config/extensions carries a governance card that
+answers how the contribution is distributed, composed, routed, admitted, and
+what research effects it may produce. The plugin tiers retired in v1.7
+(2026-12-19); only the local, installable extension tier remains. The card keeps
+its v1 data strings (schema_id, prototype ids, the "plugin" placement) until v1.8.
 """
 
 from __future__ import annotations
@@ -17,11 +18,7 @@ SCHEMA_ID = "researchos-plugin-governance-v1"
 ARCHETYPES = frozenset({"task_led", "capability_led"})
 VARIANTS = frozenset({"universal", "private", "public"})
 PARITY_POLICIES = frozenset({"exact", "scoped_variant", "private_only"})
-DEPLOYMENT_BY_TIER = {
-    "foundation_projection": "embedded_foundation",
-    "bundled_capability": "bundled_default_on",
-    "optional_extension": "local_installable",
-}
+DEPLOYMENT_MODE = "local_installable"
 EFFECTS = frozenset({
     "read_only",
     "answer",
@@ -57,9 +54,9 @@ REUSE_POLICIES = frozenset({"native", "link_and_transform"})
 REUSE_MODES = frozenset({"reference_only", "adapted", "composed"})
 SOURCE_KINDS = frozenset({"skill", "repository", "paper", "workflow"})
 DEPENDENCY_MODES = frozenset({"none", "optional", "runtime_required"})
-CURRENT_PLACEMENTS = frozenset({"plugin", "foundation_capability"})
+CURRENT_PLACEMENT = "plugin"
 PROPOSED_ABSORPTION_TARGETS = frozenset({"none", "foundation_capability", "stable_kernel"})
-COMPARISON_TARGETS = frozenset({"current_model_without_capability", "host_without_capability"})
+COMPARISON_TARGET = "current_model_without_capability"
 TASK_COMPARISON_TARGETS = frozenset({"current_model_without_task_workflow"})
 COMPARISON_STATUSES = frozenset({"planned", "evaluated", "stale"})
 CAPABILITY_DELTAS = frozenset({
@@ -69,19 +66,19 @@ CAPABILITY_DELTAS = frozenset({
 CAPABILITY_BURDENS = frozenset({
     "context_cost", "trigger_risk", "maintenance_cost", "dependency_risk", "privacy_risk",
 })
-PLACEMENT_DECISIONS = frozenset({"pending_comparison", "retain_plugin", "retain_foundation", "retire"})
+PLACEMENT_DECISIONS = frozenset({"pending_comparison", "retain_plugin", "retire"})
 HANDOFF_KINDS = frozenset({"capability", "task", "core_route", "workflow"})
 HANDOFF_AVAILABILITY = frozenset({"required", "if_available"})
 TASK_PROJECTION_ROLES = frozenset({"entrypoint", "workflow_adapter", "evaluation_probe"})
 MUTABLE_VERSION_BOUNDARIES = frozenset({"latest", "main", "master", "head", "unknown", "unversioned"})
 
 
-class PluginGovernanceError(ValueError):
-    """Raised when a governance card violates Plugin Standard v1.2."""
+class ExtensionGovernanceError(ValueError):
+    """Raised when an extension governance card violates the contract."""
 
 
-def _fail(source: Path, message: str) -> PluginGovernanceError:
-    return PluginGovernanceError(f"{source}: {message}")
+def _fail(source: Path, message: str) -> ExtensionGovernanceError:
+    return ExtensionGovernanceError(f"{source}: {message}")
 
 
 def _string(value: Any) -> str:
@@ -116,13 +113,10 @@ def _path_ref(value: str, *, root: Path, source: Path, field: str) -> str:
     return path.as_posix()
 
 
-def legacy_governance(
-    *, plugin_id: str, product_tier: str, public_safe: bool, sensitivity_default: str
-) -> dict[str, Any]:
-    """Conservative adapter for third-party/local v1 manifests without v1.1 metadata."""
+def legacy_governance(*, plugin_id: str, public_safe: bool, sensitivity_default: str) -> dict[str, Any]:
+    """Conservative adapter for local descriptors that carry no governance card."""
     sensitivity = "public" if sensitivity_default in {"public", "public_safe"} else "inherit_runtime"
     export_policy = "public_safe" if public_safe else "not_exportable"
-    deployment = DEPLOYMENT_BY_TIER[product_tier]
     return {
         "schema_id": SCHEMA_ID,
         "contract_id": f"researchos.contribution.{plugin_id}",
@@ -139,12 +133,12 @@ def legacy_governance(
             "source_refs": [],
             "external_runtime_dependency": "none",
             "transformation_summary": "Legacy manifest adapted conservatively; provenance has not yet been reviewed.",
-            "current_placement": "foundation_capability" if product_tier == "foundation_projection" else "plugin",
+            "current_placement": CURRENT_PLACEMENT,
             "proposed_absorption_target": "none",
             "absorption_gate": "review_required",
         },
         "capability_value": {
-            "comparison_target": "host_without_capability" if product_tier == "foundation_projection" else "current_model_without_capability",
+            "comparison_target": COMPARISON_TARGET,
             "comparison_status": "planned",
             "expected_deltas": [],
             "expected_burdens": ["maintenance_cost"],
@@ -152,7 +146,7 @@ def legacy_governance(
             "placement_decision": "pending_comparison",
             "retention_rule": "Retain only after a bounded comparison shows value beyond the current model or host baseline.",
         },
-        "deployment_mode": deployment,
+        "deployment_mode": DEPLOYMENT_MODE,
         "effects": {"default_effect": "read_only", "allowed_effects": ["read_only"]},
         "data_policy": {
             "default_sensitivity": sensitivity,
@@ -190,7 +184,6 @@ def validate_governance(
     root: Path,
     source: Path,
     plugin_id: str,
-    product_tier: str,
     enabled: bool,
     result_modes: set[str] | None = None,
     require_explicit: bool = False,
@@ -202,19 +195,15 @@ def validate_governance(
             raise _fail(source, "governance is required for checked-in manifests")
         return legacy_governance(
             plugin_id=plugin_id,
-            product_tier=product_tier,
             public_safe=public_safe,
             sensitivity_default=sensitivity_default,
         )
     if not isinstance(data, dict):
         raise _fail(source, "governance must be an object")
     raw_governance = dict(data)
-    # Product placement is authoritative; retain the old field only as a
+    # Only the local, installable tier remains; the old field is kept as a
     # checked compatibility assertion. Normalized consumers still receive it.
-    expected_deployment = DEPLOYMENT_BY_TIER.get(product_tier)
-    if expected_deployment is None:
-        raise _fail(source, f"unsupported product_tier: {product_tier}")
-    raw_governance.setdefault("deployment_mode", expected_deployment)
+    raw_governance.setdefault("deployment_mode", DEPLOYMENT_MODE)
     raw_governance.setdefault("archetype", "capability_led")
     archetype = _string(raw_governance.get("archetype"))
     if archetype not in ARCHETYPES:
@@ -277,8 +266,8 @@ def validate_governance(
     proposed_absorption_target = _string(lineage.get("proposed_absorption_target"))
     if derivation_mode not in DERIVATION_MODES or reuse_policy not in REUSE_POLICIES:
         raise _fail(source, "governance.lineage has unsupported derivation_mode or reuse_policy")
-    if dependency_mode not in DEPENDENCY_MODES or current_placement not in CURRENT_PLACEMENTS:
-        raise _fail(source, "governance.lineage has unsupported dependency or current placement")
+    if dependency_mode not in DEPENDENCY_MODES:
+        raise _fail(source, "governance.lineage has an unsupported external runtime dependency")
     if proposed_absorption_target not in PROPOSED_ABSORPTION_TARGETS:
         raise _fail(source, "governance.lineage has an unsupported proposed absorption target")
     if lineage.get("absorption_gate") != "review_required":
@@ -328,11 +317,8 @@ def validate_governance(
         composed_sources = [ref for ref in normalized_sources if ref["reuse_mode"] == "composed"]
         if len(unique_sources) < 2 or len(composed_sources) < 2:
             raise _fail(source, "composed_external lineage requires at least two distinct composed sources")
-    expected_placement = "foundation_capability" if product_tier == "foundation_projection" else "plugin"
-    if current_placement != expected_placement:
-        raise _fail(source, f"governance.lineage.current_placement must be {expected_placement} for {product_tier}")
-    if archetype == "task_led" and product_tier == "foundation_projection":
-        raise _fail(source, "task_led plugins cannot use the foundation_projection tier")
+    if current_placement != CURRENT_PLACEMENT:
+        raise _fail(source, f"governance.lineage.current_placement must be {CURRENT_PLACEMENT}")
 
     normalized_capability_value: dict[str, Any] | None = None
     normalized_task_contract: dict[str, Any] | None = None
@@ -357,11 +343,10 @@ def validate_governance(
         )
         placement_decision = _string(capability_value.get("placement_decision"))
         retention_rule = _string(capability_value.get("retention_rule"))
-        if comparison_target not in COMPARISON_TARGETS or comparison_status not in COMPARISON_STATUSES:
-            raise _fail(source, "governance.capability_value has an unsupported comparison target or status")
-        expected_target = "host_without_capability" if product_tier == "foundation_projection" else "current_model_without_capability"
-        if comparison_target != expected_target:
-            raise _fail(source, f"governance.capability_value.comparison_target must be {expected_target} for {product_tier}")
+        if comparison_status not in COMPARISON_STATUSES:
+            raise _fail(source, "governance.capability_value has an unsupported comparison status")
+        if comparison_target != COMPARISON_TARGET:
+            raise _fail(source, f"governance.capability_value.comparison_target must be {COMPARISON_TARGET}")
         if set(expected_deltas) - CAPABILITY_DELTAS or set(expected_burdens) - CAPABILITY_BURDENS:
             raise _fail(source, "governance.capability_value uses unsupported delta or burden ids")
         value_evidence = [
@@ -371,10 +356,6 @@ def validate_governance(
             raise _fail(source, "evaluated capability value requires at least one delta and evidence ref")
         if placement_decision not in PLACEMENT_DECISIONS or not retention_rule:
             raise _fail(source, "governance.capability_value requires a supported placement decision and retention rule")
-        if placement_decision == "retain_foundation" and product_tier != "foundation_projection":
-            raise _fail(source, "only foundation_projection may use retain_foundation")
-        if placement_decision == "retain_plugin" and product_tier == "foundation_projection":
-            raise _fail(source, "foundation_projection cannot use retain_plugin")
         normalized_capability_value = {
             "comparison_target": comparison_target,
             "comparison_status": comparison_status,
@@ -397,7 +378,7 @@ def validate_governance(
         task_id = _string(task_contract.get("task_id"))
         user_job = _string(task_contract.get("user_job"))
         if task_id != plugin_id or not ID_PATTERN.fullmatch(task_id):
-            raise _fail(source, "governance.task_contract.task_id must equal the plugin id")
+            raise _fail(source, "governance.task_contract.task_id must equal the extension id")
         if not user_job:
             raise _fail(source, "governance.task_contract.user_job is required")
         task_lists = {
@@ -443,8 +424,8 @@ def validate_governance(
         }
 
     deployment = _string(governance.get("deployment_mode"))
-    if deployment != expected_deployment:
-        raise _fail(source, f"governance.deployment_mode must be {expected_deployment} for {product_tier}")
+    if deployment != DEPLOYMENT_MODE:
+        raise _fail(source, f"governance.deployment_mode must be {DEPLOYMENT_MODE}")
     effects = _exact_fields(governance.get("effects"), source, "effects", {"default_effect", "allowed_effects"})
     allowed_effects = _strings(effects.get("allowed_effects"), source, "effects.allowed_effects")
     default_effect = _string(effects.get("default_effect"))
@@ -536,7 +517,7 @@ def validate_governance(
             seen_task_ids.add(normalized["task_id"])
             normalized_task_projections.append(normalized)
     elif normalized_composition["provides"] != [plugin_id]:
-        raise _fail(source, "task_led plugins must provide exactly their single task id")
+        raise _fail(source, "task_led extensions must provide exactly their single task id")
 
     routing = _exact_fields(
         governance.get("routing"), source, "routing",

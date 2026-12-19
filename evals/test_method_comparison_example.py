@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import plan_context
-from researchos_data.plugin_lifecycle import apply_action
+from researchos_data.extension_lifecycle import apply_action
 from researchos_data.task_extensions import TaskExtensionError, load_task_extensions
 
 PACKAGE = Path('docs/plugins/method-comparison')

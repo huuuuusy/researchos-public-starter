@@ -27,29 +27,9 @@ This contract defines the gate for adding a new ReSearchOS asset class, material
 
 Add a new category only when it changes how the researcher judges, acts, validates, or allocates resources. If it is only another input file, keep it under material intake. If it becomes a repeated operating object, promote it through the extension ladder below.
 
-## Plugin Host v1
+## Plugin Host (retired)
 
-`researchos-plugin-v1` is the shared host contract for reviewed public-safe plugins and ignored local manifests. Its schema is [researchos-plugin-v1.schema.json](researchos-plugin-v1.schema.json), reviewed manifests belong in `config/plugins/`, local manifests belong in the Git-ignored `config/plugins.local/`, and `python3 scripts/validate_plugins.py` is the fail-closed gate.
-
-This repository loads only declarative, public-safe manifests without network, command, canonical-write, private-path, or private-state access. Registry summaries omit source paths and permission details. V1 does not execute arbitrary plugin JavaScript or create new workspaces, result modes, storage owners, or writeback routes.
-
-Existing `researchos-task-extension-v1` descriptors remain the current runtime input. The Plugin Host normalizes them into a `tasks` contribution and verifies output equivalence, so the host contract does not introduce a second task definition or change user-visible routes.
-
-### Candidate Adapter Port
-
-A plugin may register reviewed `candidate_types`, but a manifest does not load the implementation. A statically reviewed first-party adapter owns domain normalization, generation, preview metadata, withdraw/resolve calls, and domain copy. Before a record enters Review it becomes `CandidateEnvelope` v1; Unified Inbox and Codex handoff consume that envelope rather than branching on raw plugin fields.
-
-The first proven implementation is `material_pipeline`, covering material intake, material upgrade, and research scout candidates. It reuses the existing Review, endpoint, storage-key, archive, and confirmation semantics. Disabling it removes its contribution without creating another state system. Public availability does not grant durable writeback: the public server keeps the fail-closed canonical-write boundary.
-
-Candidate adapters must be present in the reviewed runtime registry, behavior-tested, and declared in plugin ownership validation. If adding a candidate type requires a new core Inbox branch, the envelope is incomplete or the change requires C3 kernel review.
-
-### Work Item And Inline Action Port
-
-Plugin v1.1 adds a backward-compatible `work_item_providers` contribution. A provider maps one domain projection into the shared `Project -> current Commitment` shape; it does not create another project database. The kernel owns attention states and action risk language, while the plugin owns domain states, stable identity, responsibility, source references, and next-step content.
-
-Projection reads are not raw access to the Dashboard object. Each manifest projection declares `researchos-projection-envelope-v1`, sensitivity, freshness, and an exact field export map; the host returns `ready / empty / error` and withholds payload on an unknown or denied contract. UI slots declare both a legacy routing alias and one canonical `surface.region` coordinate. Referenced actions must belong to the same canonical surface, so a capability cannot quietly attach a Review or Start mutation to another screen.
-
-If an action declares any v1.1 field, it must declare the complete contract: `confirmation_mode`, `risk`, `write_scope`, `reversible`, and `public_behavior`. `inline` requires a reviewed `platform_registered` handler. In this repository, the Research Agenda is a fictional Work Item projection: `Start with Codex` produces a copy-ready handoff and never starts a local or remote executor, while scheduling and completion controls remain `demo_only` and never mutate packaged data.
+The `researchos-plugin-v1` host, its reviewed manifests under `config/plugins/`, the candidate-adapter and work-item ports, and the plugin validators retired with the plugin system in v1.7. Task extensions below keep their governance card ([Plugin Governance v1](researchos-plugin-governance-v1.schema.json), whose schema id and `docs/plugins/<extension>/` README paths migrate in v1.8) and are installed with `python3 scripts/manage_extensions.py`. In this repository a Codex handoff produces a copy-ready handoff and never starts a local or remote executor.
 
 ## Executable Task Extension Port
 

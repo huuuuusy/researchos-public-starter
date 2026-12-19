@@ -27,29 +27,9 @@ exportable_to:
 
 新增类别不是“多建一个文件夹”。只有当它改变研究者如何判断、行动、验证或分配资源时，才值得成为 ReSearchOS 的新类别。如果它只是另一个输入文件，先走材料接入；如果它反复出现并需要稳定操作，再按扩展阶梯升级。
 
-## Plugin Host v1
+## Plugin Host（已退役）
 
-`researchos-plugin-v1` 是公开安全插件和本地忽略 manifest 共用的宿主合同。Schema 是 [researchos-plugin-v1.schema.json](researchos-plugin-v1.schema.json)；经过审查的 manifest 放在 `config/plugins/`；机器或个人专用 manifest 放在 Git 忽略的 `config/plugins.local/`；`python3 scripts/validate_plugins.py` 是默认拒绝的验证门。
-
-本仓库只加载声明式、`public_safe` 且不申请网络、命令、canonical 写入、私有路径或私有状态权限的 manifest。Registry summary 不暴露来源路径和权限细节。V1 不执行任意插件 JavaScript，也不创建新工作区、结果模式、storage owner 或写回路线。
-
-现有 `researchos-task-extension-v1` 仍是当前运行时输入。Plugin Host 只把它规范化为 `tasks` contribution，并核验输出等价，因此不会形成第二套任务定义，也不会改变用户可见路由。
-
-### Candidate Adapter 端口
-
-插件可以登记经过审查的 `candidate_types`，但 manifest 不负责加载实现。静态加载、经过源码审查的 first-party adapter 拥有领域规范化、生成、预览元数据、撤回/解决调用和领域文案。记录进入 Review 前必须变成 `CandidateEnvelope` v1；Unified Inbox 与 Codex handoff 只消费 envelope，不按插件原始字段增加分支。
-
-首个已验证实现是 `material_pipeline`，覆盖材料接入、材料升级与 research scout candidate。它复用现有 Review、endpoint、storage key、archive 和确认语义；禁用后只移除自身 contribution，不创建另一套状态系统。公开可用不等于取得长期写回权限：公开 server 继续在 canonical write 边界 fail closed。
-
-Candidate adapter 必须进入经过审查的 runtime registry，具备行为测试，并由 plugin ownership validation 声明。若新增 candidate type 仍要求修改核心 Inbox branch，说明 envelope 不完整，或该改动应进入 C3 kernel review。
-
-### Work Item 与原位动作端口
-
-Plugin v1.1 以向后兼容方式增加 `work_item_providers` contribution。Provider 把一个领域投影映射为共享的 `Project -> current Commitment` 形状，不创建第二套项目数据库。内核拥有注意力状态与动作风险语言；插件拥有领域状态、稳定 identity、责任、来源引用和下一步内容。
-
-Projection 读取不是对 Dashboard 整体对象的原始访问。每项 manifest projection 都声明 `researchos-projection-envelope-v1`、敏感度、新鲜度和精确字段导出表；未知或被拒绝的合同只返回 `ready / empty / error` 中的受限状态，不提供 payload。UI slot 同时声明旧 routing alias 与唯一 canonical `surface.region` 坐标；引用的 action 必须属于同一 canonical surface，插件不能把 Review 或 Start mutation 暗中挂到另一屏。
-
-Action 一旦声明任一 v1.1 字段，就必须完整声明 `confirmation_mode`、`risk`、`write_scope`、`reversible` 和 `public_behavior`。`inline` 必须由经过审查的 `platform_registered` handler 执行。本仓库的 Research Agenda 只是虚构 Work Item 投影：`交给 Codex` 只生成可复制交接，不启动本地或远程执行器；排期与完成控件保持 `demo_only`，绝不修改打包数据。
+`researchos-plugin-v1` 宿主、`config/plugins/` 下经审查的 manifest、candidate adapter 与 work item 端口，以及插件校验器，已随插件体系在 v1.7 退役。下面的任务扩展保留治理卡（[Plugin Governance v1](researchos-plugin-governance-v1.schema.json)，其 schema id 与 `docs/plugins/<extension>/` 的 README 路径在 v1.8 迁移），用 `python3 scripts/manage_extensions.py` 安装。本仓库的 Codex 交接只生成可复制交接，不启动本地或远程执行器。
 
 ## 可执行任务扩展端口
 

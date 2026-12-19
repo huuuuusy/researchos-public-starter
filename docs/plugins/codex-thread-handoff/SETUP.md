@@ -13,8 +13,8 @@ status: active
 From the ResearchOS repository:
 
 ```bash
-python3 scripts/manage_plugins.py install codex_thread_handoff
-python3 scripts/manage_plugins.py status codex_thread_handoff
+python3 scripts/manage_extensions.py install codex_thread_handoff
+python3 scripts/manage_extensions.py status codex_thread_handoff
 ```
 
 This establishes only the task contract.

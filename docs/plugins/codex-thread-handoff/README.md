@@ -67,7 +67,7 @@ reading must not depend on locating or starting the Codex CLI executable.
 Install locally and reversibly:
 
 ```bash
-python3 scripts/manage_plugins.py install codex_thread_handoff
+python3 scripts/manage_extensions.py install codex_thread_handoff
 ```
 
 `disable`, `enable` and `uninstall` take the same id; see
@@ -91,7 +91,6 @@ Run:
 ```bash
 python3 scripts/validate_task_extensions.py
 python3 -m unittest evals.test_codex_thread_handoff_extension
-python3 scripts/validate_plugin_standard.py
 ```
 
 Then follow [SETUP.md](SETUP.md) and verify the connector contract with a thread
@@ -124,7 +123,7 @@ prototype in the technical report at lower burden—or if real use shows no net 
 
 The pseudocode, control flow and implementation boundary for this function are given below. The extension, bridge contract and readiness checks define connector use. The host performs the read; pagination and redaction obligations remain part of that method contract. Installation alone does not establish a ready connector.
 
-Symbols are plugin shorthand defined in the [plugin directory README](../README.md). The plugin system is frozen; see the [governance guide](../../governance-guide.en.md#task-extensions-and-plugins).
+Symbols are shorthand from the plugin standard, which retired with the plugin system in v1.7; the task-extension mechanism is unchanged.
 
 | Plugin, form and deployment | Core operator or constraint | Meaning, definitions and checks |
 | --- | --- | --- |
