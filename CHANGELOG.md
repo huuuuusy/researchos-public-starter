@@ -6,6 +6,30 @@ The format follows the spirit of [Keep a Changelog](https://keepachangelog.com/e
 
 The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
 
+## [Unreleased]
+
+Release candidate `v1.6.0-rc.1`. `ros` here stays copy-only, so the review-card fixes show only in a private install. See the [V1.6 release notes](docs/releases/v1.6.0.md).
+
+### Added
+
+- A basis line may name another judgment as its premise; the later judgment holds only while the premise was admitted or confirmed and its own basis is current, and `ros recheck` shows which judgments wait on it.
+- An optional `Revisit` line on a judgment block raises one item when the card section it watches changes; it only proposes and never resumes the work.
+- `scripts/ros_page.py` writes one self-contained HTML status file grouped as `ros today` groups it; it cannot confirm or schedule.
+
+### Changed
+
+- A commitment's pinned version no longer covers its fact fields, so routine status writeback does not unpin the judgments that cite it.
+- A confirmed field value is not asked again; a recheck whose judgment is gone closes unless a live judgment shares the basis; deleting a `Revisit` line becomes a question.
+- A relayed `ros decide` is recorded as relayed: a defer as a proposal not in effect, a cancel or confirm as not applied; in a private install, relayed admissions are labelled.
+- `ros context` and `ros state` mark judgments awaiting recheck and those kept as history only.
+- The first run helps a user with the task they bring before any setup; the web Dashboard is deprecated and will be removed in v1.7.
+
+### Fixed
+
+- Review cards carry each item's block and basis versions, recheck each item after the answer and before it runs, count a non-zero step as failed, and pre-tick only line-end whitespace or final blank-line differences.
+- `ros decide … confirm` rereads the current value; a confirmed field edited between sessions is raised again.
+- Unreadable basis fragments are reported and refused; a block ends at the next block header; a judgment id declared twice binds to neither block; three premise and revisit semantics from review.
+
 ## [1.5.0] - 2026-12-11
 
 Tagged `v1.5.0`. Documentation, figures and first-run instructions only: `ros` and its outputs are unchanged, `ros` here stays copy-only, and the rules for judgments and admission are unchanged. See the [V1.5 release notes](docs/releases/v1.5.0.md).

@@ -29,6 +29,7 @@
 ## 背景
 
 - [技术报告](technical-report.zh.md)（[中文 PDF](technical-report.zh.pdf) · [English PDF](technical-report.en.pdf)）：想知道架构为什么是这样、有什么证据支持时读。它包含正文第 1–8 节与附录 A–B；[补充说明 1–6](technical-report-supplement.zh.md) 放在 PDF 之外。报告描述的是原型，未经同行评审；实际行为仍由现行合同、几份指南和发布门禁约束。
+- [V1.6 发布说明](releases/v1.6.0.zh.md)：判断可以以另一条判断为前提，搁置的选项在所盯记录变了时重新提起，状态写回不再解开判断的钉，修复复核卡与字段确认，Dashboard 进入弃用。
 - [V1.5 发布说明](releases/v1.5.0.zh.md)：四步的首次上手、重新剪辑的 README、安装与隐私细节移入用户手册、首图动图先给完整画面。
 - [V1.4 发布说明](releases/v1.4.0.zh.md)：`ros recheck` 把依据已变化的判断分组并列出改了什么；依据可以只写卡片的一节；承诺字段里的 `#` 照原文读。
 - [V1.3 发布说明](releases/v1.3.0.zh.md)：从纠正里长出来的做法，写进流程的手艺，跨项目带出，清理，以及技术报告 V13。
