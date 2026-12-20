@@ -20,7 +20,7 @@ Tagged `v1.8.0`. Judgment-class fields follow the same rule as judgment blocks. 
 
 ### Removed
 
-- `scripts/ros_page.py`; the projection-envelope, action-feedback and client-shell contracts; 32 unreferenced architecture figures from reports V11, V12 and V14.
+- `scripts/ros_page.py`; the projection-envelope, action-feedback and client-shell contracts; 48 architecture figures from reports V11 to V16 that nothing references any more.
 
 ## [1.7.0] - 2026-12-19
 
