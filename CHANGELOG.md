@@ -6,6 +6,22 @@ The format follows the spirit of [Keep a Changelog](https://keepachangelog.com/e
 
 The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
 
+## [1.8.0] - 2026-12-20
+
+Tagged `v1.8.0`. Judgment-class fields follow the same rule as judgment blocks. See the [V1.8 release notes](docs/releases/v1.8.0.md), which say what a V1.7 vault sees on its first `ros today`.
+
+### Changed
+
+- Every value of `state`, `priority`, `responsibility`, `question` and `judgments` needs a confirmation record; values without one are listed in `ros today` and `ros close`, merged per commitment, and field changes are tracked across sessions.
+- Plugin wording is renamed to extension wording: `docs/plugins/` becomes `docs/extensions/` and the governance schema becomes `researchos-extension-governance-v1`; old descriptor strings are mapped on read until v1.9.
+- `ros_demo --init` records the sample fields as set-up, so the first `ros today` matches v1.7.
+- New logo, a one-stroke open circle.
+- Technical report V17 replaces V16, with `docs/figures/capture_tracking.py`, the script that captures its Section 4 output.
+
+### Removed
+
+- `scripts/ros_page.py`; the projection-envelope, action-feedback and client-shell contracts; 32 unreferenced architecture figures from reports V11, V12 and V14.
+
 ## [1.7.0] - 2026-12-19
 
 Tagged `v1.7.0`. `ros` and an agent client are the only way in; `ros` here stays copy-only. See the [V1.7 release notes](docs/releases/v1.7.0.md), which say what to change in a V1.6 vault.

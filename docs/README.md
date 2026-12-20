@@ -29,6 +29,7 @@ The documents are listed in the order a newcomer needs them. Read the one that a
 ## Background
 
 - [Technical report](technical-report.en.md) ([English PDF](technical-report.en.pdf) · [Chinese PDF](technical-report.zh.pdf)): read it when you want to know why the architecture looks this way and what evidence supports it. It has Sections 1–7 and Appendices A–B, and [Supplementary Notes 1–6](technical-report-supplement.en.md) are kept outside the PDFs. The report describes the prototype and has not been peer reviewed; current contracts, the guides and the release gates govern actual behavior.
+- [V1.8 release notes](releases/v1.8.0.md): judgment-class fields need a confirmation record; plugin wording renamed to extensions; `ros_page.py` removed; new logo; technical report V17.
 - [V1.7 release notes](releases/v1.7.0.md): the Dashboard, the attention schedule and the plugin system removed; Today derived from the research portfolio alone; what to change in a V1.6 vault.
 - [V1.0 release notes](releases/v1.0.0.md): what V1.0 includes and what remains limited.
 - Every other release has its notes in [releases/](releases/) and a summary in the [changelog](../CHANGELOG.md).
