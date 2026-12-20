@@ -20,7 +20,7 @@ keywords:
   - research-memory
 preferred-citation:
   type: report
-  title: "ReSearchOS: Handing Research Judgments Back When Their Sources Change"
+  title: "ReSearchOS: Maintaining Research Judgments as Their Sources Change"
   authors:
     - family-names: "Hu"
       given-names: "Shiyu"

@@ -277,7 +277,7 @@ def _basis_rows(snapshot, judgment) -> list:
 
 def relayed_only(judgment, ledger_state) -> bool:
     """This version of the block was admitted only on an agent's relay, never by the researcher at the terminal
-    nor confirmed by her since (v1.7, Shiyu 12-18 ①: 239 of 388 admissions were relayed, the upstream inlet)."""
+    nor confirmed by the researcher since (v1.7: relayed admission is the upstream inlet)."""
     accepted = lambda key: judgment.block_hash in ledger_state.get(key, {}).get(judgment.id, set())
     return accepted("relayed_judgments") and not accepted("own_admitted_judgments") and not accepted("confirmed_judgments")
 
@@ -295,7 +295,7 @@ def judgment_status(snapshot, judgment) -> str:
 def basis_groups(snapshot) -> dict:
     """source ref -> [(judgment, every changed source of that judgment)] for each judgment whose basis
     changed or was never pinned, largest group first; a judgment with two changed sources is in both.
-    One question per source instead of one per judgment (12-01: 80 of 152 open items were these)."""
+    One question per source instead of one per judgment, since these items tend to dominate the open list."""
     groups: dict = {}
     for judgment in sorted((j for j in snapshot.judgments.values() if not j.historical), key=lambda j: j.id):
         stale = tuple(dict.fromkeys(ref for _, ref, _, state in _basis_rows(snapshot, judgment)
@@ -449,7 +449,7 @@ def _verified_age(commitment, today: date) -> tuple | None:
 
 def awaiting_result(commitment, today: date) -> bool:
     """A waiting item with a full YYYY-MM-DD target_date (a public result day) does not go stale before that
-    day; from that day on the usual stale_after_days rule applies (Shiyu 12-19)."""
+    day; from that day on the usual stale_after_days rule applies (v1.8)."""
     target = commitment.get("target_date")
     if commitment.state != "waiting" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", target):
         return False

@@ -95,7 +95,7 @@ class Ledger:
         self.cache_path = self.path.with_name(f"{stem}.snapshot-cache.json")
         self.candidates_path = self.path.with_name(f"{stem}.candidates.jsonl")
         # The text each basis version was pinned against, so a later change can be shown, not just
-        # announced (12-01: 45 of 104 changed pins matched no commit and could only be re-confirmed blind).
+        # announced; a pin that matches no commit could otherwise only be re-confirmed blind.
         self.basis_texts_path = self.path.with_name(f"{stem}.basis-texts.jsonl")
         self.lock_path = lock_path_for(self.path)
 
