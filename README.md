@@ -86,12 +86,12 @@ This is V1.8, released as `v1.8.0` on 2026-12-20 (see the [V1.8 release notes](d
 
 The technical report and this repository are archived together on Zenodo, in one record that Zenodo lists as software under the title "ReSearchOS Public Starter". Please cite them with the DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799), which always resolves to the latest archived version; the Zenodo record lists the DOI of each version.
 
-> Hu, S. (2026). *ReSearchOS: Handing Research Judgments Back When Their Sources Change* (Technical report). Zenodo. https://doi.org/10.5281/zenodo.23769799
+> Hu, S. (2026). *ReSearchOS: Maintaining Research Judgments as Their Sources Change* (Technical report). Zenodo. https://doi.org/10.5281/zenodo.23769799
 
 ```bibtex
 @misc{hu2026researchos,
   author       = {Hu, Shiyu},
-  title        = {{ReSearchOS}: Handing Research Judgments Back When Their Sources Change},
+  title        = {{ReSearchOS}: Maintaining Research Judgments as Their Sources Change},
   howpublished = {Technical report (not peer reviewed), Zenodo},
   year         = {2026},
   doi          = {10.5281/zenodo.23769799},
