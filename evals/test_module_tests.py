@@ -28,6 +28,7 @@ EXEMPT = {
     "researchos_kernel/judgments.py": "covered by test_ros_kernel.py",
     "researchos_kernel/ledger.py": "covered by test_requirement_ledger.py and test_ros_kernel.py",
     "researchos_kernel/messages.py": "covered by test_ros_kernel.py",
+    "researchos_kernel/rule_files.py": "covered by test_ros_kernel.py (rule files edited without admission)",
     "researchos_kernel/rules.py": "covered by test_ros_kernel.py, including a JSON-only second rule of an existing kind",
     "researchos_kernel/scope.py": "covered by test_scope_axis.py and test_ros_kernel.py",
     "researchos_kernel/triage.py": "covered by test_ros_kernel.py (`ros today` triage)",

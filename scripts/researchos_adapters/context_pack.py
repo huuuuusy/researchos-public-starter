@@ -11,6 +11,7 @@ limit by itself is delivered as its header, Agent Summary and table of contents,
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import sys
 import uuid
@@ -25,10 +26,22 @@ from .markdown_repo import HEADING, UNLABELED, heading_key, section_text, split_
 DELIVERABLE = {"public", "internal"}
 
 
+# Set by an agent client in the shells it starts. Any of them makes an answer the agent's, even on a pseudo-terminal.
+# Its absence is no proof of a person: an agent can clear its own environment.
+AGENT_MARKERS = {"CLAUDECODE": "claude_code", "CODEX_THREAD_ID": "codex", "GEMINI_CLI": "gemini_cli"}
+
+
+def terminal_channel() -> tuple:
+    """(whether an answer typed here is the researcher's, the channel as evidence, the agent marker found)."""
+    marker = next((name for name in AGENT_MARKERS if os.environ.get(name)), "")
+    tty = sys.stdin.isatty() and sys.stderr.isatty()
+    return tty and not marker, f"channel:{'tty' if tty else 'non_tty'}" + (f",{AGENT_MARKERS[marker]}" if marker else ""), marker
+
+
 def terminal_confirms(ref: str, label: str, destination: str, lang: str) -> bool:
     """Soul §4: sensitive material needs the researcher's own confirmation on this machine. A flag
     the session Agent types is not that; an interactive terminal answer is."""
-    if not (sys.stdin.isatty() and sys.stderr.isatty()):
+    if not terminal_channel()[0]:
         return False
     # ros context prints the card in this terminal; ros run puts it in the task packet for its executor.
     sys.stderr.write(t(lang, "context.ask.packet" if destination else "context.ask", ref=ref, label=label, destination=destination))

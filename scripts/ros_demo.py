@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import re
 import shutil
 import sys
@@ -29,11 +30,13 @@ import tempfile
 from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import ros  # noqa: E402
+from researchos_adapters.context_pack import AGENT_MARKERS  # noqa: E402
 
 DEMO = ROOT / "examples" / "scheduler-demo"
 DEMO_ZH = ROOT / "examples" / "scheduler-demo-zh"
@@ -116,13 +119,15 @@ NARRATION = {
 
 
 def run(root: Path, *argv: str, lang: str = "en", answer: str = "") -> str:
-    """Run ros once. With ``answer``, the demo types that reply at the terminal prompt for the researcher."""
+    """Run ros once. With ``answer``, the demo types that reply at the terminal prompt for the researcher, who is
+    fictional here: the marker of an agent client that started the demo is set aside, or ros would call it the agent's."""
     buffer, prompt = io.StringIO(), Terminal()
     saved = sys.stdin, sys.stderr
     if answer:
         sys.stdin, sys.stderr = Terminal(answer + "\n"), prompt
+    environment = {name: value for name, value in os.environ.items() if not answer or name not in AGENT_MARKERS}
     try:
-        with redirect_stdout(buffer):
+        with redirect_stdout(buffer), patch.dict(os.environ, environment, clear=True):
             ros.main(["--root", str(root), "--today", TODAY, "--lang", lang, *argv])
     finally:
         sys.stdin, sys.stderr = saved

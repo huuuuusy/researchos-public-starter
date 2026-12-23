@@ -86,7 +86,9 @@ def _items(result, config: dict, today: date, only_commitment: str) -> dict:
         # HJ-12: a judgment-class field written directly is waiting for the researcher's confirmation,
         # not for a check that stopped holding. Confirming is the first action offered; cancelling it
         # is possible but is a decision to leave the write unconfirmed, and says so.
-        field = str(registration.get("binding", "")).startswith("field:")
+        # A rule file changed without admission waits for the same two answers.
+        subject = str(registration.get("binding", ""))
+        field = subject.startswith(("field:", "rule:"))
         options = [{"label": t(lang, "field.opt.confirm"), "action": f"ros decide {issue_id[:10]} confirm"}] if field else []
         options += [{"label": t(lang, "field.opt.cancel") if field else t(lang, "held.opt.cancel"),
                      "action": f"ros decide {issue_id[:10]} cancel --reason {t(lang, 'ph.reason')}"},
@@ -95,7 +97,7 @@ def _items(result, config: dict, today: date, only_commitment: str) -> dict:
         grouped.setdefault(cid, []).append(_row(
             issue_id, state, today, commitment, rule_id=registration.get("rule_id", ""),
             summary=state.get("summary", "") or registration.get("binding", ""),
-            details=[t(lang, "field.detail" if field else "held.detail")],
+            details=[t(lang, "rule.detail" if subject.startswith("rule:") else "field.detail" if field else "held.detail")],
             options=options, consequence=0, only_you=True))
     for rows in grouped.values():
         rows.sort(key=lambda r: (r["due_days"] if r["due_days"] is not None else 10**6, -r["consequence"],

@@ -31,7 +31,7 @@ import hashlib
 import json
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from .atomic_files import append_text, atomic_write_text, lock_path_for, runtime_state_transaction
@@ -79,6 +79,32 @@ def binding(issue_id: str = "", generation: int = 0, attempt_id: str = "", rule_
     return {"issue_id": issue_id, "occurrence_id": digest([issue_id, generation]) if issue_id else "",
             "generation": generation, "attempt_id": attempt_id, "rule_version": rule_version,
             "purpose_version": purpose_version, "source_version_vector": source_version_vector}
+
+
+# Requirements the kernel registers itself, closed by a decision and not by a rule's check: the previous spec that
+# cannot be recomputed (D5), a judgment-class field (HJ-12) and a rule file written without admission.
+SELF_REGISTERED = ("spec:", "field:", "rule:")
+
+
+def held_by_date(state: dict, today: date) -> bool:
+    """Put off by the researcher's decision to a date or trigger that has not come: a source that changes
+    meanwhile does not end it. Its read digest stays the earlier one, so once due it is raised on the newer source."""
+    trigger = state.get("reopen_trigger", "") if state["status"] == "waiting" else \
+        f"date:{state.get('deferred_until', '')}" if state["status"] == "deferred" else ""
+    if trigger.startswith("date:"):
+        return trigger[5:] > today.isoformat()
+    return trigger.startswith("event:") or trigger == "next_specification"
+
+
+def requirement_key(binding_key: str) -> str:
+    """The scope key a requirement is about: judgment:, commitment: as is; an edge by its source node;
+    a field confirmation by the commitment whose field it is (HJ-12)."""
+    kind, _, rest = binding_key.partition(":")
+    if kind == "edge":
+        return rest.split("|", 1)[0]
+    if kind == "field":
+        return "commitment:" + rest.split("#", 1)[0]
+    return binding_key
 
 
 def requirement_binding(issue_id: str, state: dict, registration: dict) -> dict:
@@ -366,11 +392,22 @@ class Ledger:
                                                  ensure_ascii=False))
         ledger = self.read_ledger()
         saved = {"digest": cursor["digest"], "at": cursor.get("at", ""), "point_id": cursor.get("point_id", ""),
-                 "records": len(self.records())}
+                 "records": len(self.records()), "rule_files": cursor.get("rule_files", {})}
         previous = ledger["observation_cursors"].get(CURSOR_KEY) or {}
-        if {k: previous.get(k) for k in ("digest", "at")} != {k: saved[k] for k in ("digest", "at")} \
+        if any(previous.get(k) != saved[k] for k in ("digest", "at", "rule_files")) \
                 or "coordination_series" not in ledger:
             ledger["observation_cursors"][CURSOR_KEY] = saved
+            self._write_ledger(ledger)
+
+    def accept_rule_file(self, name: str, sha: str) -> None:
+        """The version of a rule file (its digest, "" when it is gone) that was admitted or confirmed: a boundary
+        opens a confirmation for any other. It is kept in the ledger, not in the cache, so losing the cache does not
+        accept a change. Before the first boundary nothing is recorded. Caller holds the lock."""
+        ledger = self.read_ledger()
+        accepted = (ledger["observation_cursors"].get(CURSOR_KEY) or {}).get("rule_files")
+        if accepted is not None and accepted.get(name, "") != sha:
+            accepted.pop(name, None)
+            accepted.update({name: sha} if sha else {})
             self._write_ledger(ledger)
 
     # -- derived state -------------------------------------------------------------------------------

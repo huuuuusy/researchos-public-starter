@@ -47,7 +47,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
                                              MERGED_FIELDS, card_items, card_marker, change_rows as _change_rows, keep_texts, recheck_card, render_close, reconfirm_by_source, recheck_view,
                                              render_changes as _render_changes)
-from researchos_adapters.context_pack import build_context_pack, excluded_notes, pack_notes  # noqa: E402
+from researchos_adapters.context_pack import build_context_pack, excluded_notes, pack_notes, terminal_channel  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
 from researchos_adapters.writeback import (WritebackError, closed_episode, episode_state_of,  # noqa: E402
                                           landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm)
@@ -64,7 +64,9 @@ from researchos_kernel.admission_state import initial_admission_state, transitio
 from researchos_kernel.candidate_envelope import normalize_candidate_envelope  # noqa: E402
 from researchos_adapters.filesystem_staging import (FilesystemStagingError, begin_canonical_staging,  # noqa: E402
                                                   rollback_artifact_mutation)
-from researchos_kernel.rules import PURPOSE_VERSION, judgment_status, load_rules, relayed_only, write_class  # noqa: E402
+from researchos_kernel.rule_files import reads as rule_file_reads, rule_files  # noqa: E402
+from researchos_kernel.rules import (PURPOSE_VERSION, RULES_RELATIVE, judgment_status, load_rules, relayed_only,  # noqa: E402
+                                     write_class)
 from researchos_kernel import scope as scope_axis  # noqa: E402
 from researchos_kernel.triage import DEADLINE_SOON_DAYS, triage  # noqa: E402
 
@@ -1043,6 +1045,7 @@ def _admit_rule_revision(ctx: Context, args, candidate_id: str) -> int:
                                    f"decision channel {channel[0]} ({channel[1]}); "
                                    f"the candidate's own checks were not evaluated")
             _record_candidate_state(ctx, stored, admission, receipt_id=receipt.get("receipt_id", ""))
+            ctx.ledger.accept_rule_file(path.name, hashlib.sha256(new_text.encode("utf-8")).hexdigest())
         receipt, _ = _land(ctx, decision, relative, new_text, now_sha or None, record,
                            what=f"rule revision {descriptor['id']}")
     ctx.refresh()
@@ -1234,13 +1237,14 @@ def _decision_channel(lang: str, how: str, object_id: str, declinable: bool = Fa
     Soul §1: only the researcher decides, so
     `researcher_decision` is recorded only when the researcher answered on this machine's
     terminal. Anything else — an agent relaying a chat confirmation, a script — is what it is:
-    a decision asserted by whoever ran ros, with the channel written down. A "no" at the terminal
+    a decision asserted by whoever ran ros, with the channel written down. So is a pseudo-terminal
+    an agent client opened, which its environment gives away. A "no" at the terminal
     stops the command, except where a candidate awaits her answer (``declinable``): there the
     refusal is her decision too, returned as `terminal_declined` for the caller to record."""
-    import os
     if _CARD_CONFIRMED:  # one terminal answer for every ticked item of a review card (`ros admit --card`)
         return "researcher_decision", _CARD_CONFIRMED
-    if sys.stdin.isatty() and sys.stderr.isatty():
+    hers, evidence, marker = terminal_channel()
+    if hers:
         kind, _, action = how.partition(":")  # answer:<option> and decide:<action> share one question each
         sys.stderr.write(t(lang, f"prompt.{kind}", id=object_id, action=action) + t(lang, "prompt.yes_no"))
         sys.stderr.flush()
@@ -1249,7 +1253,9 @@ def _decision_channel(lang: str, how: str, object_id: str, declinable: bool = Fa
                 return "researcher_decision", "terminal_declined"
             raise SystemExit(t(lang, "decline.stopped", how=how, id=object_id))
         return "researcher_decision", "terminal_confirmation"
-    return "invoker_asserted", "channel:non_tty" + (",claude_code" if os.environ.get("CLAUDECODE") else "")
+    if marker and evidence.startswith("channel:tty"):
+        print(t(lang, "channel.agent_terminal", marker=marker), file=sys.stderr)
+    return "invoker_asserted", evidence
 
 
 def _record_decision(ctx: Context, how: str, object_id: str, channel: tuple, candidate_id: str = "",
@@ -1419,7 +1425,7 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
     from researchos_kernel.judgments import Judgment
     stored = ctx.ledger.candidates().get(candidate_id) or {}
     object_id = stored.get("payload", {}).get("judgment", {}).get("id", candidate_id)
-    if ctx.runtime_scope != "public_starter" and not _CARD_CONFIRMED and sys.stdin.isatty() and sys.stderr.isatty():
+    if ctx.runtime_scope != "public_starter" and not _CARD_CONFIRMED and terminal_channel()[0]:
         # the researcher is about to be asked; a review card has shown its blocks already
         sys.stderr.write(_block_to_write(ctx, _pending_candidate(ctx, candidate_id), snapshot) + "\n")
     # The public starter only shows the planned change (copy fallback below), so it asks nothing first.
@@ -1431,6 +1437,9 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
         stored = _pending_candidate(ctx, candidate_id)
         payload = stored.get("payload", {})
         judgment = Judgment.from_dict(payload["judgment"])
+        # The snapshot is older than her answer: another admission may have written this id since, on any card.
+        if judgment.id in build_snapshot(ctx.root, ctx.config)[0].judgments:
+            raise SystemExit(f"judgment id already exists: {judgment.id}")
         if any(not item.version for item in judgment.basis):
             raise SystemExit("candidate has an unversioned basis; review current evidence and propose again")
         field_change = {}
@@ -1717,6 +1726,10 @@ def _cmd_rollback(ctx: Context, args) -> int:
                                          "change": "writeback_rolled_back", "path": str(change.get("path", ""))}
                                         for change in receipt.get("changes", [])],
                                    detail={"transaction_id": args.rollback, "result": result})
+        for change in receipt.get("changes", []):
+            if str(change.get("path", "")).startswith(RULES_RELATIVE + "/"):
+                name = Path(change["path"]).name
+                ctx.ledger.accept_rule_file(name, rule_files(ctx.root).get(name, ""))
         ctx.ledger.check("met", requirement_id="writeback_rollback", supports_effect_ids=[effect["id"]],
                          basis="rollback_receipt_verified")
     return emit(args, {"rolled_back": args.rollback, **result},
@@ -1724,13 +1737,13 @@ def _cmd_rollback(ctx: Context, args) -> int:
 
 
 def _decide_batch(ctx: Context, args) -> int:
-    """Confirm several field changes after one terminal answer, each recorded on its own."""
+    """Confirm several field or rule file changes after one terminal answer, each recorded on its own."""
     global _CARD_CONFIRMED
     states, registry = ctx.boundary().states["issues"], ctx.boundary().requirements
     ids = list(dict.fromkeys(find_issue(ctx, prefix) for prefix in args.requirement))
     for issue_id in ids:
-        if args.action != "confirm" or states[issue_id]["status"] not in OPEN_STATUSES or not str(registry.get(issue_id, {}).get("binding", "")).startswith("field:"):
-            raise SystemExit(f"several ids are only for confirm of open judgment-class field changes ({issue_id[:10]}); nothing moved")
+        if args.action != "confirm" or states[issue_id]["status"] not in OPEN_STATUSES or not str(registry.get(issue_id, {}).get("binding", "")).startswith(("field:", "rule:")):
+            raise SystemExit(f"several ids are only for confirm of open judgment-class field or rule file changes ({issue_id[:10]}); nothing moved")
         print(f"  {issue_id[:10]}  {states[issue_id].get('summary', '')[:70]}", file=sys.stderr)
     if (channel := _decision_channel(ctx.lang, "decide_batch:confirm", str(len(ids))))[0] != "researcher_decision":
         raise SystemExit("confirming several items runs only from your own terminal, where it asks once")
@@ -1762,11 +1775,11 @@ def cmd_decide(ctx: Context, args) -> int:
     registry = ctx.boundary().requirements.get(issue_id, {})
     if args.action == "confirm" and state["status"] not in OPEN_STATUSES:
         raise SystemExit(f"{issue_id[:10]} is {state['status']}: there is nothing open to confirm")
-    if args.action == "confirm" and not str(registry.get("binding", "")).startswith("field:"):
-        # HJ-12: confirming is for a judgment-class field written directly. A requirement that needs
+    if args.action == "confirm" and not str(registry.get("binding", "")).startswith(("field:", "rule:")):
+        # HJ-12: confirming is for a judgment-class field or a rule file written directly. A requirement that needs
         # a check to hold is not closed by saying so (Soul §3); a judgment block is confirmed with
         # `ros admit --confirm`, which records what block version was confirmed.
-        raise SystemExit("confirm is for a judgment-class field change (ros admit --confirm <judgment> "
+        raise SystemExit("confirm is for a judgment-class field or rule file change (ros admit --confirm <judgment> "
                          "confirms a judgment block; other requirements close on their declared check)")
     bound = requirement_binding(issue_id, state, registry)
     # Soul §1: every decision here is the researcher's only when answered at this machine's terminal;
@@ -1790,10 +1803,16 @@ def cmd_decide(ctx: Context, args) -> int:
     with ctx.ledger.lock():
         if args.action == "confirm":
             # Confirmation is of the value she was shown: read the field as it stands under the lock, not the digest taken when the command began.
-            from researchos_adapters.markdown_repo import parse_portfolio
-            cid, _, key = str(registry["binding"]).partition(":")[2].partition("#")
-            current = parse_portfolio((ctx.root / ctx.boundary().snapshot.portfolio_path).read_text(encoding="utf-8")).get(cid)
-            if _field_digest(cid, key, dict(current.fields).get(key, "") if current else "") != state["read_digest"]:
+            kind, _, subject = str(registry["binding"]).partition(":")
+            if kind == "rule":
+                sha = rule_files(ctx.root, ROOT).get(subject, "")
+                now = digest(rule_file_reads(subject, sha))
+            else:
+                from researchos_adapters.markdown_repo import parse_portfolio
+                cid, _, key = subject.partition("#")
+                current = parse_portfolio((ctx.root / ctx.boundary().snapshot.portfolio_path).read_text(encoding="utf-8")).get(cid)
+                now = _field_digest(cid, key, dict(current.fields).get(key, "") if current else "")
+            if now != state["read_digest"]:
                 raise SystemExit(t(ctx.lang, "decide.field_changed", id=issue_id[:10]))
         trigger = state.get("reopen_trigger", "")
         if state["status"] == "waiting" and trigger.startswith("answer:") and not relayed:
@@ -1806,12 +1825,14 @@ def cmd_decide(ctx: Context, args) -> int:
                                                                "decision_evidence": channel[1]}, permission_state=channel[0])
         if args.action == "confirm":
             ctx.ledger.decision("admit", bound=bound, permission_state=channel[0],
-                                detail={"action": "field_confirmed", "binding": registry.get("binding", ""),
+                                detail={"action": f"{kind}_confirmed", "binding": registry.get("binding", ""),
                                         "value": state["read_digest"], "reason": payload["reason"],
                                         "decision_evidence": channel[1]})
         to = {"defer": "deferred", "cancel": "cancelled", "reopen": "open", "confirm": "resolved"}[args.action]
         if not relayed:
             ctx.ledger.transition(bound, to, f"{channel[0]}:{args.action}", summary=state.get("summary", ""), until=until)
+            if args.action == "confirm" and kind == "rule":
+                ctx.ledger.accept_rule_file(subject, sha)
     return emit(args, {"issue_id": issue_id, **payload, **({"permission_state": channel[0], "in_effect": False} if relayed else {})},
                 t(ctx.lang, "decide.defer_relayed" if relayed else "decide.done", id=issue_id[:10], action=args.action, until=until, reason_flag=f" --reason {json.dumps(args.reason, ensure_ascii=False)}" * bool(args.reason)))
 

@@ -14,9 +14,11 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from . import rule_files
 from . import rules as rule_table
 from . import scope as scope_axis
-from .ledger import OPEN_STATUSES, Ledger, binding, digest, now_iso, requirement_binding
+from .ledger import (OPEN_STATUSES, SELF_REGISTERED, Ledger, binding, digest, held_by_date, now_iso,
+                     requirement_binding, requirement_key)
 from .messages import t
 
 # Report D3: the five exits of a bounded question, each with its own destination.
@@ -156,13 +158,14 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                                 rule_version=str(rule.get("version", "")),
                                 purpose_version=rule_table.PURPOSE_VERSION,
                                 source_version_vector=digest(read_set))
-                if state is None or state["read_digest"] != digest(read_set):
+                if state is None or state["status"] == "resolved" or state["read_digest"] != digest(read_set):
                     cause, miss_status = attribution.coverage(rule_id, rule, uncovered, state)
                     requirement = None if issue_id in registry else {
                         "rule_id": rule_id, "rule_version": str(rule.get("version", "")),
                         "purpose_version": rule_table.PURPOSE_VERSION, "binding": f"coverage:{rule_id}",
                         "commitment_id": "", "kind": "maintenance", "executor": "script", "resolver": "human"}
-                    ledger.transition(bound, "open", "opened" if state is None else "refreshed",
+                    ledger.transition(bound, "open", "opened" if state is None else
+                                      "reopened" if state["status"] == "resolved" else "refreshed",
                                       point_id=point_id, requirement=requirement,
                                       summary=f"coverage unknown: {rule_id} was not evaluated over "
                                               f"{uncovered_label or str(len(uncovered)) + ' key(s)'} "
@@ -204,6 +207,8 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 continue  # same occurrence (open, deferred, waiting or cancelled): idempotent
             elif state["status"] == "cancelled":
                 action, generation = "reopened", state["generation"] + 1  # a cancel binds one read set
+            elif held_by_date(state, today):
+                continue
             else:
                 action, generation = "refreshed", state["generation"] + 1
             cause, miss_status = attribution.finding(finding, state, registry.get(issue_id, {}))
@@ -246,6 +251,10 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                                   read_set={"cursor": str(cursor.get("digest", "")), "point_id": point_id})
                 transitions.append(("opened", {"rule_id": "previous_spec"}))
 
+        found_files = rule_files.rule_files(root, install_root)
+        accepted_files = cursor.get("rule_files", found_files)
+        transitions += rule_files.register(ledger, found_files, accepted_files, states, registry, config, point_id)
+
         executable = {rule_id for rule_id in evaluated if rule_table.evaluator_for(rules[rule_id])}
         for issue_id, state in sorted(states.items()):
             if issue_id in findings or state["status"] not in OPEN_STATUSES:
@@ -262,13 +271,14 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 state = dict(state, status="open", reopen_trigger="")
                 trigger = ""
             pending_ask = trigger[7:] if state["status"] == "waiting" and trigger.startswith("answer:") else ""
-            if subject.startswith(("spec:", "field:")):
-                # A requirement the kernel registered itself: the previous spec that cannot be
-                # recomputed (D5), and a judgment-class field written directly (HJ-12). Neither has a
-                # rule or a domain, so neither is coverage unknown; each is closed by a decision. Its
+            if subject.startswith(SELF_REGISTERED):
+                # None has a rule or a domain, so none is coverage unknown; each is closed by a decision. Its
                 # deferral is reopened above like any other, so a passed date does not strand it.
                 continue
-            if rule_id not in executable:
+            # A descriptor now readable or gone leaves nothing unread; without the contract none was read.
+            read_again = rule_id.startswith("descriptor:") and rule_id[len("descriptor:"):] not in unreadable \
+                and rule_table.CONTRACT_RELATIVE not in unreadable
+            if rule_id not in executable and not read_again:
                 # An unreadable, disabled, out-of-scope or non-executable rule says nothing.
                 # A rule that is switched off or out of this runtime scope is out of the spec, not an
                 # uninspected input (CC-11): recording it as coverage unknown would make every boundary
@@ -280,7 +290,9 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                                  "rule not evaluated in this boundary (coverage unknown, not evidence unknown)",
                            reason_code="out_of_spec" if off else "coverage_unevaluated")
                 continue
-            if subject.startswith("coverage:"):
+            if read_again:
+                result, why, code = "met", "the descriptor is readable again or gone", ""
+            elif subject.startswith("coverage:"):
                 # Coverage unknown closes only when the rule actually ran over its domain.
                 result, why, code = "met", "the declared rule was evaluated over its in-scope domain", ""
             else:
@@ -289,7 +301,7 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 # produced — inactive subject, unreadable field, a filter that now skips it — is
                 # not a check. Unmet or unknown keeps the requirement open for the researcher.
                 result, why, code = rule_table.check(snapshot, config, rules[rule_id], subject, derived, today)
-            declared = ",".join(rules[rule_id].get("check", []))
+            declared = ",".join(rules.get(rule_id, {}).get("check", []))
             basis = f"declared check {declared}: {why}"
             if pending_ask and (result != "unknown" or code not in rule_table.UNDECIDABLE_CODES):
                 # Evidence decided it after all, or it became fixable at the source: withdraw the question.
@@ -361,7 +373,7 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 "covered": sorted(covered), "sources": sources, "unattributed": sorted(unattributed),
                 "owners": owners}
         ledger.write_cursor({"digest": cursor_digest, "versions": versions, "cache": cache, "at": today.isoformat(),
-                             "point_id": point_id, "spec": spec})
+                             "rule_files": accepted_files, "point_id": point_id, "spec": spec})
         final_trajectory = ledger.trajectory()
         final_states = ledger.derive_states(final_trajectory)
         final_requirements = ledger.requirements(final_trajectory)
@@ -414,17 +426,6 @@ def classify_unknowns(states: dict, requirements: dict, trajectory: list, asks: 
             kinds[issue_id] = ("evidence_researcher" if code in rule_table.UNDECIDABLE_CODES
                                else EVIDENCE_UNCLASSIFIED if code in {"", "other"} else "evidence_decidable")
     return kinds
-
-
-def requirement_key(binding_key: str) -> str:
-    """The scope key a requirement is about: judgment:, commitment: as is; an edge by its source node;
-    a field confirmation by the commitment whose field it is (HJ-12)."""
-    kind, _, rest = binding_key.partition(":")
-    if kind == "edge":
-        return rest.split("|", 1)[0]
-    if kind == "field":
-        return "commitment:" + rest.split("#", 1)[0]
-    return binding_key
 
 
 SPEC_SCHEMA = "researchos-boundary-spec-v1"
@@ -608,7 +609,7 @@ def completion(states: dict, requirements: dict, frozen, *, today, placements: d
         # A confirmation of a judgment block or field written *in this session* is this session's
         # work (HJ-12): it comes from the write, not from a rule adopted meanwhile, so P5 does not move it.
         if frozen_rules and new_here and rule_id and rule_id != "confirm_judgment_change" \
-                and not binding_key.startswith(("spec:", "field:")) and (
+                and not binding_key.startswith(SELF_REGISTERED) and (
                 rule_id not in frozen_rules or (generation_version and generation_version != frozen_rules[rule_id])):
             next_episode.append(row)
             continue
@@ -621,7 +622,7 @@ def completion(states: dict, requirements: dict, frozen, *, today, placements: d
             or bool((coverage_domains or {}).get(issue_id, frozenset()) & frozen.members))
         written_here = frozen_ok and judgments_at_start is not None and key.startswith("judgment:") \
             and key[len("judgment:"):] not in judgments_at_start and written_into(frozen, place, registered.get("commitment_id", ""))
-        in_scope = coverage_here or binding_key.startswith("spec:") or (frozen_ok and key in frozen) or unverified or written_here
+        in_scope = coverage_here or binding_key.startswith(("spec:", "rule:")) or (frozen_ok and key in frozen) or unverified or written_here
         if not in_scope:
             (outside if place is not None and place.scope else unowned).append(row)
             continue
@@ -633,7 +634,7 @@ def completion(states: dict, requirements: dict, frozen, *, today, placements: d
              and decision.get("detail", {}).get("until") == state.get("deferred_until"))
             or (status == "waiting" and decision.get("operation") == "ask"
                 and decision.get("detail", {}).get("how") in {"answer:defer", "answer:narrow"}))
-        if (binding_key.startswith(("spec:", "field:")) or rule_id == "confirm_judgment_change"
+        if (binding_key.startswith(SELF_REGISTERED) or rule_id == "confirm_judgment_change"
                 or coverage_here or unknowns.get(issue_id) == "coverage_unevaluated"):
             unfinished.append(row)
         elif status == "open" or (status == "waiting" and not trigger):

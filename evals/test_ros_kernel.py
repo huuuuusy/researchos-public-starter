@@ -102,6 +102,13 @@ class RosKernelTest(unittest.TestCase):
     CARD = "01_knowledge/projects/beta.md"
 
     def setUp(self) -> None:
+        from unittest import mock
+        # The suite may itself be run by an agent, whose terminal is not the researcher's: ``answer`` stands for hers.
+        environ = mock.patch.dict(os.environ)
+        environ.start()
+        self.addCleanup(environ.stop)
+        for marker in context_pack.AGENT_MARKERS:
+            os.environ.pop(marker, None)
         self.tmp = Path(tempfile.mkdtemp(prefix="ros-kernel-"))
         for relative in ("config/extensions/rules", "09_templates/data_contracts"):
             shutil.copytree(ROOT / relative, self.tmp / relative)
@@ -1857,7 +1864,7 @@ class RosKernelTest(unittest.TestCase):
         # closed by saying it is fine (Soul §3).
         other = next(r for r in again["completion"]["unfinished"]
                      if not self.binding(r["issue_id"]).startswith("field:"))
-        self.assertIn("confirm is for a judgment-class field change",
+        self.assertIn("confirm is for a judgment-class field or rule file change",
                       self.refusal("decide", other["short_id"], "confirm"))
         # ... and nothing is confirmed twice: once resolved, there is nothing open to confirm.
         self.ros("decide", row["short_id"], "confirm", answer="y")
@@ -3374,7 +3381,8 @@ class RosKernelTest(unittest.TestCase):
         self.write("06_active_context/research-portfolio.md", text.replace("2026-09-22", "2026-09-23"))
         result = self.boundary()
         self.assertEqual(self.open_rules(result)["deadline_warning"], [issue], "no second requirement is minted")
-        self.assertEqual(result.states["issues"][issue]["generation"], 2)
+        self.assertEqual(result.states["issues"][issue]["status"], "deferred", "a moved date does not end her deferral")
+        self.assertEqual(self.boundary(date(2026, 9, 25)).states["issues"][issue]["generation"], 2)
 
     def test_a_second_rule_of_an_existing_kind_is_one_json_file(self) -> None:
         """Rule seam: the kernel runs a descriptor by its declared condition (trigger.when) and reads its
@@ -4911,6 +4919,136 @@ class R10LosslessParsingTest(RosKernelTest):
         for lang in ("zh-CN", "en", "zh-CN"):
             self.run_ros("recheck", "--card", str(own), lang=lang)  # its own card is made again
 
+    # -- 12-23, second batch: her deferral, rule files, an agent's terminal, one id twice, a repaired rule ----
+    RULES = "config/extensions/rules/"
+
+    def rule_item(self, name: str, today: date = TODAY) -> tuple:
+        """(issue, status) of the confirmation a rule file written without admission leaves; empty when none."""
+        result = self.boundary(today)
+        return next(((issue, result.states["issues"][issue]["status"]) for issue, row in result.requirements.items()
+                     if row["binding"] == f"rule:{name}"), ("", ""))
+
+    def test_a_changed_source_does_not_end_the_researchers_deferral(self) -> None:
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha("Evidence v2\n")
+        issue = self.open_rules(self.boundary())["basis_recheck"][0]
+        self.ros("decide", issue[:10], "defer", "--until", "2026-09-25", answer="y")
+        self.append_alpha("Evidence v3\n")
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "deferred", "her date holds")
+        count = len(self.ledger().records())
+        self.boundary()
+        self.assertEqual(len(self.ledger().records()), count, "a second look adds nothing")
+        due = self.boundary(date(2026, 9, 25)).states["issues"][issue]
+        self.assertEqual((due["status"], due["generation"]), ("open", 2), "on its date it is raised on the newer source")
+
+    def test_a_deferred_item_still_closes_when_its_check_holds(self) -> None:
+        self.confirmed_judgment("j1", self.ALPHA)
+        before = (self.tmp / self.ALPHA).read_text(encoding="utf-8")
+        self.append_alpha("Evidence v2\n")
+        issue = self.open_rules(self.boundary())["basis_recheck"][0]
+        self.ros("decide", issue[:10], "defer", "--until", "2026-09-25", answer="y")
+        self.write(self.ALPHA, before)
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "resolved")
+
+    def test_a_rule_file_changed_by_hand_waits_for_the_researcher(self) -> None:
+        name, path = "status-verify.json", self.tmp / self.RULES / "status-verify.json"
+        self.ros("today")
+        self.assertEqual(self.rule_item(name), ("", ""), "the files found first are the starting point")
+        original = path.read_text(encoding="utf-8")
+        off = json.dumps(dict(json.loads(original), enabled=False))
+        self.write(self.RULES + name, off)
+        issue, status = self.rule_item(name)
+        self.assertEqual(status, "open", "switching a rule off by hand is not silent")
+        self.assertIn(issue, [row["issue_id"] for row in self.ros("today")["completion"]["unfinished"]])
+        count = len(self.ledger().records())
+        self.boundary()
+        self.assertEqual(len(self.ledger().records()), count, "one item, not one per run")
+        self.run_ros("decide", issue[:10], "confirm", expect=1)
+        self.assertEqual(self.rule_item(name)[1], "open", "a relay does not confirm it")
+        self.write(self.RULES + name, original)
+        self.assertEqual(self.rule_item(name)[1], "resolved", "put back: nothing left to confirm")
+        self.write(self.RULES + name, off)
+        self.assertEqual(self.rule_item(name)[1], "open", "the same change again is asked again")
+        self.ros("decide", issue[:10], "confirm", answer="y")
+        self.assertEqual(self.rule_item(name)[1], "resolved")
+        self.write(self.RULES + name, original)
+        self.assertEqual(self.rule_item(name)[1], "open", "now the version she confirmed is the one that counts")
+
+    def test_a_rule_file_added_or_removed_by_hand_is_seen_even_without_the_cache(self) -> None:
+        self.ros("today")
+        self.ledger().cache_path.unlink()
+        self.write(self.RULES + "verify-strict.json", json.dumps(dict(self.status_descriptor(), id="verify_strict")))
+        (self.tmp / self.RULES / "deadline-warning.json").unlink()
+        self.assertEqual(self.rule_item("verify-strict.json")[1], "open")
+        self.assertEqual(self.rule_item("deadline-warning.json")[1], "open")
+
+    def test_a_confirmed_rule_file_is_the_one_she_was_shown(self) -> None:
+        self.ros("today")
+        self.write(self.RULES + "status-verify.json", json.dumps(dict(self.status_descriptor(), enabled=False)))
+        issue, _ = self.rule_item("status-verify.json")
+        self.during(lambda: self.write(self.RULES + "status-verify.json", json.dumps(dict(self.status_descriptor(), summary_en="other"))),
+                    "decide", issue[:10], "confirm", expect=SystemExit)
+        self.assertEqual(self.rule_item("status-verify.json")[1], "open")
+
+    def test_an_admitted_or_rolled_back_rule_revision_asks_nothing_more(self) -> None:
+        session = self.ros("today")["session_id"]
+        candidate = self.ros("propose", "rule", "--file", self.revision_file(
+            dict(self.status_descriptor(), version="1.1.0"), session))["candidates"][0]
+        done = self.ros("admit", candidate, answer="y")
+        self.assertEqual(self.rule_item("status-verify.json"), ("", ""))
+        self.ros("admit", "--rollback", done["transaction_id"], answer="y")
+        self.assertEqual(self.status_descriptor()["version"], "1.0.0")
+        self.assertEqual(self.rule_item("status-verify.json"), ("", ""))
+
+    def test_a_terminal_an_agent_opened_is_not_the_researchers(self) -> None:
+        from unittest import mock
+        candidate = self.propose_draft(self.DRAFT)
+        issue = self.open_rules(self.boundary())["missing_question"][0]
+        for marker, client in (("CLAUDECODE", "claude_code"), ("CODEX_THREAD_ID", "codex"), ("GEMINI_CLI", "gemini_cli")):
+            with self.subTest(marker), mock.patch.dict(os.environ, {marker: "1"}):
+                _, out, err = self.run_ros("decide", issue[:10], "cancel", "--reason", "x", answer="y", expect=1)
+                self.assertFalse(json.loads(out)["applied"])
+                self.assertIn(marker, err, "it says why this terminal does not count")
+                decision = [r["payload"] for r in self.ledger().trajectory() if r.get("kind") == "decision"][-1]
+                self.assertEqual((decision["permission_state"], decision["detail"]["decision_evidence"]),
+                                 ("invoker_asserted", f"channel:tty,{client}"))
+                saved = sys.stdin, sys.stderr
+                sys.stdin, sys.stderr = Terminal("y\n"), Terminal()
+                try:
+                    self.assertFalse(context_pack.terminal_confirms("x.md", "sensitive", "", "en"))
+                finally:
+                    sys.stdin, sys.stderr = saved
+        with mock.patch.dict(os.environ, {"CLAUDECODE": "1"}):
+            self.assertTrue(self.ros("admit", candidate, answer="y")["relayed"])
+
+    def test_two_admissions_answered_at_once_cannot_write_one_id_twice(self) -> None:
+        first = self.propose_draft(self.DRAFT)
+        second = self.propose_draft(self.DRAFT, target=self.ALPHA)
+        message = self.during(lambda: self.ros("admit", first, answer="y"), "admit", second, expect=SystemExit)[0]
+        self.assertIn("already exists", message)
+        self.assertNotIn("j-beta-next", (self.tmp / self.ALPHA).read_text(encoding="utf-8"))
+        self.assertFalse([p for p in self.boundary().problems if "duplicate judgment id" in p])
+
+    def test_a_repaired_rule_file_closes_its_coverage_item(self) -> None:
+        path = self.tmp / self.RULES / "deadline-warning.json"
+        original = path.read_text(encoding="utf-8")
+
+        def status() -> str:
+            result = self.boundary()
+            return next(result.states["issues"][i]["status"] for i, row in result.requirements.items()
+                        if row["binding"] == "coverage:descriptor:deadline-warning.json")
+        self.boundary()
+        self.write(self.RULES + path.name, "{ broken")
+        self.assertEqual(status(), "open")
+        from researchos_kernel.rules import CONTRACT_RELATIVE
+        contract = (self.tmp / CONTRACT_RELATIVE).read_text(encoding="utf-8")
+        self.write(CONTRACT_RELATIVE, "{ broken")
+        self.assertEqual(status(), "open", "without the contract no rule file has been read")
+        self.write(CONTRACT_RELATIVE, contract)
+        self.write(self.RULES + path.name, original)
+        self.assertEqual(status(), "resolved")
+        self.write(self.RULES + path.name, "{ broken")
+        self.assertEqual(status(), "open", "broken again the same way, it is raised again")
 
 
 if __name__ == "__main__":
