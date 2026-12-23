@@ -25,7 +25,6 @@ from .messages import t
 ASK_OPTIONS = ("satisfied", "unsatisfied", "narrow", "cancel", "defer")
 
 
-
 @dataclass
 class BoundaryResult:
     snapshot: object
@@ -499,6 +498,9 @@ class Attribution:
             return "ver", "not_applicable"
         if rule_table.time_triggered(self.rules[finding.rule_id]) and (not self.prev or self.prev.get("at") != self.today):
             return "time", "not_applicable"
+        before = self._derived_before(finding.rule_id).get(finding.issue_id) if self.prev else None
+        if before is not None and before.read_digest == finding.read_digest:
+            return "ver", "not_applicable"  # found at the previous date too, now: the check's code changed (an upgrade)
         return "", "not_applicable"
 
     def finding(self, finding, state: dict | None, registered: dict) -> tuple:

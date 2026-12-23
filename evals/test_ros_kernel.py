@@ -784,6 +784,32 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(sorted(found), ["judgment:j-rec"], "前提没写依据：前提自己不提，后一步为无从判定")
         self.assertTrue(any("j-basis states no basis" in d for d in found["judgment:j-rec"]))
 
+    def test_a_closed_recheck_reopens_when_the_check_itself_became_stricter(self) -> None:
+        """Upgrading from v1.8: the later judgment's item was closed there, and the stricter check finds it again
+        on the same sources under the same rule version. It is registered (cause ver), not left as a parse note."""
+        from unittest import mock
+        from researchos_kernel import rules as rule_table
+        self.write_pair()
+        card = "01_knowledge/papers/j.md"
+        text = re.sub(r"> 依据：[^\n]*\n", "", (self.tmp / card).read_text(encoding="utf-8"), count=1)
+        self.write(card, text)
+        pin = build_snapshot(self.tmp, self.config())[0].judgments["j-basis"].block_hash[:8]
+        self.write(card, re.sub(r"j-basis@[0-9a-f]+", f"j-basis@{pin}", text))
+        now = rule_table.open_premises
+        lenient = lambda *args: (row for row in now(*args) if not row[1].startswith("premise_unfounded:"))
+        with mock.patch.object(rule_table, "open_premises", lenient):  # the check as v1.8 ran it
+            self.boundary()
+            self.ros("admit", "--confirm", "j-basis", answer="y")
+            self.ros("admit", "--confirm", "j-rec", answer="y")
+            self.boundary()
+        self.assertEqual([row[1] for row in self.causes("basis_recheck")], ["opened"], "旧检查下开过一次，已关闭")
+        result = self.boundary()
+        self.assertEqual(self.causes("basis_recheck")[-1][1:], ("reopened", "ver", "not_applicable"))
+        self.assertFalse(any("no cause holds" in problem for problem in result.problems))
+        before = len(self.ledger().trajectory())
+        self.boundary()
+        self.assertEqual(len(self.ledger().trajectory()), before, "同样的内容再跑一次不追加")
+
     def test_an_explicit_premise_is_a_judgment_even_when_a_card_has_its_name(self) -> None:
         self.write_pair()
         self.write("01_knowledge/projects/j-basis.md", "---\ntitle: Same name\n---\n# Same name\n")
