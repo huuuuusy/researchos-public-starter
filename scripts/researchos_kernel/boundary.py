@@ -301,6 +301,7 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 # produced — inactive subject, unreadable field, a filter that now skips it — is
                 # not a check. Unmet or unknown keeps the requirement open for the researcher.
                 result, why, code = rule_table.check(snapshot, config, rules[rule_id], subject, derived, today)
+                bound = dict(bound, rule_version=str(rules[rule_id].get("version", "")))  # the version that checked, not the one that opened it
             declared = ",".join(rules.get(rule_id, {}).get("check", []))
             basis = f"declared check {declared}: {why}"
             if pending_ask and (result != "unknown" or code not in rule_table.UNDECIDABLE_CODES):

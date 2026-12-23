@@ -80,10 +80,13 @@ def _insert_into_commitment(text: str, commitment_id: str, judgment_id: str, blo
 
 
 def plan_admit(root: Path, snapshot, *, target: str, judgment_id: str, fields: dict, basis: tuple,
-               today: date, lang: str = "zh-CN") -> tuple:
-    """Return (path, new text, preimage digest); only the staging owner writes."""
+               today: date, lang: str = "zh-CN", relayed: bool = False) -> tuple:
+    """Return (path, new text, preimage digest); only the staging owner writes. The card travels without the ledger,
+    so an admission an agent relayed says so there, until the researcher confirms it (plan_reconfirm, repin=False)."""
     fields = dict(fields)
-    fields["confirmed"] = fields.get("confirmed") or today.isoformat()
+    fields["confirmed"] = (f"relayed by an agent ({today.isoformat()}), awaiting the researcher's confirmation"
+                           if str(lang).lower().startswith("en") else f"代理转述（{today.isoformat()}），待本人确认") if relayed \
+        else fields.get("confirmed") or today.isoformat()
     if judgment_id in snapshot.judgments:
         raise WritebackError(f"judgment id already exists: {judgment_id}")
     pinned = pin_basis(snapshot, basis, refresh=False)
@@ -105,8 +108,9 @@ def plan_admit(root: Path, snapshot, *, target: str, judgment_id: str, fields: d
     return path.relative_to(root).as_posix(), new_text, hashlib.sha256(before).hexdigest()
 
 
-def plan_reconfirm(root: Path, snapshot, judgment_id: str, today: date, lang: str = "zh-CN") -> tuple:
-    """Return (path, new text, preimage digest) for an explicit re-confirmation."""
+def plan_reconfirm(root: Path, snapshot, judgment_id: str, today: date, lang: str = "zh-CN", repin: bool = True) -> tuple:
+    """Return (path, new text, preimage digest) for an explicit re-confirmation; with ``repin`` off only the
+    confirmation line changes (a relayed admission the researcher now confirms as it stands)."""
     judgment = snapshot.judgments.get(judgment_id)
     if not judgment:
         raise WritebackError(f"judgment not found: {judgment_id}")
@@ -119,14 +123,14 @@ def plan_reconfirm(root: Path, snapshot, judgment_id: str, today: date, lang: st
     # basis is current: a basis change is reviewed on its own and does not also close a revisit unseen (R8).
     condition, record = judgment.revisit
     stale = any(item.version and not snapshot.current(*snapshot.resolve(item.ref), item.version) for item in judgment.basis)
-    if record and not stale:
+    if repin and record and not stale:
         fields["revisit"] = f"{condition} · {pin_basis(snapshot, (record,), refresh=True)[0].text()}"
     # The rewritten block keeps the labels it was written with; only its pins and date change.
     if re.search(r"^>\s*结论\s*[:：]", judgment.raw, re.MULTILINE):
         lang = "zh-CN"
     elif re.search(r"^>\s*conclusion\s*[:：]", judgment.raw, re.MULTILINE | re.IGNORECASE):
         lang = "en"
-    block = render_judgment(judgment_id, fields, pin_basis(snapshot, judgment.basis, refresh=True), lang)
+    block = render_judgment(judgment_id, fields, pin_basis(snapshot, judgment.basis, refresh=True) if repin else judgment.basis, lang)
     raw = judgment.raw if judgment.raw in text else judgment.raw.replace("\n", "\r\n")
     if text.count(raw) != 1:
         raise WritebackError(f"judgment block changed on disk; run ros today first: {judgment_id}")

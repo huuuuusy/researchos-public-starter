@@ -771,6 +771,19 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("Recommend A", (self.tmp / "01_knowledge/papers/j.md").read_text(encoding="utf-8"), "不替她改写后一步")
         self.assertEqual(self.ros("recheck")["groups"][0]["judgments"][0]["waiting"], ["j-rec"], "复核视图列出等待这一前提的后一步")
 
+    def test_a_premise_that_states_no_basis_leaves_the_later_judgment_undecided(self) -> None:
+        self.write_pair()
+        card = "01_knowledge/papers/j.md"
+        text = re.sub(r"> 依据：[^\n]*\n", "", (self.tmp / card).read_text(encoding="utf-8"), count=1)
+        self.write(card, text)
+        snapshot = build_snapshot(self.tmp, self.config())[0]
+        self.assertEqual(snapshot.judgments["j-basis"].basis, ())
+        pin = snapshot.judgments["j-basis"].block_hash[:8]
+        self.write(card, re.sub(r"j-basis@[0-9a-f]+", f"j-basis@{pin}", text))
+        found = self.premise_findings()
+        self.assertEqual(sorted(found), ["judgment:j-rec"], "前提没写依据：前提自己不提，后一步为无从判定")
+        self.assertTrue(any("j-basis states no basis" in d for d in found["judgment:j-rec"]))
+
     def test_an_explicit_premise_is_a_judgment_even_when_a_card_has_its_name(self) -> None:
         self.write_pair()
         self.write("01_knowledge/projects/j-basis.md", "---\ntitle: Same name\n---\n# Same name\n")
@@ -2703,19 +2716,65 @@ class RosKernelTest(unittest.TestCase):
         return any(f.rule_id == "basis_recheck" and f.binding_key == f"judgment:{judgment_id}"
                    for f in self.boundary().findings.values())
 
-    def test_a_relayed_admission_opens_no_basis_recheck_until_she_confirms_it(self) -> None:
-        """v1.7 (Shiyu 12-18 ①): a relayed judgment is listed for her confirmation; its basis is rechecked only after."""
+    def test_a_relayed_admission_is_rechecked_and_says_it_is_not_yet_confirmed(self) -> None:
+        """v1.8.1 (Shiyu 12-23, changes 12-18 ①): a relayed judgment is listed for her confirmation, and a changed
+        basis is raised on it at once, marked as not yet confirmed; a judgment resting on it is told."""
         self.ros("today")
         jid = self.ros("admit", self.propose_beta())["judgment_id"]
         self.assertEqual(self.ros("today")["relayed_unconfirmed"], [jid])
+        self.assertFalse(self.basis_finding(jid), "依据没变：转述本身不开复核")
         self.write(self.CARD, (self.tmp / self.CARD).read_text(encoding="utf-8") + "\nReviews are back\n")
-        self.assertFalse(self.basis_finding(jid), "转述准入、她未确认：依据变了也不开复核")
+        self.assertTrue(self.basis_finding(jid), "转述准入、她未确认：依据变了照样提出来")
+        details = next(f.details for f in self.boundary().findings.values() if f.binding_key == f"judgment:{jid}")
+        self.assertTrue(any("代理转述准入" in d or "agent's relay" in d for d in details), details)
         self.assertIn(f"ros admit --confirm {jid}", self.run_ros("--lang", "en", "today", json_out=False)[1])
         self.assertFalse(self.ros_expect_1("admit", "--confirm", jid)["applied"], "代理转述的确认不生效")
         self.assertEqual(self.ros("today")["relayed_unconfirmed"], [jid])
         self.ros("admit", "--confirm", jid, answer="y")
         self.assertEqual(self.ros("today")["relayed_unconfirmed"], [])
-        self.assertTrue(self.basis_finding(jid), "她确认后，变过的依据进复核")
+        self.assertTrue(self.basis_finding(jid), "确认的是这条判断，不是变过的依据：复核仍开着")
+
+    def test_a_relayed_admission_is_written_as_relayed_until_she_confirms_it(self) -> None:
+        """The card travels without the ledger: only her own confirmation is written as one, and it keeps the admission."""
+        self.ros("today")
+        relayed = self.ros("admit", self.propose_beta())
+        block = lambda: self.boundary().snapshot.judgments[relayed["judgment_id"]]
+        before = block()
+        self.assertRegex(before.fields["confirmed"], "待本人确认|awaiting the researcher")
+        self.ros_expect_1("admit", "--confirm", before.id)
+        self.assertEqual(block().raw, before.raw, "代理转述的确认不改卡")
+        self.ros("admit", "--confirm", before.id, answer="y")
+        after = block()
+        self.assertEqual(after.fields["confirmed"], TODAY.isoformat())
+        self.assertEqual((after.basis, after.conclusion), (before.basis, before.conclusion), "只改确认一行")
+        states = self.boundary().states
+        for kind in ("admitted_judgments", "confirmed_judgments"):
+            self.assertIn(after.block_hash, states[kind][after.id], kind)
+        self.assertFalse(self.open_rules(self.boundary()).get("confirm_judgment_change"), "改写的确认行不再要她确认一次")
+
+    def test_a_judgment_resting_on_a_relayed_premise_hears_that_its_basis_changed(self) -> None:
+        self.ros("today")
+        draft = self.tmp / "draft.md"
+        for jid, basis, answer in (("j-p", "01_knowledge/projects/alpha.md", None), ("j-down", "judgment:j-p", "y")):
+            draft.write_text(f"> [!judgment] {jid}\n> 结论：{jid}\n> 依据：{basis}\n", encoding="utf-8")
+            cid = self.ros("propose", "judgment", "--file", str(draft), "--target", self.CARD)["candidates"][0]
+            self.ros("admit", cid, **({"answer": answer} if answer else {}))
+        self.assertFalse(self.basis_finding("j-p") or self.basis_finding("j-down"))
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+        found = [f for f in self.boundary().findings.values() if f.rule_id == "basis_recheck"]
+        self.assertEqual([f.binding_key for f in found], ["judgment:j-p"], "只列前提一项，下游写在它下面")
+        self.assertTrue(any(d.startswith("j-down") for d in found[0].details), found[0].details)
+
+    def test_a_requirement_closed_by_a_revised_rule_records_the_version_that_closed_it(self) -> None:
+        issue = self.open_rules(self.boundary())["deadline_warning"][0]
+        path = "config/extensions/rules/deadline-warning.json"
+        data = json.loads((self.tmp / path).read_text(encoding="utf-8"))
+        data["trigger"]["days"], data["version"] = 1, "1.1.0"
+        self.write(path, json.dumps(data))
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "resolved")
+        rows = [r["payload"] for r in self.ledger().trajectory() if r["payload"].get("binding", {}).get("issue_id") == issue]
+        self.assertEqual({r["binding"]["rule_version"] for r in rows if r.get("result") == "met" or r.get("to") == "resolved"}, {"1.1.0"})
+        self.assertEqual(self.ledger().requirements()[issue]["rule_version"], "1.0.0", "登记时的版本照旧留着")
 
     def test_a_terminal_admission_opens_a_basis_recheck_as_before(self) -> None:
         self.ros("today")
@@ -3750,7 +3809,7 @@ class RosKernelTest(unittest.TestCase):
         self.run_ros("admit", next(iter(self.ledger().candidates())), json_out=False, lang="en")
         text = (self.tmp / "01_knowledge/projects/beta.md").read_text(encoding="utf-8")
         self.assertIn("> Conclusion: Occlusion first", text)
-        self.assertIn("> Confirmed: 2026-09-20", text)
+        self.assertIn("> Confirmed: relayed by an agent (2026-09-20), awaiting the researcher's confirmation", text)
         self.assertIn("## Judgments", text)
 
     def test_english_output_uses_ascii_punctuation(self) -> None:

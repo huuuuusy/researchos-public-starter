@@ -1351,16 +1351,18 @@ POST_HOC = frozenset({"confirm_existing_block", "reconfirm_confirmed", "mark_his
 
 def _record_admission(ctx: Context, judgment_id: str, landed: dict, how: str, *,
                       receipt: dict, admission: dict, candidate_id: str = "", decision_id: str = "",
-                      attempt_id: str = "", commitment_field_change: dict | None = None) -> None:
+                      attempt_id: str = "", commitment_field_change: dict | None = None, relayed_block: str = "") -> None:
     """Record the effect and its check. The caller holds the ledger lock.
 
     A block that reached the card without prior authorization and is confirmed afterwards is
     break-glass (Soul §3, HJ-8): the record says so, it closes only the confirmation requirement,
-    and it is never counted as an admission."""
+    and it is never counted as an admission. A relayed admission (``relayed_block``) stays one when she confirms it."""
     post_hoc = how in POST_HOC
     effect = ctx.ledger.effect(attempt_id, [{"object_id": judgment_id, "content_id": landed["block_hash"],
                                      "change": "direct_change_confirmed" if post_hoc else "judgment_admitted",
-                                     "path": landed["path"]}],
+                                     "path": landed["path"]}]
+                               + [{"object_id": judgment_id, "content_id": landed["block_hash"], "change": "judgment_repinned",
+                                   "from_content_id": relayed_block, "path": landed["path"]}] * bool(relayed_block),
                                detail={"how": how, "decision_id": decision_id, "receipt_id": receipt.get("receipt_id", ""),
                                        "transaction_id": receipt.get("transaction_id", ""),
                                        "changes": receipt.get("changes", []),
@@ -1449,8 +1451,8 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
             before = parse_portfolio((ctx.root / snapshot.portfolio_path).read_text(encoding="utf-8"))
         try:
             relative, new_text, before_sha = plan_admit(ctx.root, snapshot, target=payload["target"], judgment_id=judgment.id,
-                                            fields=judgment.fields, basis=judgment.basis, today=ctx.today,
-                                            lang=ctx.lang)
+                                            fields=judgment.fields, basis=judgment.basis, today=ctx.today, lang=ctx.lang,
+                                            relayed=channel[0] != "researcher_decision" and channel[1] != "copy_fallback")
         except WritebackError as error:
             raise SystemExit(str(error))  # nothing decided: the target cannot be written
         if payload["target"].startswith("commitment:"):
@@ -1616,9 +1618,9 @@ def cmd_admit(ctx: Context, args) -> int:
                         and not relayed_only(judgment, result.states):  # a relayed admission is hers once she confirms it
                     raise SystemExit(f"this version of {judgment.id} is already confirmed or admitted")
                 landed = {"path": judgment.path, "block_hash": judgment.block_hash, "line": judgment.line}
-            else:
+            if not args.confirm or relayed_only(judgment, result.states):  # the card says "relayed": her confirmation replaces it
                 relative, new_text, before_sha = (plan_history if args.history else plan_reconfirm)(
-                    ctx.root, snapshot, judgment_id, ctx.today, lang=ctx.lang)
+                    ctx.root, snapshot, judgment_id, ctx.today, lang=ctx.lang, **({"repin": False} if args.confirm else {}))
         except WritebackError as error:
             raise SystemExit(str(error))  # nothing decided: the target is not there or cannot be written
         if args.reconfirm or args.history:
@@ -1640,7 +1642,7 @@ def cmd_admit(ctx: Context, args) -> int:
         with ctx.ledger.lock():
             decision = _record_decision(ctx, how, judgment_id, channel,
                                         operation="retain_if_consistent" if post_hoc else "admit")
-            if args.confirm:
+            if args.confirm and not relayed_only(judgment, result.states):
                 admission = initial_admission_state()  # not an admission: no decision axis is claimed
                 attempt = _attempt(ctx, decision, "confirmed_without_write", [judgment_id], transaction_id="")
                 _record_admission(ctx, judgment_id, landed, how, receipt=receipt, admission=admission,
@@ -1653,11 +1655,12 @@ def cmd_admit(ctx: Context, args) -> int:
                     attempt = _attempt(ctx, decision, "applied", [judgment_id],
                                        transaction_id=receipt.get("transaction_id", ""))
                     _record_admission(ctx, judgment_id, landed, how, receipt=receipt, admission=admission,
-                                      decision_id=decision["id"], attempt_id=attempt["id"])
+                                      decision_id=decision["id"], attempt_id=attempt["id"],
+                                      relayed_block=judgment.block_hash if args.confirm else "")
                     return landed
                 receipt, landed = _land(ctx, decision, relative, new_text, before_sha, record,
                                         what=f"reconfirmation of {judgment_id}")
-    commit = _commit(ctx, landed["path"], f"ros admit: {judgment_id}") if args.commit and how != "confirm_existing_block" else ""
+    commit = _commit(ctx, landed["path"], f"ros admit: {judgment_id}") if args.commit and receipt else ""
     refreshed = ctx.refresh()  # local boundary: chained effects are recorded in the same round
     keep_texts(ctx.ledger, refreshed.snapshot, [j for j in [refreshed.snapshot.judgments.get(judgment_id)] if j])
     relayed = channel[0] != "researcher_decision"  # this decision's own channel, not a set derived afterwards

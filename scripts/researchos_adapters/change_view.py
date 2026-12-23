@@ -17,7 +17,7 @@ import subprocess
 from researchos_kernel.judgments import strip_judgments, without_judgments
 from researchos_kernel.ledger import OPEN_STATUSES, digest
 from researchos_kernel.messages import t, unknowns_line
-from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status
+from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status, relayed_only
 
 from .markdown_repo import _strip_relations, commitment_basis_text, parse_portfolio, section_text, sha256_text
 
@@ -213,7 +213,7 @@ def recheck_card(root, result, ledger, lang: str, today: str) -> str:
                 first[judgment.id] = number
                 others = [other for other in stale if other != ref]
                 unresolved = [basis.ref for basis, _, _, state in _basis_rows(snapshot, judgment) if state == "unresolved"]
-                confirmed = judgment.block_hash in accepted[judgment.id]
+                confirmed = judgment.block_hash in accepted[judgment.id] and not relayed_only(judgment, result.states)
                 tick = "x" if sub["blank_only"] and confirmed and not others and not unresolved else " "
                 conclusion = judgment.conclusion if len(judgment.conclusion) <= 120 else judgment.conclusion[:120] + "…"
                 action = t(lang, "card.act.reconfirm" if confirmed else "card.act.confirm_reconfirm")

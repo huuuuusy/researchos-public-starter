@@ -336,9 +336,6 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
             return UNKNOWN, "subject_absent", "subject_absent"
         if judgment.historical:
             return MET, "judgment kept as history: its basis is not re-checked", ""
-        if relayed_only(judgment, ledger_state):
-            # Not yet hers: its basis is re-checked once she confirms it at the terminal (ros admit --confirm).
-            return MET, "admitted on an agent's relay and not yet confirmed: its basis is re-checked once confirmed", ""
         if not judgment.basis:
             return UNKNOWN, "judgment has no basis to be current", "no_basis"
         for basis, ref, _, state in _basis_rows(snapshot, judgment):
@@ -355,8 +352,9 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
                 | ledger_state.get("confirmed_judgments", {}).get(premise_id, set())
             if premise.historical or premise.block_hash not in accepted:
                 return UNKNOWN, f"premise {premise_id} was not accepted by the researcher", f"premise_open:{premise_id}"
-            # an accepted premise without a basis stands on her acceptance alone
-            if premise.basis and _check_basis(snapshot, config, rule, f"judgment:{premise_id}", ledger_state, today)[0] != MET:
+            if not premise.basis:  # accepting it does not say what it rests on, so nothing can be checked
+                return UNKNOWN, f"premise {premise_id} states no basis", f"premise_unfounded:{premise_id}"
+            if _check_basis(snapshot, config, rule, f"judgment:{premise_id}", ledger_state, today)[0] != MET:
                 return UNKNOWN, f"premise {premise_id} is waiting to be re-checked", f"premise_pending:{premise_id}"
         return MET, "every basis is pinned to its current version", ""
     if kind == "edge":
@@ -402,6 +400,7 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
         details += [t(lang, "basis.unresolved", ref=basis.ref) for basis, _, _, state in rows if state == "unresolved"]
         kind, _, premise_id = checks[judgment.id][2].partition(":")
         details += [t(lang, f"basis.{kind}", id=premise_id)] if kind.startswith("premise_") else []
+        details += [t(lang, "basis.relayed", id=judgment.id)] * relayed_only(judgment, ledger_state)
         details += [t(lang, "basis.premise_waiting", id=jid) for jid in sorted(waiting.get(judgment.id, []))]
         findings.append(Finding(
             rule_id=rule["id"], rule_version=rule["version"], binding_key=f"judgment:{judgment.id}",
