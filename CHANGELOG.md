@@ -29,6 +29,7 @@ Draft of V1.9. Judgments can say which earlier one they change, and what reaches
 
 ### Removed
 
+- The mapping of plugin-era names in extension descriptors; a descriptor still using them is refused.
 - 14 architecture figures that only technical report V17 used.
 
 ## [1.8.0] - 2026-12-20

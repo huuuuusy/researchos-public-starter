@@ -10,7 +10,7 @@ Defines public-safe field conventions across `ros`, exports, candidate records, 
 - `researchos-capability-registry-v1.md/json`: canonical `capability_claims` plus separate legacy implementation/action records; task projections must bind to registered claims.
 - `researchos-relation-semantics-contract-v1.md/json`: relation types, relation states, and people-relation safety rules.
 - `researchos-extension-contract-v1.md`: extension contract for new asset classes, resource objects, workflow objects, and export targets.
-- `researchos-extension-governance-v1.schema.json`: the governance card task extensions keep (renamed from the plugin-era schema id in v1.8; descriptors still carrying the old id are mapped on read until v1.9): distribution, lineage, deployment, effects, data, composition, routing, admission, and retirement contract.
+- `researchos-extension-governance-v1.schema.json`: the governance card task extensions keep (renamed from the plugin-era schema id in v1.8; since v1.9 a descriptor still carrying the old id is refused): distribution, lineage, deployment, effects, data, composition, routing, admission, and retirement contract.
 - `researchos-task-extension-v1.schema.json`: executable schema for declarative task routes consumed by `scripts/plan_context.py`.
 - `researchos-task-intent-v1.schema.json`: untrusted client request contract; it never grants permission, runtime scope, idempotency, or durable authority.
 - `researchos-task-envelope-v1.schema.json`: server-owned pre-policy execution envelope; it separates requested values from actual runtime facts, keeps authorization unresolved, and is stripped from public projections.

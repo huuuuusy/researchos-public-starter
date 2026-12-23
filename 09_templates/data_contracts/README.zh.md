@@ -10,7 +10,7 @@
 - `researchos-capability-registry-v1.md/json`：可暴露给 `ros` 或 Agent 的能力注册格式。
 - `researchos-relation-semantics-contract-v1.md/json`：关系类型、关系状态和人物关系安全规则。
 - `researchos-extension-contract-v1.md`：新增资产类别、资源对象、工作流对象和导出目标前的扩展契约。
-- `researchos-extension-governance-v1.schema.json`：任务扩展保留的治理卡（v1.8 由插件时期的 schema id 改名；仍带旧 id 的描述符在读入时映射，保留到 v1.9）：分发、来源谱系、部署、效果、数据、组合、路由、准入与退役合同。
+- `researchos-extension-governance-v1.schema.json`：任务扩展保留的治理卡（v1.8 由插件时期的 schema id 改名；v1.9 起，仍带旧 id 的描述符会被拒收）：分发、来源谱系、部署、效果、数据、组合、路由、准入与退役合同。
 - `researchos-task-extension-v1.schema.json`：`scripts/plan_context.py` 读取的声明式任务扩展 schema。
 - `researchos-task-intent-v1.schema.json`：不可信客户端请求合同；它不能授予权限、runtime scope、幂等性或长期权威。
 - `researchos-task-envelope-v1.schema.json`：服务端拥有的 pre-policy 执行 envelope；它分开保存请求值与实际运行事实，授权保持未解析，公开投影必须剥离整份 envelope。
