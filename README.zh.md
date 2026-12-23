@@ -18,6 +18,8 @@ ReSearchOS 是放在你自己电脑上的一个 Markdown 文件夹，加上几�
 
 缺的是一份记录：当初为什么这样判断，什么时候该重新看一眼。ReSearchOS 把这份记录放在你自己的文件里，不依赖某一个助手或某一段聊天记录。
 
+AI 可以帮你形成、检查和执行判断；哪些判断由你负责，只有你能决定。背后的几项原则见[为什么这样设计](#为什么这样设计)。
+
 ## 开始使用
 
 不需要会写代码。你需要一个能在电脑上运行命令的 AI 助手，比如 Claude 桌面版的 Code 页面或 OpenAI 的 Codex，以及 macOS 或 Linux 上的 Python 3.10 或更高版本，此外什么都不用装。Windows 要先装 WSL，难度较高，建议先在 Mac 上用。订阅、地区和安装 Python 的说明见用户手册的[开始前要准备什么](docs/user-manual.zh.md#开始前要准备什么)。
@@ -61,6 +63,23 @@ python3 scripts/ros_demo.py --init personal_vault --lang zh-CN
 
 要把活交给另一个助手，`run` 生成一个可以贴过去的任务包，`collect` 把那边的回答收回来，同样作为候选。`rules --check` 检查承诺清单（`06_active_context/research-portfolio.md`），清单里记着每个项目眼下的那一个下一步。`ros` 一共 13 个子命令，[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)逐个列出它们做什么。也可以不用 `ros`，直接用能读写本地文件的助手打开本文件夹，给出一个目标和一份来源；提示词见[用户手册第 4 节](docs/user-manual.zh.md#在-agent-客户端里走一个闭环)。
 
+## 为什么这样设计
+
+助手几秒钟就能写出一个结论，站不站得住，仍要有人读过原文才知道。所以要把研究拆到每一部分都能判断，每一部分连同成立的条件一起留下，以后才能接着做。ReSearchOS 为结论记下依据是什么、还只是提议还是你已经接受。它看不出你有没有认真想过，能做的是在来源变化时把结论交还给你。
+
+![ReSearchOS 的设计哲学：虚构例子里一条判断的几周，以及让它延续下去的循环、四项原则和退役规则。](docs/figures/architecture/researchos-r18-philosophy-zh.png)
+
+最高原则只有一条：哪些判断由你长期负责，只有你能决定。落到做法上是四项原则：
+
+- **人的判断。** 机器的产出一律先是候选，你接受了才算数。
+- **带条件的组合。** 前一步的实际结果确立了前提，后一步才开始；不知道，就不算成立。
+- **跨工具的记录。** 记录是本地可读的文件；模型和客户端可以换，记录不随工具流失。
+- **可纠正的积累。** 纠正只收窄受影响的部分，历史保留。
+
+系统对自己也有一条约束：更简单的做法同样有效时，它所替代的那一部分就应当退役。
+
+第一阶段只做到了这些原则的一部分。来源变了，交回的是整条判断，由你来收窄；前提还不成立时只提醒，不阻止；直接写进卡片的判断会列出来请你确认，但拦不住。推导见[技术报告第 2 节](docs/technical-report.zh.md#2-设计哲学)，没有做到的部分见[附录 B.3](docs/technical-report.zh.md#b3-第一阶段没有做到的部分)。
+
 ## 这一版做什么、不做什么
 
 ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶段只管一位研究者自己的 Markdown 卡片，拍板在你自己的终端里；随附的数据都是虚构的。本仓库的 `ros` 从不自己写你的卡片：它打印改动，由你或助手贴进去，再由你确认。文档把这种做法叫「复制回退」。[技术报告](docs/technical-report.zh.md)描述的原型多一步，确认之后由系统自己写进卡片（见[补充说明 2](docs/technical-report-supplement.zh.md#补充说明-2-会话操作与实现映射)）；本仓库里 `ros` 会写哪些文件，见[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)。
@@ -72,26 +91,27 @@ ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶
 - `scripts/`、`config/` 和 `evals/` 分别是命令行工具、运行配置和测试。
 - `examples/scheduler-demo/` 和 `08_exports/public_starter/` 是虚构演示和首次上手说明。
 - `00_identity/` 到 `06_active_context/` 是一个库的各层（身份、知识、决策、认知、人物、工作流、当前状态）。这里放的是各层说明和可以公开的方法笔记；你自己的 `personal_vault/` 用同样的布局。
+- `skills/` 是助手可以照着做的四项通用技能：独立审读、跨模型交接、技能复盘、交叉协作。
 - `07_archive/` 存可以公开的历史，`09_templates/` 存卡片模板和数据格式，`corpus/` 保持为空（原始材料从不提交），`distilled/` 存简短的方法摘要。
 
 ## 接下来读什么
 
-[文档索引](docs/README.zh.md)按新手需要的顺序列出各份指南。[AGENTS.md](docs/reference/AGENTS.zh.md) 是写给助手看的，规定它在这个仓库里怎么做事。技术报告（[中文源稿](docs/technical-report.zh.md) · [中文 PDF](docs/technical-report.zh.pdf) · [English PDF](docs/technical-report.en.pdf)）描述的是原型，包含正文第 1–7 节与附录 A–B，[补充说明 1–6](docs/technical-report-supplement.zh.md) 单独提供；报告未经同行评审，其中的主张不是本仓库的能力清单。
+[文档索引](docs/README.zh.md)按新手需要的顺序列出各份指南。[AGENTS.md](docs/reference/AGENTS.zh.md) 是写给助手看的，规定它在这个仓库里怎么做事。技术报告（[中文源稿](docs/technical-report.zh.md) · [中文 PDF](docs/technical-report.zh.pdf) · [English PDF](docs/technical-report.en.pdf)）描述的是原型，包含正文第 1–8 节与附录 A–B，[补充说明 1–7](docs/technical-report-supplement.zh.md) 单独提供；报告未经同行评审，其中的主张不是本仓库的能力清单。
 
 ## 状态
 
-本仓库是 V1.8，已于 2026-12-20 以 `v1.8.0` 发布（见 [V1.8 发布说明](docs/releases/v1.8.0.zh.md)与[更新记录](CHANGELOG.md)）。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
+本检出是 V1.9 的草稿，尚未发布（见 [V1.9 发布说明](docs/releases/v1.9.0.zh.md)与[更新记录](CHANGELOG.md)）。最近的发布版是 2026-12-20 的 `v1.8.0`。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
 
 ## 如何引用
 
 技术报告和本仓库一起存档在 Zenodo 的同一条记录里，Zenodo 把这条记录列为软件，标题是「ReSearchOS Public Starter」。引用时请用 DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799)，它始终指向最新的存档版本；各版本的 DOI 列在 Zenodo 记录里。
 
-> Hu, S. (2026). *ReSearchOS: Maintaining Research Judgments as Their Sources Change* (Technical report). Zenodo. https://doi.org/10.5281/zenodo.23769799
+> Hu, S. (2026). *ReSearchOS: Maintaining the Continuity of Research Judgment* (Technical report). Zenodo. https://doi.org/10.5281/zenodo.23769799
 
 ```bibtex
 @misc{hu2026researchos,
   author       = {Hu, Shiyu},
-  title        = {{ReSearchOS}: Maintaining Research Judgments as Their Sources Change},
+  title        = {{ReSearchOS}: Maintaining the Continuity of Research Judgment},
   howpublished = {Technical report (not peer reviewed), Zenodo},
   year         = {2026},
   doi          = {10.5281/zenodo.23769799},

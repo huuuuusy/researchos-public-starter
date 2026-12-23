@@ -18,6 +18,8 @@ Three weeks ago you read a paper and concluded that method A beats method B. Whi
 
 What is missing is a record of why you believed each conclusion and when it needs another look. ReSearchOS keeps that record in files you own, so it does not depend on any one assistant or chat history.
 
+AI can help you form, check and carry out judgments; only you decide which ones you will answer for. [Why it is designed this way](#why-it-is-designed-this-way) gives the principles behind that.
+
 ## Get started
 
 You do not need to code. You need an AI assistant that can run commands on your computer, such as the Code tab of the Claude desktop app or OpenAI's Codex, and Python 3.10 or newer on macOS or Linux; nothing else needs installing. Windows needs WSL, which is harder, so a Mac is the easier start. [What you need](docs/user-manual.en.md#before-you-start-what-you-need) in the User Manual covers plans, regions and installing Python.
@@ -61,6 +63,23 @@ In this session a source card changes and the judgment that depends on it is fla
 
 To hand a task to another assistant, `run` writes a task packet you can paste there and `collect` brings its answer back, again as a candidate. `rules --check` checks the commitment list (`06_active_context/research-portfolio.md`), which holds each project's one current next step. `ros` has 13 subcommands in all; [Appendix A of the User Manual](docs/user-manual.en.md#what-ros-writes-in-this-repository) lists what each does. You can also skip `ros` and open the folder in a file-aware assistant with one goal and one source; [Section 4 of the User Manual](docs/user-manual.en.md#one-loop-in-your-agent-client) gives the prompt.
 
+## Why it is designed this way
+
+An assistant can write a conclusion in seconds, but it still takes someone who has read the source to know whether it holds. So research has to be broken into pieces small enough to judge, and each kept with its conditions, so that you can pick the work up again. ReSearchOS records what a conclusion rests on, whether it is still a proposal and whether you have accepted it. It cannot tell whether you thought it through; what it can do is bring the conclusion back to you when its source changes.
+
+![The design philosophy of ReSearchOS: one judgment over a few weeks in a fictional example, and the loop, the four principles and the retirement rule that keep it going.](docs/figures/architecture/researchos-r18-philosophy-en.png)
+
+One rule governs the rest: only you decide which judgments you will answer for over the long term. Four principles put it into practice:
+
+- **Human judgment.** Whatever a machine produces is a candidate until you accept it.
+- **Conditional composition.** A later step starts only when the actual result of the earlier one establishes its premise; not knowing does not count as yes.
+- **Records across tools.** The records are local, readable files. Models and clients can be replaced, and the records do not go with them.
+- **Correctable accumulation.** A correction narrows only what it affects, and history is kept.
+
+The system is held to a rule of its own: where a simpler practice works as well, the part it replaces should retire.
+
+This first stage meets the principles only in part. A changed source brings back the whole judgment, and you do the narrowing; a premise that is not established produces a note, not a stop; a judgment written straight into a card is listed for you to confirm, not blocked. [Section 2 of the technical report](docs/technical-report.en.md#2-design-philosophy) gives the reasoning, and [Appendix B.3](docs/technical-report.en.md#b3-what-the-first-stage-does-not-do) the full list of gaps.
+
 ## What this release does and does not do
 
 ReSearchOS is a local-primary system for continuously maintaining research state. This first stage covers one researcher's own Markdown cards, with decisions made at your own terminal; the data that ships with it is fictional. In this repository `ros` never writes your cards: it prints each change, you or your assistant paste it in, and you confirm it. The documentation calls this copy fallback. The prototype described in the [technical report](docs/technical-report.en.md) goes one step further and writes the confirmed change itself ([Supplementary Note 2](docs/technical-report-supplement.en.md#supplementary-note-2-session-operations-and-implementation-mappings)); [Appendix A](docs/user-manual.en.md#what-ros-writes-in-this-repository) lists which files `ros` does write here.
@@ -72,26 +91,27 @@ It is not a hosted service, it does not do research for you, and it is not a com
 - `scripts/`, `config/` and `evals/` are the command-line tools, runtime configuration and tests.
 - `examples/scheduler-demo/` and `08_exports/public_starter/` hold the fictional demos and the first-run guide.
 - `00_identity/` to `06_active_context/` are the layers of a vault (identity, knowledge, decisions, cognition, people, workflows, current state). Here they hold layer notes and method notes that are safe to publish; your own `personal_vault/` uses the same layout.
+- `skills/` holds four general skills an assistant can follow: blind review, model handoff, skill retrospective and cross-discipline collaboration.
 - `07_archive/` keeps history that is safe to publish, `09_templates/` the card templates and data formats, `corpus/` stays empty because raw material is never committed, and `distilled/` holds short method summaries.
 
 ## Where to read next
 
-The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the prototype in Sections 1–7 and Appendices A–B, with [Supplementary Notes 1–6](docs/technical-report-supplement.en.md) supplied separately; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
+The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the prototype in Sections 1–8 and Appendices A–B, with [Supplementary Notes 1–7](docs/technical-report-supplement.en.md) supplied separately; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
 
 ## Status
 
-This is V1.8, released as `v1.8.0` on 2026-12-20 (see the [V1.8 release notes](docs/releases/v1.8.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
+This checkout is a draft of V1.9 and has not been released (see the [V1.9 release notes](docs/releases/v1.9.0.md) and the [changelog](CHANGELOG.md)). The latest release is `v1.8.0`, of 2026-12-20. The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 
 The technical report and this repository are archived together on Zenodo, in one record that Zenodo lists as software under the title "ReSearchOS Public Starter". Please cite them with the DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799), which always resolves to the latest archived version; the Zenodo record lists the DOI of each version.
 
-> Hu, S. (2026). *ReSearchOS: Maintaining Research Judgments as Their Sources Change* (Technical report). Zenodo. https://doi.org/10.5281/zenodo.23769799
+> Hu, S. (2026). *ReSearchOS: Maintaining the Continuity of Research Judgment* (Technical report). Zenodo. https://doi.org/10.5281/zenodo.23769799
 
 ```bibtex
 @misc{hu2026researchos,
   author       = {Hu, Shiyu},
-  title        = {{ReSearchOS}: Maintaining Research Judgments as Their Sources Change},
+  title        = {{ReSearchOS}: Maintaining the Continuity of Research Judgment},
   howpublished = {Technical report (not peer reviewed), Zenodo},
   year         = {2026},
   doi          = {10.5281/zenodo.23769799},

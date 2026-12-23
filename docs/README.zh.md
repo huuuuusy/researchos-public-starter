@@ -28,8 +28,8 @@
 
 ## 背景
 
-- [技术报告](technical-report.zh.md)（[中文 PDF](technical-report.zh.pdf) · [English PDF](technical-report.en.pdf)）：想知道架构为什么是这样、有什么证据支持时读。它包含正文第 1–7 节与附录 A–B；[补充说明 1–6](technical-report-supplement.zh.md) 放在 PDF 之外。报告描述的是原型，未经同行评审；实际行为仍由现行合同、几份指南和发布门禁约束。
+- [技术报告](technical-report.zh.md)（[中文 PDF](technical-report.zh.pdf) · [English PDF](technical-report.en.pdf)）：想知道架构为什么是这样、有什么证据支持时读。它包含正文第 1–8 节与附录 A–B；[补充说明 1–7](technical-report-supplement.zh.md) 放在 PDF 之外。报告描述的是原型，未经同行评审；实际行为仍由现行合同、几份指南和发布门禁约束。
+- [V1.9 发布说明](releases/v1.9.0.zh.md)（草稿，尚未发布）：判断可以写明改了先前哪一条；台账和 `ros admit` 的若干修正；研究语法与四项通用技能；技术报告 V18。
 - [V1.8 发布说明](releases/v1.8.0.zh.md)：判断类字段需要确认记录；插件叫法改为扩展；删去 `ros_page.py`；新 logo；技术报告 V17。
-- [V1.7 发布说明](releases/v1.7.0.zh.md)：移除 Dashboard、注意力安排与插件体系；「今日」只从研究组合推出；V1.6 的库要改什么。
 - [V1.0 发布说明](releases/v1.0.0.zh.md)：V1.0 包含什么、还有哪些局限。
 - 其余各版的发布说明在 [releases/](releases/)，摘要见[更新记录](../CHANGELOG.md)。

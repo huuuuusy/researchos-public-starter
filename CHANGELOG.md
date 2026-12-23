@@ -6,6 +6,31 @@ The format follows the spirit of [Keep a Changelog](https://keepachangelog.com/e
 
 The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal. Versions 1.0.1 to 1.0.3 revised the technical report and the documentation; as their entries say, the software behaviour was unchanged.
 
+## [Unreleased]
+
+Draft of V1.9. Judgments can say which earlier one they change, and what reaches the ledger or a card is checked more strictly. See the [V1.9 release notes](docs/releases/v1.9.0.md).
+
+### Added
+
+- A `Changes` line on a judgment names the earlier judgment it changes, and whether in whole or in part.
+- `ros propose` and `ros admit` say when a premise judgment is not established yet.
+- The research grammar (a design, not implemented), an overview of the author's sixteen skills, and four general skills in `skills/`.
+
+### Changed
+
+- An answer typed in a terminal an agent opened no longer counts as the researcher's.
+- A rule file edited, added or removed by hand leaves an item to confirm.
+- In a private install, `ros admit` shows the exact text before it asks, and an admission relayed by an agent says so on the card and has its basis rechecked like any other.
+- The README states the design philosophy; new logo; technical report V18 replaces V17.
+
+### Fixed
+
+- Errors that could write, lose, close or date a judgment or an item wrongly; the release notes list them.
+
+### Removed
+
+- 14 architecture figures that only technical report V17 used.
+
 ## [1.8.0] - 2026-12-20
 
 Tagged `v1.8.0`. Judgment-class fields follow the same rule as judgment blocks. See the [V1.8 release notes](docs/releases/v1.8.0.md), which say what a V1.7 vault sees on its first `ros today`.
