@@ -13,7 +13,7 @@ updated: 2026-12-23
 
 ## Agent Summary
 
-Besides judgments, research has methods: when a figure is finished, or why an argument reads smoothly and still fails to persuade. The author of ReSearchOS has organized their own methods into sixteen skills. This page says what each is for, how they connect, and which parts a skill consists of. The specific methods reflect the author's personal standards and are not distributed with this repository; you can write your own on the same skeleton.
+Besides judgments, research has methods: when a figure is finished, or why an argument reads smoothly and still fails to persuade. The author of ReSearchOS has organized their own methods into sixteen skills. This page says what each is for, how they connect, and which parts a skill consists of. Four of them are general methods and [come with this repository in full](../skills/README.md). The other twelve reflect the author's personal standards, and their specific methods are not distributed. You can write your own on the same skeleton.
 
 ## The sixteen skills
 
@@ -24,7 +24,7 @@ Besides judgments, research has methods: when a figure is finished, or why an ar
 | Research scan | How far others have taken the question, and what is missing |
 | Writing logic | The main line of a paper and the order of its argument |
 | Talk logic | How a talk keeps its listeners with it |
-| Cross-discipline collaboration | Two people from different disciplines take one question and see the limits of each other's judgments |
+| [Cross-discipline collaboration](../skills/cross-discipline-collaboration/SKILL.md) | Two people from different disciplines take one question and see the limits of each other's judgments |
 
 **Then make the work.** Give the argument a suitable form, or put an idea to the test.
 
@@ -41,7 +41,7 @@ Besides judgments, research has methods: when a figure is finished, or why an ar
 
 | Skill | What it is for |
 | --- | --- |
-| Blind review | A reader who does not see the author's reasons judges only whether the work stands |
+| [Blind review](../skills/blind-review/SKILL.md) | A reader who does not see the author's reasons judges only whether the work stands |
 | Closing a task | What from this round is worth keeping, and where each part goes |
 
 **Throughout.**
@@ -49,13 +49,13 @@ Besides judgments, research has methods: when a figure is finished, or why an ar
 | Skill | What it is for |
 | --- | --- |
 | Dividing the work | Before the start: which parts can proceed independently, and how much judgment each needs |
-| Handoff between models | When another model takes a step: what goes with it, and how its answer is checked |
+| [Handoff between models](../skills/model-handoff/SKILL.md) | When another model takes a step: what goes with it, and how its answer is checked |
 
 **Revising the methods themselves.**
 
 | Skill | What it is for |
 | --- | --- |
-| Retrospective | Why a written rule did not stop the same mistake |
+| [Skill retrospective](../skills/skill-retrospective/SKILL.md) | Why a written rule did not stop the same mistake |
 | Health check | Whether rules conflict, and whether anything sits in the wrong place |
 
 ## How they connect
@@ -92,8 +92,9 @@ The sixteen skills differ in content and share one skeleton:
 
 There is no need to begin with sixteen. Pick one thing you do often and keep having to correct; one skill is enough.
 
-- A starting point is [everyday research work](../05_workflows/research_work/README.md), which has a general method each for writing a paper, reviewing, writing a proposal, and talks and figures.
+- Look first at [the four that come with this repository](../skills/README.md), which show the skeleton filled in. Their corrections are kept on your own style cards and start empty.
+- Another starting point is [everyday research work](../05_workflows/research_work/README.md), which has a general method each for writing a paper, reviewing, writing a proposal, and talks and figures.
 - Your own standards go into the working-style card for that kind of task, `personal_vault/03_cognition/style/<task>.md`, which already has a "Corrections seen once" section.
-- When the same correction comes up again, use the [Retrospective workflow](../05_workflows/research_work/retrospective.md) to find the cause: it was never written down, it was written but not followed, it was written wrongly, or it conflicts with another rule. Whether and how to change it is your decision.
+- When the same correction comes up again, use the [skill retrospective](../skills/skill-retrospective/method.md) to find the cause: it was never written down, it was written but not followed, it was written wrongly, or it conflicts with another rule. Whether and how to change it is your decision.
 
 Whether the skills improve the quality of research has not been tested.

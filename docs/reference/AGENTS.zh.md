@@ -129,6 +129,7 @@ ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库
 | “帮我读这篇论文”“帮我写或改稿”“帮我审这篇稿子”“帮我写基金申请” | `05_workflows/research_work/` 里对应的流程：`paper-reading.zh.md`、`paper-writing.zh.md`、`peer-review.zh.md`、`grant-proposal.zh.md` | 照「首次上手之后的每次会话」做，路线分别用 `material_understanding`、`paper_writing`、`peer_review` 或 `proposal`。 |
 | “帮我整理这次会议”“帮我给学生回意见”“要不要换题目”“帮我准备报告或画图” | 同一文件夹里的 `meeting-follow-up.zh.md`、`mentee-feedback.zh.md`、`topic-change.zh.md` 或 `talks-and-figures.zh.md` | 做法相同，路线用 `meeting_follow_up`、`mentee_feedback`、`idea_diagnosis`，或 `presentation` 与 `figure_design`。 |
 | “创建卡片” | `docs/reference/AGENT_PROTOCOL.zh.md`、`09_templates/basic/` 中对应的骨架和 `examples/starter-cards/zh-CN/` 里的示例 | 区分来源事实、用户的看法、你的补充和待核；`Agent Summary` 要能单独读懂；敏感性按首次上手的规定写。 |
+| “盲读一下”“交给另一个模型”或“它回来了”“为什么这条一直犯”“和另一个学科的人一起想” | `skills/` 里对应的 `SKILL.md`：`blind-review`、`model-handoff`、`skill-retrospective`、`cross-discipline-collaboration` | 照技能和它指向的做法来 |
 | “回应外部请求” | `docs/reference/AGENT_PROTOCOL.zh.md`、`05_workflows/research_management/external-demand-response-workflow.zh.md` | 判断请求类型、寻找相关资产、说明边界，只有安全时才起草回复。 |
 | “判断关系或机会” | `docs/reference/AGENT_PROTOCOL.zh.md`、`05_workflows/research_management/relationship-opportunity-workflow.zh.md` | 列出已确认事实、候选连接、不能推断什么和一个下一步行动。 |
 | “处理 Review 或 handoff” | `docs/reference/AGENT_PROTOCOL.zh.md`、`06_active_context/` 或 `08_exports/public_starter/` 中的相关文件 | 先总结待确认项，再讨论写回。 |
