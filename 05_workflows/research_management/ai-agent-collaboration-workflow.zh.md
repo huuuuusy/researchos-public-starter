@@ -103,6 +103,7 @@ exportable_to:
 
 ## 相关
 
+- [科研语法](../../docs/research-grammar.zh.md)：第一节背后的九种句子和七条规矩
 - [技能：工作方法怎样分工](../../docs/skills.zh.md)
 - [跨领域进入流程](cross-domain-scientific-entry-workflow.zh.md)：两个学科的人一起想一个问题
 - [复盘](../research_work/retrospective.zh.md)
