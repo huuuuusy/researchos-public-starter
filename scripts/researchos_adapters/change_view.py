@@ -17,7 +17,7 @@ import subprocess
 from researchos_kernel.judgments import strip_judgments, without_judgments
 from researchos_kernel.ledger import OPEN_STATUSES, digest
 from researchos_kernel.messages import t, unknowns_line
-from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status, relayed_only
+from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status, open_premises, relayed_only
 
 from .markdown_repo import _strip_relations, commitment_basis_text, parse_portfolio, section_text, sha256_text
 
@@ -384,3 +384,16 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
 
 
 # -- propose / admit / decide ------------------------------------------------------------------
+
+def earlier_text(lang: str, judgment, snapshot) -> str:
+    """The conclusions of the judgments this one says it changes, to read next to it before answering."""
+    return "".join("\n" + t(lang, "admit.earlier", id=item, conclusion=snapshot.judgments[item].conclusion) + "\n"
+                   for item in judgment.changes[0] if item in snapshot.judgments)
+
+
+def premise_text(result, config: dict, lang: str, today, judgment) -> str:
+    """Which premises of a judgment not yet written are not established now. Said before it is written; it stops
+    nothing: writing a step that waits for its premise is the researcher's call."""
+    found = open_premises(result.snapshot, config, {}, judgment, result.states, today)
+    return "".join("\n" + t(lang, f"admit.{kind}", id=premise_id) + "\n"
+                   for kind, _, premise_id in (code.partition(":") for _, code in found))

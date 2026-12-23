@@ -322,6 +322,20 @@ def _edge_sides(snapshot, node, relation: dict, target: tuple) -> dict:
     return {side: snapshot.current(*now[side], str(confirmed[side])) for side in ("source", "target") if confirmed.get(side)}
 
 
+def open_premises(snapshot, config, rule, judgment, ledger_state, today):
+    """(why, code) for each premise of a judgment, written or still a candidate, that is not established now."""
+    for premise_id in [ref[9:] for _, ref, _, _ in _basis_rows(snapshot, judgment) if ref.startswith("judgment:")]:
+        premise = snapshot.judgments[premise_id]
+        accepted = ledger_state.get("admitted_judgments", {}).get(premise_id, set()) \
+            | ledger_state.get("confirmed_judgments", {}).get(premise_id, set())
+        if premise.historical or premise.block_hash not in accepted:
+            yield f"premise {premise_id} was not accepted by the researcher", f"premise_open:{premise_id}"
+        elif not premise.basis:  # accepting it does not say what it rests on, so nothing can be checked
+            yield f"premise {premise_id} states no basis", f"premise_unfounded:{premise_id}"
+        elif _check_basis(snapshot, config, rule, f"judgment:{premise_id}", ledger_state, today)[0] != MET:
+            yield f"premise {premise_id} is waiting to be re-checked", f"premise_pending:{premise_id}"
+
+
 def _check_basis(snapshot, config, rule, key, ledger_state, today):
     kind, _, rest = key.partition(":")
     if kind == "judgment":
@@ -346,16 +360,8 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
         # A judgment named as a basis is a premise: the later step holds only while the earlier one is
         # established (accepted by the researcher, its own basis current); unknown is not met. A pin
         # covers the whole block, basis line included, so judgments naming each other are never all current.
-        for premise_id in [ref[9:] for basis, ref, _, _ in _basis_rows(snapshot, judgment) if ref.startswith("judgment:")]:
-            premise = snapshot.judgments[premise_id]
-            accepted = ledger_state.get("admitted_judgments", {}).get(premise_id, set()) \
-                | ledger_state.get("confirmed_judgments", {}).get(premise_id, set())
-            if premise.historical or premise.block_hash not in accepted:
-                return UNKNOWN, f"premise {premise_id} was not accepted by the researcher", f"premise_open:{premise_id}"
-            if not premise.basis:  # accepting it does not say what it rests on, so nothing can be checked
-                return UNKNOWN, f"premise {premise_id} states no basis", f"premise_unfounded:{premise_id}"
-            if _check_basis(snapshot, config, rule, f"judgment:{premise_id}", ledger_state, today)[0] != MET:
-                return UNKNOWN, f"premise {premise_id} is waiting to be re-checked", f"premise_pending:{premise_id}"
+        for why, code in open_premises(snapshot, config, rule, judgment, ledger_state, today):
+            return UNKNOWN, why, code
         return MET, "every basis is pinned to its current version", ""
     if kind == "edge":
         ref, relation_type, target = _edge_parts(snapshot, rest)

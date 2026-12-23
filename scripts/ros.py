@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
-                                             MERGED_FIELDS, card_items, card_marker, change_rows as _change_rows, keep_texts, recheck_card, render_close, reconfirm_by_source, recheck_view,
+                                             MERGED_FIELDS, card_items, card_marker, change_rows as _change_rows, earlier_text, keep_texts, premise_text, recheck_card, render_close, reconfirm_by_source, recheck_view,
                                              render_changes as _render_changes)
 from researchos_adapters.context_pack import build_context_pack, excluded_notes, pack_notes, terminal_channel  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
@@ -806,10 +806,15 @@ def cmd_propose(ctx: Context, args) -> int:
                                  executor=args.executor,
                                  session_id=_session_for(ctx, args.target, args.session or "", required=False))
     lines = [t(ctx.lang, "propose.done", n=len(created))] + [f"  ros admit {cid}" for cid in created]
-    bound = ctx.ledger.candidates()[created[0]]["payload"].get("session_id", "") if created else ""
+    from researchos_kernel.judgments import Judgment
+    stored = ctx.ledger.candidates()
+    waits = {cid: note.strip() for cid in created
+             if (note := premise_text(ctx.boundary(), ctx.config, ctx.lang, ctx.today, Judgment.from_dict(stored[cid]["payload"]["judgment"])))}
+    lines += [f"  ! {line}" for note in waits.values() for line in note.splitlines() if line]
+    bound = stored[created[0]]["payload"].get("session_id", "") if created else ""
     if created and not bound:
         lines.append("  ! " + t(ctx.lang, "propose.unbound"))
-    return emit(args, {"candidates": created, "session_id": bound}, "\n".join(lines))
+    return emit(args, {"candidates": created, "session_id": bound, "premises": waits}, "\n".join(lines))
 
 
 PROPOSE_EXECUTORS = ("session_agent", "script")
@@ -1414,13 +1419,7 @@ def _block_to_write(ctx: Context, candidate: dict, snapshot) -> str:
     except WritebackError as error:
         raise SystemExit(str(error))  # refused before anything is asked
     block = next(j.raw for j in parse_judgments(new_text, relative)[0] if j.id == judgment.id)
-    return t(ctx.lang, "admit.preview", path=relative) + "\n\n" + block + "\n" + _earlier_text(ctx, judgment, snapshot)
-
-
-def _earlier_text(ctx: Context, judgment, snapshot) -> str:
-    """The conclusions of the judgments this one says it changes, to read next to it before answering."""
-    return "".join("\n" + t(ctx.lang, "admit.earlier", id=item, conclusion=snapshot.judgments[item].conclusion) + "\n"
-                   for item in judgment.changes[0] if item in snapshot.judgments)
+    return t(ctx.lang, "admit.preview", path=relative) + "\n\n" + block + "\n" + earlier_text(ctx.lang, judgment, snapshot) + premise_text(ctx.boundary(), ctx.config, ctx.lang, ctx.today, judgment)
 
 
 def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -> tuple:
@@ -1431,6 +1430,8 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
     if ctx.runtime_scope != "public_starter" and not _CARD_CONFIRMED and terminal_channel()[0]:
         # the researcher is about to be asked; a review card has shown its blocks already
         sys.stderr.write(_block_to_write(ctx, _pending_candidate(ctx, candidate_id), snapshot) + "\n")
+    elif not _CARD_CONFIRMED:  # a relay or the copy-only starter: no block is shown, the premise is still said
+        sys.stderr.write(premise_text(ctx.boundary(), ctx.config, ctx.lang, ctx.today, Judgment.from_dict(_pending_candidate(ctx, candidate_id)["payload"]["judgment"])))
     # The public starter only shows the planned change (copy fallback below), so it asks nothing first.
     channel = ("invoker_asserted", "copy_fallback") if ctx.runtime_scope == "public_starter" else \
         _decision_channel(ctx.lang, "admit_candidate", object_id, declinable=True)
@@ -1634,7 +1635,7 @@ def cmd_admit(ctx: Context, args) -> int:
                 return fallback
         if args.confirm and not _CARD_CONFIRMED and terminal_channel()[0] and (relayed_only(judgment, result.states) or judgment.changes[0]):
             said = ctx.ledger.relayed_words(judgment_id)  # what she is about to confirm, not only its id
-            sys.stderr.write(judgment.raw + "\n" + _earlier_text(ctx, judgment, snapshot)
+            sys.stderr.write(judgment.raw + "\n" + earlier_text(ctx.lang, judgment, snapshot)
                              + ("\n" + t(ctx.lang, "admit.said", said=said) + "\n") * bool(said) + "\n")
         channel = _decision_channel(ctx.lang, how, judgment_id)
         if channel[0] != "researcher_decision":

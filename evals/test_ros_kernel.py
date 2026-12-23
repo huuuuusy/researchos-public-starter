@@ -4867,6 +4867,31 @@ class R10LosslessParsingTest(RosKernelTest):
         self.assertLess(err.index(written.raw), err.index("准入 j-beta-next？"))
         self.assertIn(self.CARD, err)
 
+    def test_a_premise_waiting_for_its_recheck_is_said_before_the_judgment_is_written(self) -> None:
+        self.write_pair()
+        self.ros("admit", "--confirm", "j-basis", answer="y")
+        draft = "> [!judgment] j-later{n}\n> 结论：Run A first\n> 依据：judgment:j-basis\n"
+        self.write("draft.md", draft.format(n=0))
+        propose = ("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.CARD)
+        self.assertEqual(self.ros(*propose)["premises"], {}, "前提成立：不提醒")
+
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nProtocol v2\n")
+        note = "前提判断 j-basis 正待复核"
+        made = []
+        for n in (1, 2, 3):
+            self.write("draft.md", draft.format(n=n))
+            said = json.loads(self.run_ros(*propose, lang="zh-CN")[1])
+            made += said["candidates"]
+            self.assertIn(note, said["premises"][made[-1]], "登记提议时就说")
+
+        _, _, err = self.run_ros("admit", made[0], answer="y", lang="zh-CN")
+        self.assertLess(err.index(note), err.index("准入 j-later1？"), "终端：先说前提，再问")
+        self.assertIn("j-later1", self.boundary().snapshot.judgments, "只提醒，不拦")
+        self.assertIn(note, self.run_ros("admit", made[1], lang="zh-CN")[2], "代理转述也说")
+        self.assertIn("j-later2", self.boundary().snapshot.judgments)
+        self.edit_config(runtime_scope="public_starter")
+        self.assertIn(note, self.run_ros("admit", made[2], lang="zh-CN")[2], "只复制的公开版也说")
+
     def changing(self, line: str, judgment_id: str = "j-new") -> str:
         pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
         return (f"> [!judgment] {judgment_id}\n> 结论：Extend it after all\n> 依据：01_knowledge/projects/alpha.md@{pin}\n"
