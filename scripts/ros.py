@@ -68,7 +68,7 @@ from researchos_kernel.rule_files import reads as rule_file_reads, rule_files  #
 from researchos_kernel.rules import (PURPOSE_VERSION, RULES_RELATIVE, judgment_status, load_rules, relayed_only,  # noqa: E402
                                      write_class)
 from researchos_kernel import scope as scope_axis  # noqa: E402
-from researchos_kernel.triage import DEADLINE_SOON_DAYS, triage  # noqa: E402
+from researchos_kernel.triage import DEADLINE_SOON_DAYS, replaced_still_live, triage, waiting_on_triggers  # noqa: E402
 
 SESSION_KEEP = 20
 
@@ -418,7 +418,7 @@ def cmd_today(ctx: Context, args) -> int:
     for old in [p for p in cached if p.stem not in live][:-SESSION_KEEP or None]:
         old.unlink()  # the start snapshots are a cache; an open session's is never pruned
     view["completion"] = session_completion(ctx, result, _session_start(ctx, session_id) or {}, session_id)
-    view["waiting_on_trigger"] = _waiting_on_triggers(result, args.for_commitment or "")
+    view["waiting_on_trigger"] = waiting_on_triggers(result, args.for_commitment or "")
     budget_now, spent_now = _session_account(ctx, session_id)
     data = {"session_id": session_id, "kernel_version": KERNEL_VERSION,
             "changed": {k: len(v) for k, v in result.changed.items()},
@@ -431,7 +431,8 @@ def cmd_today(ctx: Context, args) -> int:
             "portfolio_problems": portfolio_problems(ctx.root, ctx.config, result.snapshot.commitments),
             "basis_groups": basis_counts(result, ctx.ledger),
             "relayed_unconfirmed": sorted(j.id for j in result.snapshot.judgments.values()
-                                          if not j.historical and relayed_only(j, result.states)), **view}
+                                          if not j.historical and relayed_only(j, result.states)),
+            "replaced_still_live": replaced_still_live(result.snapshot, result.states), **view}
     shown = frozen_spec.get("scope_declaration") and start.get("scope") or scope_detail
     data.update(services=_session_services(ctx, session_id),
                 joined=t(ctx.lang, "today.joined", first=joined, service=service) if joined else "")
@@ -535,6 +536,10 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
     if relayed:
         lines.append(t(L, "today.relayed_unconfirmed", n=len(relayed), ids=", ".join(relayed[:5]) + (" …" if len(relayed) > 5 else ""),
                        first=relayed[0]))
+    replaced = data.get("replaced_still_live", [])
+    if replaced:
+        lines.append(t(L, "today.replaced_still_live", n=len(replaced), rows=("; " if L == "en" else "；").join(
+            t(L, "today.replaced_row", **row) for row in replaced), first=replaced[0]["id"]))
     if data["stale_sessions"]:
         lines.append(t(L, "today.stale_sessions", n=len(data["stale_sessions"]), ids=", ".join(data["stale_sessions"][-3:])))
     return "\n".join(lines)
@@ -617,20 +622,6 @@ def _open_questions(ctx: Context, result, only_commitment: str = "") -> list:
         rows.append({"ask_id": ask_id, "short_id": ask_id[:10], "issue_id": issue_id, "commitment_id": commitment,
                      "summary": detail.get("summary", ""), "why": detail.get("why", ""),
                      "options": question.get("options", [])})
-    return rows
-
-
-def _waiting_on_triggers(result, only_commitment: str = "") -> list:
-    """Report D4: every held or waiting requirement is listed with its trigger, never hidden."""
-    rows = []
-    for issue_id, state in sorted(result.states["issues"].items()):
-        trigger = state.get("reopen_trigger", "")
-        if state["status"] != "waiting" or not trigger or trigger.startswith("answer:"):
-            continue
-        if only_commitment and result.requirements.get(issue_id, {}).get("commitment_id", "") != only_commitment:
-            continue
-        rows.append({"issue_id": issue_id, "short_id": issue_id[:10], "summary": state.get("summary", ""),
-                     "trigger": trigger})
     return rows
 
 
@@ -844,6 +835,10 @@ def _propose_judgments(ctx: Context, text: str, origin: str, target: str, *, exe
     for judgment in found:  # every block is checked before any is recorded: all or none
         if judgment.id in result.snapshot.judgments or ids.count(judgment.id) > 1:
             raise SystemExit(f"judgment id already exists: {judgment.id}")
+        earlier, whole = judgment.changes
+        unknown = [item for item in earlier if item not in result.snapshot.judgments]
+        if judgment.fields.get("changes") and (whole is None or not earlier or unknown):
+            raise SystemExit(t(ctx.lang, "propose.changes_unread", id=judgment.id, unknown=", ".join(unknown) or "-"))
         for basis in judgment.basis:
             if not result.snapshot.resolve(basis.ref)[0]:
                 raise SystemExit(f"basis cannot be resolved: {basis.ref}")
@@ -1419,7 +1414,13 @@ def _block_to_write(ctx: Context, candidate: dict, snapshot) -> str:
     except WritebackError as error:
         raise SystemExit(str(error))  # refused before anything is asked
     block = next(j.raw for j in parse_judgments(new_text, relative)[0] if j.id == judgment.id)
-    return t(ctx.lang, "admit.preview", path=relative) + "\n\n" + block + "\n"
+    return t(ctx.lang, "admit.preview", path=relative) + "\n\n" + block + "\n" + _earlier_text(ctx, judgment, snapshot)
+
+
+def _earlier_text(ctx: Context, judgment, snapshot) -> str:
+    """The conclusions of the judgments this one says it changes, to read next to it before answering."""
+    return "".join("\n" + t(ctx.lang, "admit.earlier", id=item, conclusion=snapshot.judgments[item].conclusion) + "\n"
+                   for item in judgment.changes[0] if item in snapshot.judgments)
 
 
 def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -> tuple:
@@ -1468,7 +1469,7 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
         fallback = _copy_fallback(ctx, args, "admit_candidate", relative, new_text, judgment.id, cid if tracked else "")
         if fallback is not None:
             return fallback
-        decision = _record_decision(ctx, "admit_candidate", judgment.id, channel, candidate_id)
+        decision = _record_decision(ctx, "admit_candidate", judgment.id, channel, candidate_id, **({"said": args.said} if args.said else {}))
         admission = _admit_axes(payload.get("admission_state"))
 
         def record(receipt: dict) -> dict:
@@ -1579,8 +1580,12 @@ def cmd_admit(ctx: Context, args) -> int:
     result = ctx.boundary()
     snapshot = result.snapshot
     receipt: dict = {}
+    if args.said and not args.candidate:
+        raise SystemExit(t(ctx.lang, "admit.said_unused"))
     if args.candidate:
         candidate = _pending_candidate(ctx, args.candidate)  # nothing to ask about; each path checks again under its lock
+        if args.said and (ctx.runtime_scope == "public_starter" or candidate.get("envelope", {}).get("candidate_type") != "judgment"):
+            raise SystemExit(t(ctx.lang, "admit.said_unused"))  # it would not be kept, so it is not taken
         if candidate.get("envelope", {}).get("candidate_type") == "rule_revision":
             return _admit_rule_revision(ctx, args, args.candidate)
         if candidate.get("envelope", {}).get("candidate_type") == "episode_close":
@@ -1627,6 +1632,10 @@ def cmd_admit(ctx: Context, args) -> int:
             fallback = _copy_fallback(ctx, args, how, relative, new_text, judgment_id)
             if fallback is not None:
                 return fallback
+        if args.confirm and not _CARD_CONFIRMED and terminal_channel()[0] and (relayed_only(judgment, result.states) or judgment.changes[0]):
+            said = ctx.ledger.relayed_words(judgment_id)  # what she is about to confirm, not only its id
+            sys.stderr.write(judgment.raw + "\n" + _earlier_text(ctx, judgment, snapshot)
+                             + ("\n" + t(ctx.lang, "admit.said", said=said) + "\n") * bool(said) + "\n")
         channel = _decision_channel(ctx.lang, how, judgment_id)
         if channel[0] != "researcher_decision":
             # Confirming, reconfirming or retiring what was already written closes a requirement, which is the
@@ -2142,6 +2151,7 @@ def main(argv=None) -> int:
     group.add_argument("--reconfirm-source", dest="reconfirm_source", metavar="SOURCE[,SOURCE]")
     group.add_argument("--history", metavar="JUDGMENT", help="keep a judgment only as history: its basis is no longer re-checked")
     group.add_argument("--card", help="run the ticked items of a review card (ros recheck --card) after one answer")
+    p.add_argument("--said", default="", help="with a judgment candidate: the researcher's own words the agent relays, kept in the ledger as said; they confirm nothing")
     p.add_argument("--except", dest="except_ids", default="", help="with --reconfirm-source: judgment ids to leave")
     p.add_argument("--commit", action="store_true", help="make one small Git commit of the written file")
     group.add_argument("--rollback", metavar="TRANSACTION", help="undo one admitted write by its staging transaction")

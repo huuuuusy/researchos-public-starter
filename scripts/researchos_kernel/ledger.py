@@ -272,6 +272,12 @@ class Ledger:
             payload["until"] = until
         return self._trajectory("issue_transition", payload, point_id=point_id)
 
+    def relayed_words(self, judgment_id: str) -> str:
+        """What the agent that relayed the latest admission quoted the researcher as saying (``ros admit --said``)."""
+        details = [row["payload"]["detail"] for row in self.trajectory() if row.get("kind") == "decision"]
+        return next((d.get("said", "") for d in reversed(details)
+                     if d.get("how") == "admit_candidate" and d.get("object_id") == judgment_id), "")
+
     def decision(self, operation: str, *, bound: dict | None = None, read_set: list | None = None,
                  candidate_ids: list | None = None, permission_state: str = "not_required", detail: dict | None = None,
                  episode_id: str = "") -> dict:

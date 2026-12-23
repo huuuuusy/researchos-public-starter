@@ -104,6 +104,10 @@ MESSAGES = {
         "portfolio.source_path": "{id}（第 {line} 行）：source_path {value} 在这个文件夹里不存在，来源变化无法发现",
         "portfolio.missing": "未填写",
         "admit.preview": "确认后将写入 {path}：",
+        "admit.earlier": "它改的是 {id}，那一条原来的结论：{conclusion}",
+        "admit.said": "代理转述时记下的你的原话：「{said}」",
+        "admit.said_unused": "--said 只和私有库里的判断候选一起用（ros admit <候选> --said \"原话\"）；这里不会留下它，所以没有执行",
+        "propose.changes_unread": "判断 {id} 的「改了」读不出来（找不到的判断：{unknown}）；写成：改了：<旧判断 id> · 全部 或 一处 · <哪里变了、为什么>",
         "prompt.admit_candidate": "准入 {id}？",
         "prompt.confirm_existing_block": "事后确认判断 {id}？",
         "prompt.reconfirm_basis": "按当前依据重新确认判断 {id}？",
@@ -186,6 +190,7 @@ MESSAGES = {
                            "  ros propose judgment --file <文件> --target <卡片路径或 commitment:<id>>\n\n"
                            "> [!judgment] j-<简短标识>\n> 结论：……\n> 依据：<卡片路径> · ……（依据写卡片，不写 commitment:<id>）\n"
                            "> 适用条件：……\n> 放弃的选项：……\n"
+                           "> 改了：<旧判断 id> · 全部 或 一处 · <哪里变了、为什么>（可选，改动已有判断时写）\n"
                            "> 重看：<什么变化值得重看> · <你记录它的卡片路径#节>（可选，搁置一个方案时写）\n\n没有判断就不用写；不确认就不会写入。"),
         "propose.done": "已登记 {n} 条候选：",
         "admit.done": "已准入 {id} → {path}:{line}",
@@ -224,6 +229,8 @@ MESSAGES = {
         "recheck.section_hint": "  只依据其中一节的判断，依据可改写成 {ref}#<节标题>，以后别处改动不再触发。",
         "today.basis_groups": "依据已变化的判断 {n} 条，按来源归成 {groups} 组：ros recheck --card 出一张确认卡，打勾后 ros admit --card <卡的路径> 一次执行。",
         "today.relayed_unconfirmed": "代理转述准入、你还没在终端确认的判断 {n} 条（{ids}）：依据变了照样提示；要留下就在终端运行 ros admit --confirm <判断 id>，例如 ros admit --confirm {first}",
+        "today.replaced_still_live": "已写明被全部取代、还标着现行的判断 {n} 条（{rows}）：要转成历史，在终端运行 ros admit --history <旧判断 id>，例如 ros admit --history {first}",
+        "today.replaced_row": "{id} 被 {by} 取代",
         "today.basis_groups_copy": "依据已变化的判断 {n} 条，按来源归成 {groups} 组：ros recheck 列出每组改了什么，仍成立的逐条运行 ros admit --reconfirm <判断 id>。",
         "admit.source_none": "{ref} 下没有依据变化全在所列来源之内的判断。",
         "admit.source_done": "按来源 {ref} 重新确认了 {n} 条判断：{ids}",
@@ -392,6 +399,10 @@ MESSAGES = {
         "portfolio.source_path": "{id} (line {line}): source_path {value} does not exist in this folder, so changes to it cannot be seen",
         "portfolio.missing": "missing",
         "admit.preview": "On your yes, this is written to {path}:",
+        "admit.earlier": "It changes {id}, whose conclusion was: {conclusion}",
+        "admit.said": "Your words as the relaying agent recorded them: \"{said}\"",
+        "admit.said_unused": "--said goes only with a judgment candidate in a private vault (ros admit <candidate> --said \"words\"); it would not be kept here, so nothing was done",
+        "propose.changes_unread": "the Changes line of judgment {id} does not read (judgments not found: {unknown}); write: Changes: <earlier judgment id> · all or part · <what changed and why>",
         "prompt.admit_candidate": "Admit {id}?",
         "prompt.confirm_existing_block": "Confirm judgment {id} after the fact?",
         "prompt.reconfirm_basis": "Reconfirm judgment {id} against its current basis?",
@@ -474,6 +485,7 @@ MESSAGES = {
                            "this format, then run\n  ros propose judgment --file <file> --target <card path or commitment:<id>>\n\n"
                            "> [!judgment] j-<short-id>\n> Conclusion: …\n> Basis: <card path> · … (cards, not commitment:<id>)\n"
                            "> Conditions: …\n> Rejected: …\n"
+                           "> Changes: <earlier judgment id> · all or part · <what changed and why> (optional, when it changes an earlier judgment)\n"
                            "> Revisit: <what change would make it worth another look> · <card path#section where you track it> (optional, when setting an option aside)\n\nNo judgment, nothing to write; nothing is written without confirmation."),
         "propose.done": "Registered {n} candidate(s):",
         "admit.done": "Admitted {id} → {path}:{line}",
@@ -512,6 +524,8 @@ MESSAGES = {
         "recheck.section_hint": "  A judgment that rests on one section only can cite {ref}#<heading>; edits elsewhere will no longer reopen it.",
         "today.basis_groups": "{n} judgments have a changed basis, in {groups} groups by source: ros recheck --card writes a card to tick, then ros admit --card <its path> runs it at once.",
         "today.relayed_unconfirmed": "{n} judgment(s) admitted on an agent's relay and not yet confirmed by you at the terminal ({ids}): a changed basis is still raised; to keep one, run ros admit --confirm <judgment id> in your own terminal, e.g. ros admit --confirm {first}",
+        "today.replaced_still_live": "{n} judgment(s) said to be replaced whole and still read as current ({rows}): to keep one only as history, run ros admit --history <earlier judgment id> in your own terminal, e.g. ros admit --history {first}",
+        "today.replaced_row": "{id}, replaced by {by}",
         "today.basis_groups_copy": "{n} judgments have a changed basis, in {groups} groups by source: ros recheck shows what changed in each; reconfirm each that still holds with ros admit --reconfirm <judgment id>.",
         "admit.source_none": "No judgment under {ref} has all its changed sources among those named.",
         "admit.source_done": "Reconfirmed {n} judgments resting on {ref}: {ids}",

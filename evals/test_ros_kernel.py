@@ -3466,7 +3466,8 @@ class RosKernelTest(unittest.TestCase):
         view = self.ros("today")
         self.assertEqual(set(view) - {"session_id", "kernel_version", "changed", "transitions", "stale_sessions",
                                       "spec", "spec_proposed", "spec_changes_pending", "budget", "change_details",
-                                      "portfolio_problems", "basis_groups", "relayed_unconfirmed", "services", "joined"},
+                                      "portfolio_problems", "basis_groups", "relayed_unconfirmed", "replaced_still_live",
+                                      "services", "joined"},
                          {"today", "decision", "support", "questions", "waiting_on_trigger", "needs_review", "network",
                           "total_open", "completion"},
                          "没有排期、提议或「以后」：今日只从研究组合派生")
@@ -4865,6 +4866,60 @@ class R10LosslessParsingTest(RosKernelTest):
         self.assertIn(written.raw, err)
         self.assertLess(err.index(written.raw), err.index("准入 j-beta-next？"))
         self.assertIn(self.CARD, err)
+
+    def changing(self, line: str, judgment_id: str = "j-new") -> str:
+        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
+        return (f"> [!judgment] {judgment_id}\n> 结论：Extend it after all\n> 依据：01_knowledge/projects/alpha.md@{pin}\n"
+                f"> 改了：{line}\n")
+
+    def test_a_changes_line_names_an_existing_judgment_and_how_much_of_it(self) -> None:
+        self.add_alpha_judgment()
+        for line, said in (("j-nowhere · 全部 · 新数据", "j-nowhere"), ("j-alpha-scope", "全部 或 一处"),
+                           ("j-alpha-scope · 大概 · 新数据", "全部 或 一处"), ("j-alpha-scope · 全部 ·", "全部 或 一处"),
+                           ("· 全部 · 新数据", "全部 或 一处"), ("j-new · 全部 · 自己改自己", "j-new")):
+            with self.subTest(line):
+                self.write("draft.md", self.changing(line))
+                self.assertIn(said, self.refusal("propose", "judgment", "--file", str(self.tmp / "draft.md"),
+                                                 "--target", self.CARD, lang="zh-CN"))
+        self.assertEqual(self.ledger().candidates(), {})
+
+    def test_a_judgment_replaced_whole_is_listed_until_the_researcher_makes_it_history(self) -> None:
+        self.add_alpha_judgment()
+        self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
+        candidate = self.propose_draft(self.changing("j-alpha-scope · 全部 · 新数据"))
+        self.ros("admit", candidate)
+        self.assertEqual(self.ros("today")["replaced_still_live"], [], "a relayed replacement replaces nothing yet")
+        _, _, err = self.run_ros("admit", "--confirm", "j-new", answer="y", lang="zh-CN")
+        self.assertIn("Do not extend the benchmark", err, "the earlier conclusion is shown before the question")
+        self.assertIn("j-alpha-scope · 全部 · 新数据", (self.tmp / self.CARD).read_text(encoding="utf-8"))
+        self.assertEqual(self.ros("today")["replaced_still_live"], [{"id": "j-alpha-scope", "by": "j-new"}])
+        self.assertIn("ros admit --history j-alpha-scope", self.run_ros("today", json_out=False, lang="zh-CN")[1])
+        self.assertFalse(self.boundary().snapshot.judgments["j-alpha-scope"].historical, "listed, never changed for her")
+        self.ros("admit", "--history", "j-alpha-scope", answer="y")
+        self.assertEqual(self.ros("today")["replaced_still_live"], [])
+
+    def test_a_judgment_changed_in_part_stays_current(self) -> None:
+        self.add_alpha_judgment()
+        candidate = self.propose_draft(self.changing("j-alpha-scope · 一处 · 只改数据范围"))
+        _, _, err = self.run_ros("admit", candidate, answer="y", lang="zh-CN")
+        self.assertIn("Do not extend the benchmark", err)
+        self.assertEqual(self.ros("today")["replaced_still_live"], [])
+
+    def test_the_words_an_agent_relays_are_kept_and_shown_but_confirm_nothing(self) -> None:
+        candidate = self.propose_draft(self.DRAFT)
+        self.ros("admit", candidate, "--said", "先问审稿人")
+        self.assertIn("j-beta-next", self.ros("today")["relayed_unconfirmed"], "words do not confirm")
+        self.assertNotIn("先问审稿人", (self.tmp / self.CARD).read_text(encoding="utf-8"), "kept in the ledger only")
+        self.assertIn("--said", self.refusal("admit", "--confirm", "j-beta-next", "--said", "x", answer="y"))
+        _, _, err = self.run_ros("admit", "--confirm", "j-beta-next", answer="y", lang="zh-CN")
+        self.assertLess(err.index("先问审稿人"), err.index("j-beta-next？") if "j-beta-next？" in err else len(err))
+        self.assertIn("Survey the reviewers first", err)
+        self.assertEqual(self.ros("today")["relayed_unconfirmed"], [])
+
+    def test_words_are_refused_where_they_would_not_be_kept(self) -> None:
+        candidate = self.propose_draft(self.DRAFT)
+        self.edit_config(runtime_scope="public_starter")
+        self.assertIn("--said", self.refusal("admit", candidate, "--said", "x"))
 
     def test_a_source_that_comes_back_takes_its_questions_back(self) -> None:
         path = "06_active_context/research-portfolio.md"

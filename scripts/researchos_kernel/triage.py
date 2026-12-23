@@ -23,7 +23,7 @@ import re
 from datetime import date
 
 from .messages import t
-from .rules import _verified_age, awaiting_result
+from .rules import _verified_age, awaiting_result, relayed_only
 
 INVESTED = "mainline"
 DEADLINE_SOON_DAYS = 7  # a deadline this close shows its day count on the Today line
@@ -177,3 +177,27 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
             group.pop("_rank", None)
     return {"today": today_rows, "decision": decision_rows, "support": support_rows, "needs_review": elsewhere,
             "network": grouped.get("", []), "total_open": sum(len(rows) for rows in grouped.values())}
+
+
+def waiting_on_triggers(result, only_commitment: str = "") -> list:
+    """Report D4: every held or waiting requirement is listed with its trigger, never hidden."""
+    rows = []
+    for issue_id, state in sorted(result.states["issues"].items()):
+        trigger = state.get("reopen_trigger", "")
+        if state["status"] != "waiting" or not trigger or trigger.startswith("answer:"):
+            continue
+        if only_commitment and result.requirements.get(issue_id, {}).get("commitment_id", "") != only_commitment:
+            continue
+        rows.append({"issue_id": issue_id, "short_id": issue_id[:10], "summary": state.get("summary", ""),
+                     "trigger": trigger})
+    return rows
+
+
+def replaced_still_live(snapshot, ledger_state) -> list:
+    """Judgments another one, accepted by the researcher, says it replaces whole, and that still read as current.
+    Listed, never changed: turning one into history is the researcher's decision (``ros admit --history``)."""
+    judgments = snapshot.judgments
+    accepted = lambda j: not relayed_only(j, ledger_state) and any(
+        j.block_hash in ledger_state.get(key, {}).get(j.id, set()) for key in ("admitted_judgments", "confirmed_judgments"))
+    return [{"id": old, "by": j.id} for j in sorted(judgments.values(), key=lambda j: j.id) if not j.historical
+            and j.changes[1] and accepted(j) for old in j.changes[0] if old in judgments and not judgments[old].historical]

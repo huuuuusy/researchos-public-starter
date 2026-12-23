@@ -653,6 +653,19 @@ When you set an option aside, you can say what would make it worth another look 
 
 The text `admit` prints pins that section as it pins a basis. When the section changes, `today` lists one item saying the set-aside option may be worth another look. It only proposes: nothing resumes by itself. If you still want it set aside, run `ros admit --reconfirm <judgment id>`: in this repository it prints the judgment with the section pinned again, which you paste and then confirm with `ros admit --confirm <judgment id>`; if you change your mind, replace the judgment as in Appendix B. Deleting the `Revisit` line while its item is open does not close the item quietly: `today` asks about it under "Questions for you", and you answer `cancel` with `ros answer <question id> cancel --reason "…"` once you no longer need it. A section that cannot be found proposes nothing.
 
+### A judgment that changes an earlier one
+
+When a new judgment changes one you already hold, say so on a `Changes` line: the earlier judgment's id, whether `all` or only `part` of it changed, and what changed and why. Separate several ids with commas.
+
+```text
+> [!judgment] j-occlusion-heavy-too
+> Conclusion: Compare moderate and heavy occlusion.
+> Basis: 01_knowledge/papers/example-benchmark.md
+> Changes: j-occlusion-moderate · all · the final protocol includes heavy-occlusion sequences
+```
+
+`propose` refuses a line that names a judgment it cannot find or does not say how much changed. Before you confirm at your terminal, the earlier conclusion is shown next to the new judgment. After you confirm a judgment that replaces `all` of an earlier one, `today` lists the earlier one until you keep it only as history with `ros admit --history <earlier judgment id>`; nothing changes it for you. With `part`, the earlier judgment stays current.
+
 ### Picking up after an interruption
 
 After an interruption, leave a short handoff in `personal_vault/`: the question, the sources and their versions, the last confirmed judgment (or "none"), the candidates not yet decided, and the next step. A handoff is only a note; it does not approve the candidates in it. When you come back, first check whether the sources changed, then carry on; what you already approved stays approved within its original scope, so nobody needs to ask again. The command that checks whether a handoff still matches its sources is in the System Reference, under [Resuming after an interruption and changes made outside ReSearchOS](system-reference.en.md#resuming-after-an-interruption-and-changes-made-outside-researchos).

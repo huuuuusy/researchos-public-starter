@@ -5,9 +5,10 @@
     > 依据：01_knowledge/projects/example-project.md@3f2a91c0 · commitment:example-paper@9c1b44e7
     > 适用条件：返修仍在进行；没有新增外部数据
     > 放弃的选项：同步扩充数据集
+    > 改了：j-dataset-first · 全部 · 返修只剩两周，扩充来不及
     > 确认：2026-09-20
 
-English keys (Conclusion, Basis, Conditions, Rejected, Confirmed, Commitment) are
+English keys (Conclusion, Basis, Conditions, Rejected, Changes, Confirmed, Commitment) are
 accepted as well. Blocks inside fenced code are examples and are ignored.
 """
 
@@ -29,15 +30,16 @@ KEYS = {
     "依据": "basis", "basis": "basis",
     "适用条件": "conditions", "conditions": "conditions",
     "放弃的选项": "rejected", "rejected": "rejected", "rejected options": "rejected",
+    "改了": "changes", "changes": "changes",
     "重看": "revisit", "revisit": "revisit",
     "确认": "confirmed", "confirmed": "confirmed",
     "承诺": "commitment", "commitment": "commitment",
     "状态": "status", "status": "status",
 }
 LABELS_ZH = (("conclusion", "结论"), ("basis", "依据"), ("conditions", "适用条件"),
-             ("rejected", "放弃的选项"), ("revisit", "重看"), ("commitment", "承诺"), ("confirmed", "确认"), ("status", "状态"))
+             ("rejected", "放弃的选项"), ("changes", "改了"), ("revisit", "重看"), ("commitment", "承诺"), ("confirmed", "确认"), ("status", "状态"))
 LABELS_EN = (("conclusion", "Conclusion"), ("basis", "Basis"), ("conditions", "Conditions"),
-             ("rejected", "Rejected"), ("revisit", "Revisit"), ("commitment", "Commitment"), ("confirmed", "Confirmed"), ("status", "Status"))
+             ("rejected", "Rejected"), ("changes", "Changes"), ("revisit", "Revisit"), ("commitment", "Commitment"), ("confirmed", "Confirmed"), ("status", "Status"))
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,14 @@ class Judgment:
     @property
     def revisit(self) -> tuple:
         return revisit_parts(self.fields.get("revisit", ""))
+
+    @property
+    def changes(self) -> tuple:
+        """(earlier judgment ids, whole) of ``改了：<id>[、<id>] · 全部|一处 · <what changed and why>``: whole is True
+        when this judgment replaces them, False when only part of them changed, None when the line does not read."""
+        parts = [part.strip() for part in self.fields.get("changes", "").split("·", 2)]
+        whole = {"全部": True, "all": True, "一处": False, "part": False}.get(parts[1].lower()) if len(parts) == 3 and parts[2] else None
+        return tuple(item for item in SPLIT.split(parts[0]) if item), whole
 
     def to_dict(self) -> dict:
         return {"id": self.id, "path": self.path, "line": self.line, "fields": dict(self.fields),
