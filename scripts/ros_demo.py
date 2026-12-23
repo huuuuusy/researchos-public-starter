@@ -139,14 +139,14 @@ def step(title: str, output: str) -> None:
     print(output.rstrip())
 
 
-def record_demo_fields(target: Path) -> None:
-    """Record the fictional commitments' judgment-class field values as confirmed, so the first `today` of a new
-    vault does not ask the researcher to confirm values she never wrote (since v1.8 every such value needs a
+def record_demo_fields(target: Path, today: date | None = None) -> None:
+    """Record the fictional commitments' judgment-class field values as confirmed, so the first `today` of the demo
+    or a new vault does not ask the researcher to confirm values she never wrote (since v1.8 every such value needs a
     record pinning it, HJ-12). The record says it came from this demo set-up, not from a researcher decision;
     a value she later changes is opened as usual."""
     from researchos_adapters.markdown_repo import parse_portfolio
     from researchos_kernel.ledger import requirement_binding
-    ctx = ros.Context(target, date.today())
+    ctx = ros.Context(target, today or date.today())
     ctx.boundary()  # freeze the first spec, so these records are not read as its unrecomputed work (D5)
     names = set(ctx.write_class()["commitment_fields"]) - {"judgments"}
     text = (target / ctx.config["portfolio"]).read_text(encoding="utf-8")
@@ -211,6 +211,7 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory(prefix="ros-demo-") as tmp:
         root = Path(tmp) / "scheduler-demo"
         shutil.copytree(DEMO if lang == "en" else DEMO_ZH, root, ignore=shutil.ignore_patterns("work_state"))
+        record_demo_fields(root, date.fromisoformat(TODAY))
         step(say["1"], run(root, "today", lang=lang))
         step(say["2"], run(root, "admit", "--confirm", "j-occlusion-scope", lang=lang, answer="y"))
         benchmark = root / "01_knowledge" / "papers" / "example-benchmark.md"
