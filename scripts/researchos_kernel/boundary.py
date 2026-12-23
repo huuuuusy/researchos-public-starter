@@ -183,11 +183,24 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
         unattributed, problems_d5, capped = [], [], []
         for issue_id, finding in sorted(findings.items()):
             state = states.get(issue_id)
+            trigger = (state or {}).get("reopen_trigger", "") if (state or {}).get("status") == "waiting" else ""
+            if trigger and finding.same_reads(state["read_digest"]) and \
+                    (trigger.startswith("answer:") or trigger.startswith("date:") and trigger[5:] <= today.isoformat()):
+                # The same occurrence is found again: a question asked while its source could not be read is moot,
+                # and one she put off until a date has reached it. Either way it is ordinary open work again.
+                asked = trigger.startswith("answer:")
+                if asked:
+                    withdraw(trigger[7:], issue_id, "the finding came back; the question is moot")
+                ledger.transition(requirement_binding(issue_id, state, registry.get(issue_id, {})), "open",
+                                  "question_moot" if asked else "reopened:time", point_id=point_id,
+                                  summary=finding.summary, cause="src" if asked else "time", miss_status="not_applicable")
+                transitions.append(("reopened", finding))
+                continue
             if state is None:
                 action, generation = "opened", 1
             elif state["status"] == "resolved":
                 action, generation = "reopened", state["generation"] + 1  # the condition holds again
-            elif state["read_digest"] == finding.read_digest:
+            elif finding.same_reads(state["read_digest"]):
                 continue  # same occurrence (open, deferred, waiting or cancelled): idempotent
             elif state["status"] == "cancelled":
                 action, generation = "reopened", state["generation"] + 1  # a cancel binds one read set

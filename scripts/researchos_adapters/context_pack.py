@@ -178,7 +178,7 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
                              + snapshot.text_of(resolved)))
             continue
         body = (root / node.path).read_text(encoding="utf-8")
-        where = heading.format(f"{node.path}@{node.version[:8]}")
+        where = heading.format(f"{node.path}@{node.basis_version[:8]}")
         cards.append(("node", resolved, node.title, node.sensitivity, f"# {node.title}{where}\n{body}"))
         if len(cards[-1][4]) > limit:  # never fits: it stays a not-delivered row, its outline is offered instead
             cards.append(("outline", f"outline:{resolved}", node.title, node.sensitivity,

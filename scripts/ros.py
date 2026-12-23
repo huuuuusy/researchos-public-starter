@@ -55,7 +55,7 @@ from researchos_kernel import KERNEL_VERSION  # noqa: E402
 from researchos_kernel.boundary import (BUDGET_COMPONENTS, budget_problems, budget_spent,  # noqa: E402
                                        completion, declared_budget, exhausted, frozen_budget, ledger_for,
                                        outcome, run_boundary)
-from researchos_kernel.judgments import parse_judgments  # noqa: E402
+from researchos_kernel.judgments import draft_problems, parse_judgments  # noqa: E402
 from researchos_kernel.atomic_files import atomic_write_text  # noqa: E402
 from researchos_kernel.ledger import (OPEN_STATUSES, SCOPE_INTENT, binding, digest, landed_or_undone,  # noqa: E402
                                      now_iso, requirement_binding)
@@ -827,6 +827,7 @@ def _propose_judgments(ctx: Context, text: str, origin: str, target: str, *, exe
     """One entry for every executor's judgment drafts: parsed, checked, and recorded as candidates.
     Nothing here writes a card; admission is a separate decision (Soul §3)."""
     found, problems = parse_judgments(text, origin)
+    problems += draft_problems(text)
     if problems or not found:
         raise SystemExit("\n".join(problems) or "no judgment block found in file")
     if len(found) > 3:
@@ -1279,8 +1280,14 @@ def _land(ctx: Context, decision: dict, relative: str, new_text: str, before_sha
         receipt = _write_through_staging(ctx, relative, new_text, expected_digest=before_sha,
                                          run_id=f"ros-admit-{uuid.uuid4().hex[:8]}")
     except FilesystemStagingError as error:
-        _attempt(ctx, decision, "refused", [], reason=str(error))
-        raise SystemExit(f"write refused by the staging owner: {error}")
+        if not error.receipt:  # stopped before any file was touched
+            _attempt(ctx, decision, "refused", [], reason=str(error))
+            raise SystemExit(f"write refused by the staging owner: {error}")
+        transaction = error.receipt.get("transaction_id", "")
+        _attempt(ctx, decision, "failed", [], reason=str(error), transaction_id=transaction)
+        raise SystemExit(f"{what} failed ({error}); transaction {transaction} " + (
+            f"could NOT be undone: check {relative} against the copy under {error.receipt.get('rollback_ref', '')}"
+            if error.code == "filesystem_compensation_failed" else "was undone and nothing is changed"))
     transaction = receipt.get("transaction_id", "")
     try:
         return receipt, record(receipt)
@@ -1393,11 +1400,28 @@ def _record_candidate_state(ctx: Context, stored: dict, state: dict, **extra) ->
     ctx.ledger.record_candidate(envelope, dict(stored.get("payload", {}), admission_state=state, **extra))
 
 
+def _block_to_write(ctx: Context, candidate: dict, snapshot) -> str:
+    """Where a judgment candidate goes and the exact block admission would write there, for the terminal to show
+    before it asks: the researcher confirms the text, not an id."""
+    from researchos_kernel.judgments import Judgment
+    judgment = Judgment.from_dict(candidate["payload"]["judgment"])
+    try:
+        relative, new_text, _ = plan_admit(ctx.root, snapshot, target=candidate["payload"]["target"], judgment_id=judgment.id,
+                                           fields=judgment.fields, basis=judgment.basis, today=ctx.today, lang=ctx.lang)
+    except WritebackError as error:
+        raise SystemExit(str(error))  # refused before anything is asked
+    block = next(j.raw for j in parse_judgments(new_text, relative)[0] if j.id == judgment.id)
+    return t(ctx.lang, "admit.preview", path=relative) + "\n\n" + block + "\n"
+
+
 def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -> tuple:
     """Check, plan, write and record under the ledger lock, so two admissions cannot both land."""
     from researchos_kernel.judgments import Judgment
     stored = ctx.ledger.candidates().get(candidate_id) or {}
     object_id = stored.get("payload", {}).get("judgment", {}).get("id", candidate_id)
+    if ctx.runtime_scope != "public_starter" and not _CARD_CONFIRMED and sys.stdin.isatty() and sys.stderr.isatty():
+        # the researcher is about to be asked; a review card has shown its blocks already
+        sys.stderr.write(_block_to_write(ctx, _pending_candidate(ctx, candidate_id), snapshot) + "\n")
     # The public starter only shows the planned change (copy fallback below), so it asks nothing first.
     channel = ("invoker_asserted", "copy_fallback") if ctx.runtime_scope == "public_starter" else \
         _decision_channel(ctx.lang, "admit_candidate", object_id, declinable=True)
@@ -1454,6 +1478,9 @@ def cmd_recheck(ctx: Context, args) -> int:
     kept_new = keep_texts(ctx.ledger, result.snapshot, result.snapshot.judgments.values())
     if args.card:
         card = ctx.runtime_dir / f"recheck-card-{ctx.today.isoformat()}.md" if args.card == "auto" else Path(args.card)
+        titles = tuple(t(lang, "card.title", date="").split("（")[0].split(" (")[0] for lang in ("zh-CN", "en"))
+        if card.exists() and not (card.is_file() and card.read_text(encoding="utf-8", errors="replace").startswith(titles)):
+            raise SystemExit(f"{card} exists and is not a re-check card; name another path")
         atomic_write_text(card, recheck_card(ctx.root, result, ctx.ledger, ctx.lang, ctx.today.isoformat()))
         return emit(args, {"card": str(card), "kept_new": kept_new}, str(card))
     data, text = recheck_view(ctx.root, result, ctx.ledger, ctx.lang, copy_only=ctx.runtime_scope != "private")
@@ -1495,6 +1522,11 @@ def _admit_card(ctx: Context, args) -> int:
         runnable.append((action, ident, marker))
     for number, (action, ident, _) in enumerate(runnable, 1):
         print(f"  {number}. {action} {ident}  {(snapshot.judgments[ident].conclusion[:50] if ident in snapshot.judgments else '')}", file=sys.stderr)
+        if action == "admit":
+            try:
+                print(_block_to_write(ctx, _pending_candidate(ctx, ident), snapshot), file=sys.stderr)
+            except (SystemExit, KeyError) as error:  # a rule revision or a refusal: said here, and again when it runs
+                print(f"     {error}", file=sys.stderr)
     done, base = [], {**vars(args), "card": "", "candidate": None, "confirm": None, "reconfirm": None, "history": None}
     if runnable:
         channel = _decision_channel(ctx.lang, f"card:{len(runnable)}", str(len(runnable)))

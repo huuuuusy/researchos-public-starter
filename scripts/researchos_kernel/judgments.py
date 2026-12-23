@@ -21,6 +21,7 @@ START = re.compile(r"^>\s*\[!judgment\]\s*([A-Za-z0-9][A-Za-z0-9._-]{0,120})\s*$
 KEY_LINE = re.compile(r"^>\s*([^:：]{1,20})[:：]\s*(.*)$")
 REF = re.compile(r"^(?P<ref>[^@\s]+?)(?:@(?P<version>[0-9a-f]{7,64}))?$")
 SPLIT = re.compile(r"\s*(?:·|、|，|；|,|;)\s*")
+SECTION = "## Judgments"  # the heading `ros admit` writes a card's blocks under
 FENCE = re.compile(r"^\s*(```|~~~)")
 
 KEYS = {
@@ -162,9 +163,79 @@ def parse_judgments(text: str, path: str) -> tuple:
     return tuple(judgments), tuple(problems)
 
 
+def draft_problems(text: str) -> tuple:
+    """What a draft says that would not be written as it reads. The parser keeps the last value of each known field
+    and nothing else, which suits a card; a draft is refused instead, so what is admitted is what was drafted.
+    Confirmation and status are never a draft's to fill: ``ros admit`` writes them."""
+    problems, lines, in_fence, judgment_id, seen = [], text.splitlines(), False, "", set()
+    for number, line in enumerate(lines, 1):
+        if FENCE.match(line):
+            in_fence, judgment_id = not in_fence, ""
+            continue
+        start = None if in_fence else START.match(line)
+        if start:
+            judgment_id, seen = start.group(1), set()
+            continue
+        if not judgment_id:
+            continue
+        if not line.strip():
+            judgment_id = ""
+            continue
+        if line.strip() == ">":
+            continue
+        match = KEY_LINE.match(line.strip())
+        key = KEYS.get(match.group(1).strip().lower()) if match else None
+        if not key:
+            why = "is not one of the fields and would be lost; put it in a field, on that field's one line"
+        elif key in {"confirmed", "status"}:
+            why = "is written by ros admit, not by a draft; remove it"
+        elif key in seen:
+            why = "gives a field a second time; only one would be kept"
+        else:
+            seen.add(key)
+            continue
+        problems.append(f"line {number}: judgment {judgment_id}: \"{line.strip()[:80]}\" {why}")
+    return tuple(problems)
+
+
+def without_judgments(text: str) -> str:
+    """The text a basis on this card pins: no judgment blocks, no blank lines in front of them, and no Judgments
+    heading with nothing under it. Admitting a judgment into the card (writeback) adds exactly these, so the
+    judgments that already rest on the card keep a current basis."""
+    kept, heading, in_fence, in_block = [], -1, False, False  # heading: where an empty Judgments section starts
+
+    def drop_blank_tail() -> None:
+        while kept and not kept[-1].strip():
+            kept.pop()
+
+    def drop_empty_section() -> None:
+        after = kept[heading + 1:]
+        del kept[heading:]
+        drop_blank_tail()
+        kept.extend(after)
+    for line in text.splitlines():
+        if FENCE.match(line):
+            in_fence = not in_fence
+        in_block = not in_fence and bool(START.match(line) or in_block and line.lstrip().startswith(">"))
+        if in_block:
+            if START.match(line):
+                drop_blank_tail()
+            continue
+        if heading >= 0 and line.strip():
+            if not in_fence and re.match(r"#{1,2} ", line):
+                drop_empty_section()
+            heading = -1
+        if not in_fence and line.rstrip() == SECTION:
+            heading = len(kept)
+        kept.append(line)
+    if heading >= 0:
+        drop_empty_section()
+    return "\n".join(kept)
+
+
 def strip_judgments(text: str) -> str:
-    """Text with judgment blocks removed; used for node versions so admitting a
-    judgment into a card does not change the version other judgments depend on."""
+    """Text with judgment blocks removed, the blank lines around them kept: a card's own version, and what a basis
+    on a card pinned before 2026-12-23 (``without_judgments`` since then; both are read as current)."""
     out, lines, in_fence, index = [], text.splitlines(), False, 0
     while index < len(lines):
         line = lines[index]

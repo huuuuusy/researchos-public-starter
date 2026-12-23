@@ -4732,6 +4732,186 @@ class R10LosslessParsingTest(RosKernelTest):
         self.assertRegex(json.loads(self.run_ros("context", "commitment:alpha", lang="zh-CN")[1])["pack"], r"\[仅作历史\]\n> \[!judgment\] j-alpha-scope")
         self.assertTrue(self.ros("state", "alpha")["J"][0]["historical"])
 
+    # -- six code errors found by the 12-23 audit ------------------------------------------------
+    def propose_draft(self, text: str, target: str = "", name: str = "draft.md") -> str:
+        draft = self.tmp / name
+        draft.write_text(text, encoding="utf-8")
+        return self.ros("propose", "judgment", "--file", str(draft), "--target", target or self.CARD)["candidates"][0]
+
+    def pinned_judgment(self, judgment_id: str, basis: str) -> None:
+        """A confirmed judgment whose basis carries exactly this pin."""
+        self.write("01_knowledge/papers/pinned.md", f"---\ntitle: Notes\n---\n# Notes\n\n> [!judgment] {judgment_id}\n"
+                   f"> 结论：Keep {judgment_id}\n> 依据：{basis}\n> 承诺：alpha\n> 确认：2026-09-19\n")
+        self.ros("admit", "--confirm", judgment_id, answer="y")
+
+    def test_a_unicode_line_separator_in_a_title_does_not_break_the_ledger(self) -> None:
+        title = "Alpha\u2028Paper\u2029in\x85parts"
+        self.write("06_active_context/research-portfolio.md", PORTFOLIO.replace("### Alpha Paper", f"### {title}")
+                   .replace("- question: Does method A transfer under occlusion?\n", ""))
+        self.ros("today")
+        self.ros("today")
+        self.assertTrue(any(title in json.dumps(row, ensure_ascii=False) for row in self.ledger().records()),
+                        "the title reached the ledger")
+
+    def test_only_an_unfinished_last_line_of_the_ledger_is_ignored(self) -> None:
+        self.ros("today")
+        ledger = self.ledger()
+        whole, count = ledger.records_path.read_bytes(), len(ledger.records())
+        ledger.records_path.write_bytes(whole + '{"summary": "依'.encode("utf-8")[:-1])  # cut inside a character
+        self.assertEqual(len(ledger.records()), count)
+        self.ros("today")  # and the next append does not bury the fragment
+        ledger.records_path.write_bytes(whole + b'{"summary": "x\n')
+        with self.assertRaisesRegex(ValueError, "corrupt record"):
+            ledger.records()
+
+    def test_a_damaged_ledger_file_stops_before_anything_is_appended(self) -> None:
+        self.ros("today")
+        ledger = self.ledger()
+        ledger.path.write_text("{not json", encoding="utf-8")
+        before = ledger.records_path.read_bytes()
+        self.write(self.CARD, "---\ntitle: Beta\n---\n# Beta\nchanged\n")
+        for _ in range(2):
+            with self.assertRaises(ValueError):
+                ros.main(["--root", str(self.tmp), "--today", TODAY.isoformat(), "today"])
+        self.assertEqual(ledger.records_path.read_bytes(), before)
+
+    def test_a_draft_that_would_not_be_written_as_it_reads_is_refused(self) -> None:
+        bad = {"an unlabelled line": self.DRAFT + "> 第二行：但只在重遮挡时成立\n",
+               "a wrapped line": self.DRAFT.replace("reviewers first\n", "reviewers first\n> and then the editors\n"),
+               "a line without its mark": self.DRAFT + "但只在重遮挡时成立\n",
+               "a field given twice": self.DRAFT + "> 结论：Something else\n",
+               "its own confirmation": self.DRAFT + "> 确认：2020-01-01\n",
+               "its own status": self.DRAFT + "> 状态：历史\n",
+               "an English confirmation": self.DRAFT + "> Confirmed: 2020-01-01\n"}
+        draft = self.tmp / "draft.md"
+        for name, text in bad.items():
+            with self.subTest(name):
+                draft.write_text(text, encoding="utf-8")
+                self.assertIn("j-beta-next", self.refusal("propose", "judgment", "--file", str(draft), "--target", self.CARD))
+        self.assertEqual(self.ledger().candidates(), {})
+        self.propose_draft("说明一句。\n\n" + self.DRAFT + ">\n\n后面的话。\n")  # text apart from the block is not part of it
+
+    def test_the_terminal_shows_the_block_before_it_asks(self) -> None:
+        candidate = self.propose_draft(self.DRAFT)
+        _, _, err = self.run_ros("admit", candidate, answer="y", lang="zh-CN")
+        written = next(j for j in parse_judgments((self.tmp / self.CARD).read_text(encoding="utf-8"), self.CARD)[0])
+        self.assertIn(written.raw, err)
+        self.assertLess(err.index(written.raw), err.index("准入 j-beta-next？"))
+        self.assertIn(self.CARD, err)
+
+    def test_a_source_that_comes_back_takes_its_questions_back(self) -> None:
+        path = "06_active_context/research-portfolio.md"
+        text = PORTFOLIO.replace("- question: Does method A transfer under occlusion?\n", "")
+        self.write(path, text)
+        self.boundary()
+        before = {i: s["status"] for i, s in self.boundary().states["issues"].items()}
+        self.assertTrue(before)
+        (self.tmp / path).write_bytes(text.encode("utf-8") + b"\xff")
+        gone = self.boundary().states["issues"]
+        waiting = [i for i in before if gone[i]["status"] == "waiting"]
+        self.assertTrue(waiting, "the unreadable source turned the items into questions")
+        self.write(path, text)
+        result = self.boundary()
+        self.assertEqual({i: result.states["issues"][i]["status"] for i in before}, before)
+        self.assertFalse([q for q in self.ledger().asks().values() if q.get("state") == "asked"])
+        count = len(self.ledger().records())
+        self.boundary()
+        self.assertEqual(len(self.ledger().records()), count, "a second look adds nothing")
+
+    def test_a_question_deferred_while_its_source_was_gone_wakes_on_its_date(self) -> None:
+        path = "06_active_context/research-portfolio.md"
+        text = PORTFOLIO.replace("- question: Does method A transfer under occlusion?\n", "")
+        self.write(path, text)
+        self.boundary()
+        (self.tmp / path).write_bytes(text.encode("utf-8") + b"\xff")
+        self.boundary()
+        ask, issue = next((a, q["issue_ids"][0]) for a, q in self.ledger().asks().items() if q["state"] == "asked"
+                          and self.ledger().requirements()[q["issue_ids"][0]]["rule_id"] == "missing_question")
+        self.ros("answer", ask[:12], "defer", "--until", "2026-09-25", answer="y")
+        self.write(path, text)
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "waiting", "her date holds")
+        self.assertEqual(self.boundary(date(2026, 9, 25)).states["issues"][issue]["status"], "open")
+
+    LAYOUTS = {"plain": "# T\nEvidence\n", "blank lines at the end": "# T\nEvidence\n\n\n", "no last newline": "# T\nEvidence",
+               "heading at the end": "# T\nEvidence\n\n## Judgments\n",
+               "heading in the middle": "# T\nEvidence\n\n## Judgments\n\n## Next\nMore\n",
+               "heading with text": "# T\nEvidence\n\n## Judgments\n\nSee below.\n## Next\nMore\n",
+               "crlf": "# T\r\nEvidence\r\n\r\n## Judgments\r\n\r\n## Next\r\nMore\r\n"}
+
+    def test_admitting_a_judgment_does_not_make_others_on_that_card_look_outdated(self) -> None:
+        from researchos_adapters.writeback import _insert_into_card
+        for name, body in self.LAYOUTS.items():
+            with self.subTest(name):
+                card = "01_knowledge/projects/t.md"
+                (self.tmp / card).write_bytes(("---\ntitle: T\n---\n" + body).encode("utf-8"))
+                versions = [self.boundary().snapshot.resolve(ref)[1] for ref in (card, card + "#T")]
+                for number in range(3):
+                    text = (self.tmp / card).read_bytes().decode("utf-8")
+                    text = _insert_into_card(text, f"> [!judgment] j-t{number}\n> 结论：c{number}\n> 依据：alpha-project")
+                    (self.tmp / card).write_bytes(text.encode("utf-8"))
+                    os.utime(self.tmp / card, ns=(number + 1, number + 1))
+                    snapshot = self.boundary().snapshot
+                    self.assertIn(f"j-t{number}", snapshot.judgments)
+                    self.assertEqual([snapshot.resolve(ref)[1] for ref in (card, card + "#T")], versions)
+                (self.tmp / card).write_bytes(text.replace("Evidence", "Evidence v2").encode("utf-8"))
+                self.assertNotEqual(self.boundary().snapshot.resolve(card)[1], versions[0], "an edit still counts")
+
+    def test_a_pin_written_under_the_earlier_card_rule_stays_current(self) -> None:
+        from researchos_adapters.markdown_repo import sha256_text
+        block = "> [!judgment] j-own\n> 结论：own\n> 依据：01_knowledge/projects/beta.md\n"
+        text = f"---\ntitle: T\n---\n# T\nEvidence\n\n## Judgments\n\n{block}"
+        card = "01_knowledge/projects/t.md"
+        self.write(card, text)
+        old = sha256_text(strip_judgments(text))
+        self.assertNotEqual(self.boundary().snapshot.resolve(card)[1], old)
+        self.pinned_judgment("j-old-pin", f"{card}@{old[:8]}")
+        self.assertFalse(self.basis_finding("j-old-pin"))
+        self.write(card, text.replace("Evidence", "Evidence v2"))
+        self.assertTrue(self.basis_finding("j-old-pin"))
+
+    def test_an_item_cancelled_under_the_earlier_card_rule_stays_cancelled(self) -> None:
+        from unittest import mock
+        from researchos_kernel import rules
+        block = "> [!judgment] j-own\n> 结论：own\n> 依据：01_knowledge/projects/beta.md\n"
+        card = "01_knowledge/projects/t.md"
+        self.write(card, f"---\ntitle: T\n---\n# T\nEvidence\n\n## Judgments\n\n{block}")
+        self.pinned_judgment("j-stale", f"{card}@{'0' * 8}")
+        with mock.patch.object(rules.Finding, "read_digest", property(lambda self: digest(self.earlier_read_set or self.read_set))):
+            issue = next(i for i in self.open_rules(self.boundary())["basis_recheck"]
+                         if self.ledger().requirements()[i]["binding"] == "judgment:j-stale")
+        self.ros("decide", issue[:10], "cancel", "--reason", "settled", answer="y")
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "cancelled")
+
+    def test_a_write_that_was_undone_is_recorded_as_failed_and_the_card_is_whole(self) -> None:
+        from unittest import mock
+        from researchos_adapters.filesystem_staging import ArtifactStaging
+        candidate, before = self.propose_draft(self.DRAFT), (self.tmp / self.CARD).read_bytes()
+        real = ArtifactStaging._write_receipt
+
+        def fail_committed(staging, receipt):
+            if receipt["status"] == "committed":
+                raise OSError("disk full")
+            return real(staging, receipt)
+        with mock.patch.object(ArtifactStaging, "_write_receipt", fail_committed):
+            message = self.refusal("admit", candidate, answer="y")
+        self.assertIn("undone", message)
+        self.assertEqual((self.tmp / self.CARD).read_bytes(), before)
+        last = [row["payload"] for row in self.ledger().trajectory() if row["kind"] == "attempt"][-1]
+        self.assertEqual(last["status"], "failed")
+        self.ros("admit", candidate, answer="y")  # nothing in the way of a second try
+        self.assertIn("j-beta-next", (self.tmp / self.CARD).read_text(encoding="utf-8"))
+
+    def test_recheck_never_writes_over_a_file_that_is_not_its_own_card(self) -> None:
+        self.confirmed_judgment("j1", "01_knowledge/projects/alpha.md")
+        card = self.tmp / self.CARD
+        before = card.read_bytes()
+        self.assertIn("beta.md", self.refusal("recheck", "--card", str(card)))
+        self.assertEqual(card.read_bytes(), before)
+        own = self.tmp / "review.md"
+        for lang in ("zh-CN", "en", "zh-CN"):
+            self.run_ros("recheck", "--card", str(own), lang=lang)  # its own card is made again
+
+
 
 if __name__ == "__main__":
     unittest.main()

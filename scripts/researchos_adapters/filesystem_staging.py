@@ -300,6 +300,8 @@ class ArtifactStaging:
                         raise FilesystemStagingError("filesystem_staging_conflict", prepared)
                     os.replace(source, destination)
                     applied.append(change)
+                receipt = self._receipt(status="committed", changes=changes, completed_at=_now())
+                self._write_receipt(receipt)  # inside the try: a change without its receipt is undone like any other failure
             except Exception as exc:
                 compensation_ok = self._compensate(applied, output_root)
                 status = "compensated" if compensation_ok else "compensation_failed"
@@ -316,12 +318,6 @@ class ArtifactStaging:
                 raise FilesystemStagingError(
                     "filesystem_promotion_failed" if compensation_ok else "filesystem_compensation_failed", receipt
                 ) from exc
-            receipt = self._receipt(status="committed", changes=changes, completed_at=_now())
-            try:
-                self._write_receipt(receipt)
-            except Exception as exc:
-                self.abort()
-                raise FilesystemStagingError("filesystem_promotion_failed", prepared) from exc
         self.abort()
         return receipt
 
@@ -500,7 +496,13 @@ def rollback_artifact_mutation(*, root: Path, receipt: object) -> dict[str, obje
                 current.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 shutil.copy2(destination, current, follow_symlinks=False)
                 if change.get("prior_digest"):
-                    shutil.copy2(rollback_root / "files" / relative, destination, follow_symlinks=False)
+                    # Beside the live file, then swapped in: an interrupted copy leaves the live file whole.
+                    beside = destination.with_name(f".{destination.name}.{uuid.uuid4().hex}.tmp")
+                    try:
+                        shutil.copy2(rollback_root / "files" / relative, beside, follow_symlinks=False)
+                        os.replace(beside, destination)
+                    finally:
+                        beside.unlink(missing_ok=True)
                 else:
                     destination.unlink()
                 applied.append((change, current))

@@ -14,12 +14,10 @@ import re
 from datetime import date
 from pathlib import Path
 
-from researchos_kernel.judgments import BasisRef, parse_judgments, render_judgment, revisit_parts
+from researchos_kernel.judgments import SECTION, BasisRef, parse_judgments, render_judgment, revisit_parts
 from researchos_kernel.messages import t
 
 from .markdown_repo import split_frontmatter, commitment_block_span
-
-SECTION = "## Judgments"
 
 
 class WritebackError(ValueError):
@@ -34,7 +32,7 @@ def pin_basis(snapshot, basis: tuple, *, refresh: bool) -> tuple:
         if not ref:
             unresolved.append(item.ref)
             continue
-        if item.version and not version.startswith(item.version) and not refresh:
+        if item.version and not snapshot.current(ref, version, item.version) and not refresh:
             raise WritebackError(f"basis version changed: {item.ref}; review the current evidence and propose again")
         keep = item.version and not refresh
         pinned.append(BasisRef(ref, item.version if keep else version[:8]))
@@ -44,14 +42,20 @@ def pin_basis(snapshot, basis: tuple, *, refresh: bool) -> tuple:
 
 
 def _insert_into_card(text: str, block: str) -> str:
+    """The card with ``block`` as the last of its Judgments section. The blank lines that followed the text it goes
+    after now follow the block, so ``without_judgments`` gives back what the card said before."""
+    def after(head: str, line_ends: str, added: str) -> str:
+        own = re.match(r"\r?\n|", line_ends).group() or "\n"
+        return f"{head}{own}\n{added}{line_ends or own}"
     match = re.search(rf"^{re.escape(SECTION)}\s*$", text, re.MULTILINE)
     if not match:
-        return text.rstrip("\n") + f"\n\n{SECTION}\n\n{block}\n"
+        head = text.rstrip("\r\n")
+        return after(head, text[len(head):], f"{SECTION}\n\n{block}")
     rest = text[match.end():]
     next_heading = re.search(r"^#{1,2} ", rest, re.MULTILINE)
     cut = match.end() + (next_heading.start() if next_heading else len(rest))
-    head, tail = text[:cut].rstrip("\n"), text[cut:]
-    return f"{head}\n\n{block}\n" + (f"\n{tail.lstrip(chr(10))}" if tail.strip() else "")
+    head = text[:cut].rstrip("\r\n")
+    return after(head, text[len(head):cut], block) + text[cut:]
 
 
 def _insert_into_commitment(text: str, commitment_id: str, judgment_id: str, block: str) -> str:
@@ -114,7 +118,7 @@ def plan_reconfirm(root: Path, snapshot, judgment_id: str, today: date, lang: st
     # Reconfirming a set-aside option re-pins the record it watches ("still set aside"), but only once its
     # basis is current: a basis change is reviewed on its own and does not also close a revisit unseen (R8).
     condition, record = judgment.revisit
-    stale = any(item.version and not snapshot.resolve(item.ref)[1].startswith(item.version) for item in judgment.basis)
+    stale = any(item.version and not snapshot.current(*snapshot.resolve(item.ref), item.version) for item in judgment.basis)
     if record and not stale:
         fields["revisit"] = f"{condition} · {pin_basis(snapshot, (record,), refresh=True)[0].text()}"
     # The rewritten block keeps the labels it was written with; only its pins and date change.

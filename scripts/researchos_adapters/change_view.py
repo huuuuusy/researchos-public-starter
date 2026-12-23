@@ -14,7 +14,7 @@ import difflib
 import re
 import subprocess
 
-from researchos_kernel.judgments import strip_judgments
+from researchos_kernel.judgments import strip_judgments, without_judgments
 from researchos_kernel.ledger import OPEN_STATUSES, digest
 from researchos_kernel.messages import t, unknowns_line
 from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status
@@ -37,7 +37,7 @@ def pinned_text(root, snapshot, ref: str, pins: list, kept: dict) -> tuple:
     """(text, "kept" | "git") of ``ref`` as one of ``pins`` saw it, or ("", "") when neither has it."""
     pins = [pin for pin in pins if pin]
     # a commitment is shown as a basis reads it now, without fact fields, whichever version its pin was taken under
-    as_basis = commitment_basis_text if ref.startswith("commitment:") else str
+    as_basis = commitment_basis_text if ref.startswith("commitment:") else without_judgments
     for version, row in kept.items():
         if pins and row.get("ref") == ref and any(version.startswith(pin) for pin in pins):
             return as_basis(row.get("text", "")), "kept"
@@ -46,7 +46,7 @@ def pinned_text(root, snapshot, ref: str, pins: list, kept: dict) -> tuple:
     if ref.startswith("commitment:"):
         path, key = snapshot.portfolio_path, ref.split(":", 1)[1]
 
-        def read(full: str):
+        def read(full: str, _strip):
             commitment = parse_portfolio(full).get(key)
             if not commitment:
                 return None
@@ -55,17 +55,18 @@ def pinned_text(root, snapshot, ref: str, pins: list, kept: dict) -> tuple:
     else:
         path, _, key = ref.partition("#")
 
-        def read(full: str):
-            return section_text(full, key) if key else _strip_relations(strip_judgments(full))
+        def read(full: str, strip):
+            return section_text(full, key, strip) if key else _strip_relations(strip(full))
     try:
         revisions = subprocess.run(["git", "-C", str(root), "log", "--format=%H", "-n", "80", "--", path],
                                    capture_output=True, text=True, timeout=30).stdout.split()
         for revision in revisions:
             shown = subprocess.run(["git", "-C", str(root), "show", f"{revision}:{path}"],
                                    capture_output=True, text=True, timeout=30)
-            text = read(shown.stdout) if shown.returncode == 0 else None
-            if text is not None and any(sha256_text(each).startswith(pin) for each in (text, as_basis(text)) for pin in pins):
-                return as_basis(text), "git"
+            for strip in (without_judgments, strip_judgments) if shown.returncode == 0 else ():  # as pinned now, or before 12-23
+                text = read(shown.stdout, strip)
+                if text is not None and any(sha256_text(each).startswith(pin) for each in (text, as_basis(text)) for pin in pins):
+                    return as_basis(text), "git"
     except (OSError, subprocess.SubprocessError):
         pass  # no Git here (a copied starter): the change can only be read as it stands now
     return "", ""

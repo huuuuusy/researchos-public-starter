@@ -107,17 +107,23 @@ class Ledger:
     def basis_texts(self) -> dict:
         """version (full sha256) -> {"ref", "text"} for every basis text kept so far."""
         found = {}
-        try:
-            lines = self.basis_texts_path.read_text(encoding="utf-8").splitlines()
-        except OSError:
-            return found
-        for line in lines:
+        for line in self._lines(self.basis_texts_path):
             try:
                 row = json.loads(line)
-            except json.JSONDecodeError:
-                continue  # a torn last line loses one text, never the store
+            except ValueError:
+                continue  # a damaged line loses one text, never the store
             found[row.get("version", "")] = row
         return found
+
+    @staticmethod
+    def _lines(path: Path) -> list:
+        """The finished lines of an append-only JSON file, as bytes. Rows end at a newline byte and nowhere else: a
+        title may hold U+2028 or U+0085, which `str.splitlines` would also cut at. Bytes after the last newline are an
+        interrupted append, not a row (`_drop_torn_tail` cuts them before the next one)."""
+        try:
+            return path.read_bytes().split(b"\n")[:-1]
+        except FileNotFoundError:
+            return []
 
     def keep_basis_texts(self, texts: dict) -> int:
         """Append ``{version: (ref, text)}`` rows not kept yet; returns how many were new."""
@@ -160,18 +166,13 @@ class Ledger:
 
     # -- record stream -------------------------------------------------------------------------
     def records(self, collection: str | None = None) -> list:
-        if not self.records_path.exists():
-            return []
         rows = []
-        lines = self.records_path.read_text(encoding="utf-8").splitlines()
-        for number, line in enumerate(lines, 1):
+        for number, line in enumerate(self._lines(self.records_path), 1):
             if not line.strip():
                 continue
             try:
                 row = json.loads(line)
-            except json.JSONDecodeError as error:
-                if number == len(lines):
-                    break  # a torn last line is an interrupted append, not a damaged ledger
+            except ValueError as error:
                 raise ValueError(f"{self.records_path.name}:{number}: corrupt record") from error
             if collection is None or row.get("collection") == collection:
                 rows.append(row)
@@ -335,27 +336,20 @@ class Ledger:
     def candidates(self) -> dict:
         """Latest record per candidate id; the file is append-only, so a later row supersedes."""
         found = {}
-        if not self.candidates_path.exists():
-            return found
-        lines = self.candidates_path.read_text(encoding="utf-8").splitlines()
-        for number, line in enumerate(lines, 1):
+        for number, line in enumerate(self._lines(self.candidates_path), 1):
             if not line.strip():
                 continue
             try:
                 row = json.loads(line)
-            except json.JSONDecodeError as error:
-                if number == len(lines):
-                    break  # a torn last line is an interrupted append
+            except ValueError as error:
                 raise ValueError(f"{self.candidates_path.name}:{number}: corrupt record") from error
             found[row.get("candidate_id", "")] = row
         return found
 
     # -- cursor ------------------------------------------------------------------------------------
     def read_cursor(self) -> dict:
-        try:
-            cursor = dict(self.read_ledger()["observation_cursors"].get(CURSOR_KEY) or {})
-        except (OSError, ValueError, json.JSONDecodeError):
-            return {}
+        # A damaged ledger stops here, before the boundary appends anything it could not then save a cursor for.
+        cursor = dict(self.read_ledger()["observation_cursors"].get(CURSOR_KEY) or {})
         try:
             cache = json.loads(self.cache_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):

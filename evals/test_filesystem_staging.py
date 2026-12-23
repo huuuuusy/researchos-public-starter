@@ -289,7 +289,7 @@ class FilesystemStagingTest(unittest.TestCase):
                     staging.promote()
             self.assertEqual("later-other-writer", live.read_text(encoding="utf-8"))
 
-    def test_final_receipt_failure_returns_persisted_prepared_recovery_entry(self) -> None:
+    def test_final_receipt_failure_undoes_the_change_and_says_so(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             staging = begin(root)
@@ -306,9 +306,35 @@ class FilesystemStagingTest(unittest.TestCase):
             stored = json.loads((root / receipt["rollback_ref"]).read_text(encoding="utf-8"))
             self.assertFalse(ok)
             self.assertEqual("filesystem_promotion_failed", fields["error_type"])
-            self.assertEqual("prepared", receipt["status"])
+            self.assertEqual("compensated", receipt["status"])
             self.assertEqual(receipt, stored)
-            self.assertEqual("proposed", (root / "06_active_context/work_state/outputs/artifact.md").read_text(encoding="utf-8"))
+            self.assertFalse((root / "06_active_context/work_state/outputs/artifact.md").exists())
+
+    def test_an_interrupted_rollback_never_leaves_a_truncated_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            live = root / "06_active_context/work_state/outputs/card.md"
+            live.parent.mkdir(parents=True)
+            live.write_text("before " * 40, encoding="utf-8")
+            staging = begin(root)
+            (staging.working_root / "card.md").write_text("after " * 40, encoding="utf-8")
+            receipt = staging.promote()
+            backup = root / Path(receipt["rollback_ref"]).parent / "files/card.md"
+            real_copy = __import__("shutil").copy2
+
+            def interrupted(source, destination, **kwargs):
+                if Path(source) == backup:
+                    Path(destination).write_bytes(backup.read_bytes()[:40])
+                    raise OSError("interrupted")
+                return real_copy(source, destination, **kwargs)
+
+            with patch("researchos_adapters.filesystem_staging.shutil.copy2", side_effect=interrupted):
+                with self.assertRaises(FilesystemStagingError):
+                    rollback_artifact_mutation(root=root, receipt=receipt)
+            self.assertEqual("after " * 40, live.read_text(encoding="utf-8"))
+            self.assertEqual(["card.md"], [path.name for path in live.parent.iterdir()])
+            rollback_artifact_mutation(root=root, receipt=receipt)
+            self.assertEqual("before " * 40, live.read_text(encoding="utf-8"))
 
     def test_compensation_preserves_a_later_change(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

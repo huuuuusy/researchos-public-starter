@@ -262,7 +262,7 @@ class RunStateLedger:
             raise RunStateError("run_ledger_path_invalid")
         values: list[dict[str, Any]] = []
         try:
-            lines = path.read_text(encoding="utf-8").splitlines()
+            lines = path.read_text(encoding="utf-8").split("\n")
         except (OSError, UnicodeError) as exc:
             raise RunStateError("run_ledger_unavailable") from exc
         for line in lines:

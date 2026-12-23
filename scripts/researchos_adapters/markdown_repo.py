@@ -19,12 +19,12 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from researchos_kernel.judgments import Judgment, parse_judgments, strip_judgments
+from researchos_kernel.judgments import Judgment, parse_judgments, strip_judgments, without_judgments
 from researchos_kernel.messages import t
 
 # Soul §4: a source without a sensitivity label is an unrecognized level, so it is not delivered as internal.
 UNLABELED = "unlabeled"
-CACHE_SCHEMA = "researchos-ros-snapshot-cache-v4"  # v2 containment and episode fields; v3 closure receipt; v4 unlabeled sensitivity
+CACHE_SCHEMA = "researchos-ros-snapshot-cache-v5"  # v2 containment and episode fields; v3 closure receipt; v4 unlabeled sensitivity; v5 basis version
 ITEM_FIELD = re.compile(r"^- ([a-z0-9_]+):[ \t]*(.*)$", re.MULTILINE)
 RESPONSIBILITIES = ("lead", "support")
 # The fact-class commitment fields (09_templates/data_contracts/researchos-write-class-v1.json, "fact"). A basis on a
@@ -46,6 +46,7 @@ class Node:
     declared_scope: str = ""     # frontmatter `scope:`; empty means derived from the location
     episode_state: str = ""      # frontmatter `episode_state:`; empty means this is not an episode
     interface: bool = False      # frontmatter `interface: true`: citable from another scope
+    basis_version: str = ""      # the version a basis pins: admitting a judgment into the card leaves it as it is
     closure_receipt: str = ""    # frontmatter `episode_closure_receipt:`; written only by ros admit
 
 
@@ -105,17 +106,36 @@ class Snapshot:
             commitment = self.commitments.get(ref.split(":", 1)[1])
             return (f"commitment:{commitment.id}", commitment.basis_version) if commitment else ("", "")
         if ref in self.nodes:
-            return ref, self.nodes[ref].version
+            return ref, self.nodes[ref].basis_version
         slug = ref.split(":", 1)[1] if ":" in ref and "/" not in ref else ref
         if ref.startswith("judgment:"):  # an explicit premise is a judgment even when a card has its name (R8)
             return (ref, self.judgments[slug].block_hash) if slug in self.judgments else ("", "")
         matches = [node for node in self.nodes.values() if node.id == slug or Path(node.path).stem == slug]
         if len(matches) == 1:
-            return matches[0].ref, matches[0].version
+            return matches[0].ref, matches[0].basis_version
         # Another judgment as a premise (Primitive Rule Model, 接续): its version is its block.
         if not matches and slug in self.judgments:
             return f"judgment:{slug}", self.judgments[slug].block_hash
         return "", ""
+
+    def earlier_version(self, ref: str) -> str:
+        """The version of a card or a section under the rule used before 2026-12-23, which also counted the blank
+        lines and the heading that came with a judgment block; "" for anything else."""
+        path, _, key = ref.partition("#")
+        if path not in self.nodes:
+            return ""
+        if not key:
+            return self.nodes[path].version
+        try:
+            text = section_text((self.root / path).read_text(encoding="utf-8"), key, strip_judgments)
+        except (OSError, UnicodeDecodeError):
+            return ""
+        return sha256_text(text) if text is not None else ""
+
+    def current(self, ref: str, version: str, pin: str) -> bool:
+        """Whether ``pin`` names what ``ref`` (as ``resolve`` returned it with ``version``) says now. A pin written
+        under the earlier rule counts too, so no confirmed block has to be rewritten for the change of rule."""
+        return version.startswith(pin) or self.earlier_version(ref).startswith(pin)
 
     def text_of(self, ref: str):
         """The exact text a basis version hashes, read from disk now, or None when it cannot be read.
@@ -134,7 +154,7 @@ class Snapshot:
             text = (self.root / path).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return None
-        return section_text(text, key) if key else _strip_relations(strip_judgments(text))
+        return section_text(text, key) if key else _strip_relations(without_judgments(text))
 
     def title_of(self, ref: str) -> str:
         if ref.startswith("commitment:"):
@@ -409,6 +429,7 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
             entry = {
                 "stat": key, "file_sha": hashlib.sha256(raw).hexdigest(),
                 "version": sha256_text(_strip_relations(strip_judgments(text))),
+                "basis_version": sha256_text(_strip_relations(without_judgments(text))),
                 "id": str(scalars.get("id") or Path(relative).stem), "title": _title(scalars, body, relative),
                 "sensitivity": str(scalars.get("sensitivity") or UNLABELED).lower(),
                 "declared_scope": str(scalars.get("scope") or "").strip(),
@@ -425,7 +446,7 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
             sensitivity=entry["sensitivity"], version=entry["version"], file_sha=entry["file_sha"],
             relations=entry["relations"], declared_scope=entry.get("declared_scope", ""),
             episode_state=entry.get("episode_state", ""), interface=bool(entry.get("interface", False)),
-            closure_receipt=entry.get("closure_receipt", ""),
+            closure_receipt=entry.get("closure_receipt", ""), basis_version=entry["basis_version"],
         )
         for data in entry["judgments"]:
             judgment = Judgment.from_dict(data)
@@ -460,7 +481,7 @@ def heading_key(heading: str) -> str:
     return re.sub(r"[\s·、，,；;:：@#`'\"“”()（）.。]", "", heading)
 
 
-def section_text(text: str, key: str):
+def section_text(text: str, key: str, strip=without_judgments):
     """The section whose heading matches ``key`` (see ``heading_key``), up to the next heading of the
     same or a higher level, with judgment blocks removed; None when no heading or more than one matches."""
     lines, in_fence, found = text.splitlines(), False, []
@@ -477,7 +498,7 @@ def section_text(text: str, key: str):
         return None
     start, level, _ = found[0]
     end = next((index for index, lvl, _ in headings if index > start and lvl <= level), len(lines))
-    return strip_judgments("\n".join(lines[start:end])).strip()
+    return strip("\n".join(lines[start:end])).strip()
 
 
 def _strip_relations(text: str) -> str:

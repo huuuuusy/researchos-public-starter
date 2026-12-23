@@ -47,6 +47,7 @@ class Finding:
     judgment_id: str = ""
     details: list = field(default_factory=list)
     options: list = field(default_factory=list)
+    earlier_read_set: dict = field(default_factory=dict)  # the same reads under the card rule before 2026-12-23
 
     @property
     def issue_id(self) -> str:
@@ -55,6 +56,11 @@ class Finding:
     @property
     def read_digest(self) -> str:
         return digest(self.read_set)
+
+    def same_reads(self, read_digest: str) -> bool:
+        """Whether a recorded read digest is of what is read now. One recorded under the earlier card rule counts,
+        so the change of rule alone reopens nothing the researcher deferred or cancelled."""
+        return read_digest in {self.read_digest, digest(self.earlier_read_set)}
 
 
 def _locate(root: Path, fallback_root: Path | None, relative: str) -> Path:
@@ -270,7 +276,7 @@ def _basis_rows(snapshot, judgment) -> list:
     for basis in judgment.basis:
         ref, version = snapshot.resolve(basis.ref)
         state = ("unresolved" if not ref else "unpinned" if not basis.version
-                 else "current" if version.startswith(basis.version) else "changed")
+                 else "current" if snapshot.current(ref, version, basis.version) else "changed")
         rows.append((basis, ref, version, state))
     return rows
 
@@ -292,6 +298,10 @@ def judgment_status(snapshot, judgment) -> str:
     return "stale" if states & {"changed", "unpinned"} else "unresolved" if "unresolved" in states else ""
 
 
+def _earlier(snapshot, read_set: dict) -> dict:
+    return {ref: snapshot.earlier_version(ref) or version for ref, version in read_set.items()}
+
+
 def basis_groups(snapshot) -> dict:
     """source ref -> [(judgment, every changed source of that judgment)] for each judgment whose basis
     changed or was never pinned, largest group first; a judgment with two changed sources is in both.
@@ -305,11 +315,11 @@ def basis_groups(snapshot) -> dict:
     return dict(sorted(groups.items(), key=lambda item: (-len(item[1]), item[0])))
 
 
-def _edge_sides(node, relation: dict, target_version: str) -> dict:
+def _edge_sides(snapshot, node, relation: dict, target: tuple) -> dict:
     """side -> whether it still matches the version it was confirmed at, for each side the edge declares."""
     confirmed = relation.get("confirmed_versions") or {}
-    current = {"source": node.version, "target": target_version}
-    return {side: current[side].startswith(str(confirmed[side])) for side in ("source", "target") if confirmed.get(side)}
+    now = {"source": (node.ref, node.basis_version), "target": target}
+    return {side: snapshot.current(*now[side], str(confirmed[side])) for side in ("source", "target") if confirmed.get(side)}
 
 
 def _check_basis(snapshot, config, rule, key, ledger_state, today):
@@ -355,7 +365,7 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
         for relation in node.relations if node else []:
             if (str(relation.get("status", "")).lower() == "confirmed" and relation.get("type", "") == relation_type
                     and snapshot.resolve(str(relation.get("target", "")))[0] == target):
-                sides = _edge_sides(node, relation, snapshot.resolve(target)[1])
+                sides = _edge_sides(snapshot, node, relation, snapshot.resolve(target))
                 if len(sides) < 2:
                     return UNKNOWN, "confirmed edge carries no confirmed versions", "no_confirmed_versions"
                 if all(sides.values()):
@@ -396,7 +406,7 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
         findings.append(Finding(
             rule_id=rule["id"], rule_version=rule["version"], binding_key=f"judgment:{judgment.id}",
             summary=t(lang, "basis.summary", title=judgment.conclusion or judgment.id),
-            read_set=read_set, commitment_id=commitment_id,
+            read_set=read_set, earlier_read_set=_earlier(snapshot, read_set), commitment_id=commitment_id,
             consequence=TOUCHES_JUDGMENT if _active(config, commitment) else TOUCHES_BASIS,
             judgment_id=judgment.id, details=details,
             options=_options(
@@ -417,7 +427,7 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
             # so an edge confirmed without versions is never raised and never closes on its own.
             stale = [t(lang, "edge.side.source", title=node.title) if side == "source"
                      else t(lang, "edge.side.target", title=snapshot.title_of(target_ref))
-                     for side, current in _edge_sides(node, relation, target_version).items() if not current]
+                     for side, current in _edge_sides(snapshot, node, relation, (target_ref, target_version)).items() if not current]
             if not stale:
                 continue
             tracking = [c for c in snapshot.commitments.values()
@@ -427,7 +437,8 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
                 binding_key=f"edge:{node.ref}|{relation.get('type', '')}|{target_ref}",
                 summary=t(lang, "edge.summary", source=node.title, type=relation.get("type", ""),
                           target=snapshot.title_of(target_ref)),
-                read_set={node.ref: node.version, target_ref: target_version},
+                read_set={node.ref: node.basis_version, target_ref: target_version},
+                earlier_read_set=_earlier(snapshot, {node.ref: node.basis_version, target_ref: target_version}),
                 commitment_id=tracking[0].id if tracking else "",
                 consequence=TOUCHES_BASIS if tracking else UNRELATED,
                 details=[t(lang, "edge.changed", side=row) for row in stale],
@@ -556,7 +567,7 @@ def _check_revisit(snapshot, config, rule, key, ledger_state, today):
     if not ref or not record.version:
         # Unknown is not a change: no revisit is proposed for a record that cannot be followed.
         return UNKNOWN, "the revisit field names no record that resolves and is pinned", "no_record"
-    if version.startswith(record.version):
+    if snapshot.current(ref, version, record.version):
         return MET, "the watched record is unchanged", ""
     return UNMET, f"the watched record {ref} changed", ""
 
@@ -575,6 +586,7 @@ def revisit_when(snapshot, config, rule, ledger_state, today: date) -> list:
             rule_id=rule["id"], rule_version=rule["version"], binding_key=f"judgment:{judgment.id}",
             summary=t(lang, "revisit.summary", title=judgment.conclusion or judgment.id),
             read_set={f"judgment:{judgment.id}": judgment.block_hash, ref: version}, commitment_id=commitment_id,
+            earlier_read_set=_earlier(snapshot, {f"judgment:{judgment.id}": judgment.block_hash, ref: version}),
             consequence=TOUCHES_BASIS, judgment_id=judgment.id,
             details=[t(lang, "revisit.condition", condition=condition, title=snapshot.title_of(ref.partition("#")[0]), ref=ref),
                      *([t(lang, "revisit.rejected", rejected=judgment.fields["rejected"])] if judgment.fields.get("rejected") else [])],
