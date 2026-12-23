@@ -10,7 +10,7 @@
 - `asset-type-extension-workflow.md`：新增资产类别、资源对象、工作流对象或命令的扩展流程。
 - `material-analysis-lifecycle-standard.md`：M1/M2/M3 材料理解成熟度。
 - `task-to-context-matrix.md`：任务到上下文的路由矩阵。
-- `ai-agent-collaboration-workflow.md`：用户、Codex GUI/CLI 和其他 Agent 的协作协议。
+- `ai-agent-collaboration-workflow.md`：先听懂一句话、什么时候停下来问、比较之前的对照单、交接。工作方法怎样分工见[技能](../docs/skills.zh.md)。
 - `group-composition-lifecycle-standard.md`：G0/G1/G2 卡片组合和关系卡片规范。
 - `new-project-intake-workflow.md`：早期想法进入项目接收台的流程。
 - `research-expression-engine-playbook.md`：论文、报告、proposal、图表和公开叙事的表达工作流。

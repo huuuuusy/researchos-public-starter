@@ -2,7 +2,7 @@
   "schema_id": "researchos-task-extension-v1",
   "core_api_version": "1",
   "id": "cross_domain_scientific_entry",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "enabled": false,
   "available_in": [
     "private",
@@ -17,15 +17,15 @@
     "contract_id": "researchos.contribution.cross_domain_scientific_entry",
     "archetype": "capability_led",
     "distribution": {"variant": "public", "parity_policy": "scoped_variant", "allowed_divergence_fields": ["governance.distribution.variant", "governance.composition.optional_integrations", "governance.routing.handoff_to"]},
-    "lineage": {"prototype_id": "researchos_extension_capability_v1", "derivation_mode": "native", "reuse_policy": "native", "source_refs": [], "external_runtime_dependency": "none", "transformation_summary": "Native cross-domain scientific-entry method packaged as an installable derivative of the shared capability prototype.", "current_placement": "extension", "proposed_absorption_target": "none", "absorption_gate": "review_required"},
-    "capability_value": {"comparison_target": "current_model_without_capability", "comparison_status": "planned", "expected_deltas": ["quality", "reliability", "evidence_boundary"], "expected_burdens": ["context_cost", "maintenance_cost"], "evidence_refs": [], "placement_decision": "pending_comparison", "retention_rule": "Retain as an extension only if bounded cross-domain entry improves problem framing and admission without overstating domain authority."},
+    "lineage": {"prototype_id": "researchos_extension_capability_v1", "derivation_mode": "native", "reuse_policy": "native", "source_refs": [], "external_runtime_dependency": "none", "transformation_summary": "Native method for two disciplines working on one question, packaged as an installable derivative of the shared capability prototype.", "current_placement": "extension", "proposed_absorption_target": "none", "absorption_gate": "review_required"},
+    "capability_value": {"comparison_target": "current_model_without_capability", "comparison_status": "planned", "expected_deltas": ["quality", "reliability", "evidence_boundary"], "expected_burdens": ["context_cost", "maintenance_cost"], "evidence_refs": [], "placement_decision": "pending_comparison", "retention_rule": "Retain as an extension only if a trial shows questions or conditions that changed because of the other person and are still in use weeks later."},
     "effects": {"default_effect": "artifact", "allowed_effects": ["read_only", "answer", "artifact", "review_candidate"]},
     "data_policy": {"default_sensitivity": "inherit_runtime", "default_export_policy": "public_safe"},
     "composition": {"requires": ["researchos_core"], "provides": ["cross_domain_scientific_entry"], "optional_integrations": [], "conflicts_with": []},
     "capability_bindings": [{"contribution_id": "cross_domain_scientific_entry", "claim_ids": ["cross_domain_scientific_entry"]}],
     "task_projections": [{"task_id": "cross_domain_scientific_entry", "contribution_id": "cross_domain_scientific_entry", "capability_id": "cross_domain_scientific_entry", "role": "entrypoint"}],
     "routing": {"trigger_intents": ["cross_domain_entry", "foreign_domain_problem", "capability_transfer"], "non_goals": ["unverified_problem_solving", "domain_authority_replacement", "automatic_capability_claim"], "handoff_to": [{"kind": "workflow", "id": "domain_admission", "availability": "required"}]},
-    "admission": {"maturity": "instrumented", "proof_refs": ["evals/test_cross_domain_scientific_entry_extension.py"], "last_reviewed": "2026-08-14", "revalidation_triggers": ["case_protocol_change", "domain_admission_change", "human_case_evidence"], "retirement_condition": "Retire if search, domain admission, human learning, retention, and result claims can no longer be evaluated separately."}
+    "admission": {"maturity": "instrumented", "proof_refs": ["evals/test_cross_domain_scientific_entry_extension.py"], "last_reviewed": "2026-12-23", "revalidation_triggers": ["case_protocol_change", "domain_admission_change", "human_case_evidence"], "retirement_condition": "Retire if a trial on a new question changes neither person's question or conditions, or if the changes are no longer in use at the later look back."}
   },
   "authority": {
     "source": "User-supplied sources, named domain authorities, and explicit version boundaries remain authoritative.",
@@ -62,7 +62,7 @@
       "writeback"
     ],
     "default_result_mode": "artifact",
-    "budget": "quick/standard/evidence; freeze one case and report model, tool, expert, and wall-time costs",
+    "budget": "quick/standard/evidence; agree on time and a stopping point before starting",
     "read": {
       "quick": [
         "05_workflows/research_management/cross-domain-scientific-entry-workflow.md"
@@ -107,24 +107,24 @@
     "locales": {
       "en": {
         "name": "Cross-domain scientific entry",
-        "goal": "Turn entry into an unfamiliar scientific domain into a bounded, replayable process that separates search, admission, human learning, system retention, and domain results.",
-        "user_input_hint": "Provide the target domain, one local problem or phenomenon, the smallest source set, evidence obligation, budget, and available domain-admission route.",
-        "output": "Case Charter + Minimum Domain Map + Approach Registry + Candidate Ledger + Admission Receipt + Retention/Transfer Report + Case Settlement",
+        "goal": "Let two researchers from different disciplines take one question separately, compare only the differences, and see which questions and judgments changed.",
+        "user_input_hint": "Provide one question, the decision it serves, the other researcher's discipline, the time available, and what must not be stored or shared.",
+        "output": "Two half-page predictions + classified differences + changed questions and narrowed conditions + a later look back",
         "next_steps": [
-          "Compare at most three candidate cases and freeze one",
-          "Verify the problem status and evidence obligation before solution search",
-          "Choose answer, Case Pack artifact, or candidate writeback through Review"
+          "Each person writes half a page before seeing the other's",
+          "Search separately, then compare only the differences",
+          "Each person confirms their own changes and looks again in three to six weeks"
         ]
       },
       "zh-CN": {
         "name": "跨域科研入域",
-        "goal": "把进入陌生科学领域变成一个有边界、可回放的过程，并分开检验搜索、准入、人的学习、系统保持和领域结果。",
-        "user_input_hint": "提供目标领域、一个局部问题或现象、最小来源集、证据义务、预算和可用的领域准入入口。",
-        "output": "Case Charter + Minimum Domain Map + Approach Registry + Candidate Ledger + Admission Receipt + Retention/Transfer Report + Case Settlement",
+        "goal": "让两个学科的研究者就同一个问题各查一遍，只谈差异，看各自的问题和判断哪里改了。",
+        "user_input_hint": "提供一个问题、它服务的决定、对方的学科、能花的时间，以及哪些内容不能存或外传。",
+        "output": "两份开始前的半页 + 分类的差异 + 改过的问题与收窄的适用条件 + 几周后的回看",
         "next_steps": [
-          "最多比较三个候选案例并只冻结一个",
-          "解题搜索前核对问题状态和证据义务",
-          "选择直接回答、Case Pack 产物或经 Review 的候选写回"
+          "两人各写半页，写完才互看",
+          "各查各的，合流时只谈差异",
+          "各人确认自己的改动，三到六周后回看"
         ]
       }
     }
