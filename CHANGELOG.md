@@ -8,6 +8,13 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 
 ## [Unreleased]
 
+### Changed
+
+- `ros today` keeps every lead commitment in mainline under Today and says how many of its items wait on you; the items are listed once, under To decide.
+- When three or more items shown by `ros today` are handled the same way, their options are written once at the end instead of under each item.
+- The draft format `ros close` prints asks for the section a judgment rests on (`card#heading`), so edits elsewhere on the card do not reopen it.
+- `ros` reads its ledger once per command, which makes `ros today` faster on a large vault.
+
 ## [1.9.0] - 2026-12-24
 
 Tagged `v1.9.0`. Your own vault writes the judgments you accept, judgments can say which earlier one they change, and what reaches the ledger or a card is checked more strictly. See the [V1.9 release notes](docs/releases/v1.9.0.md).

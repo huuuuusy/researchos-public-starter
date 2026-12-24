@@ -60,7 +60,7 @@ MESSAGES = {
         "question.opt.write": "写问题",
         "question.opt.write.action": "编辑承诺清单加 - question:（判断类，ros close 会列出这项修改）",
         "ph.requirement": "<事项>", "ph.date": "<日期>", "ph.due": "<截止日>", "ph.reason": "<原因>",
-        "ph.draft": "<草稿>", "ph.target": "<卡片或 commitment:id>",
+        "ph.judgment": "<判断>", "ph.draft": "<草稿>", "ph.target": "<卡片或 commitment:id>",
         "network": "网络整体",
         "today.header": "ResearchOS · {date} · 会话 {session}",
         "today.since": "相对上一次 ros 命令：新发现 {added}、有改动 {modified}、移出 {removed} 项；事项变化 {transitions} 条；未关闭 {open} 条。",
@@ -89,6 +89,8 @@ MESSAGES = {
         "answer.done": "已回答问题 {id}：{option}",
         "today.waiting": "延期中，等已登记的触发（{n} 条；事件触发请在事件发生后用 ros decide <编号> reopen 重开）",
         "today.next_step": "（没有要复核的事项）下一步：{step}",
+        "today.pending": "下一步：{step}（{n} 条事项等你处理，列在「待判断」）",
+        "today.legend": "处理办法（事项末尾的数字对应这里；<事项> 填方括号里的编号，<判断> 填其中 j- 开头的 id）：",
         "today.elsewhere.title": "今天没有展开的未关闭事项（{n} 条）",
         "today.elsewhere.count": "还有 {n} 条未关闭事项今天没有展开，在{where}里（ros today --all 查看）",
         "today.problems": "解析提示：{n} 条（ros rules --check）",
@@ -193,7 +195,7 @@ MESSAGES = {
         "empty": "空",
         "close.template": ("如果这次会话形成了新的判断（最多 3 条），请会话中的模型按下面格式写到一个文件，再运行\n"
                            "  ros propose judgment --file <文件> --target <卡片路径或 commitment:<id>>\n\n"
-                           "> [!judgment] j-<简短标识>\n> 结论：……\n> 依据：<卡片路径> · ……（依据写卡片，不写 commitment:<id>）\n"
+                           "> [!judgment] j-<简短标识>\n> 结论：……\n> 依据：<卡片路径#节标题> · ……（只依据一节就写到那一节，别处改动不会叫回这条判断；整张卡都是依据才只写路径；不写 commitment:<id>）\n"
                            "> 适用条件：……\n> 放弃的选项：……\n"
                            "> 改了：<旧判断 id> · 全部 或 一处 · <哪里变了、为什么>（可选，改动已有判断时写）\n"
                            "> 重看：<什么变化值得重看> · <你记录它的卡片路径#节>（可选，搁置一个方案时写）\n\n没有判断就不用写；不确认就不会写入。"),
@@ -367,7 +369,7 @@ MESSAGES = {
         "question.opt.write": "Write the question",
         "question.opt.write.action": "add - question: to the commitment list (judgment class; ros close lists it)",
         "ph.requirement": "<item>", "ph.date": "<date>", "ph.due": "<due-date>", "ph.reason": "<reason>",
-        "ph.draft": "<draft>", "ph.target": "<card or commitment:id>",
+        "ph.judgment": "<judgment>", "ph.draft": "<draft>", "ph.target": "<card or commitment:id>",
         "network": "Whole network",
         "today.header": "ResearchOS · {date} · session {session}",
         "today.since": "Since the last ros command: {added} new, {modified} changed, {removed} removed; {transitions} item change(s); {open} open.",
@@ -396,6 +398,8 @@ MESSAGES = {
         "answer.done": "Answered question {id}: {option}",
         "today.waiting": "Deferred until a registered trigger ({n}; for an event trigger, reopen with ros decide <id> reopen once it happens)",
         "today.next_step": "(nothing to review) next step: {step}",
+        "today.pending": "next step: {step} ({n} item(s) waiting on you, listed under To decide)",
+        "today.legend": "How to handle them (the number at the end of an item points here; <item> is the id in its brackets, <judgment> the j- id there):",
         "today.elsewhere.title": "Open items not shown today ({n})",
         "today.elsewhere.count": "{n} more open item(s) not shown today, in {where} (ros today --all)",
         "today.problems": "Parse notes: {n} (ros rules --check)",
@@ -500,7 +504,7 @@ MESSAGES = {
         "empty": "empty",
         "close.template": ("If this session produced judgments (at most 3), ask the session model to write them to a file in\n"
                            "this format, then run\n  ros propose judgment --file <file> --target <card path or commitment:<id>>\n\n"
-                           "> [!judgment] j-<short-id>\n> Conclusion: …\n> Basis: <card path> · … (cards, not commitment:<id>)\n"
+                           "> [!judgment] j-<short-id>\n> Conclusion: …\n> Basis: <card path#heading> · … (name the section it rests on, so edits elsewhere do not reopen it; the bare path only when the whole card is the basis; not commitment:<id>)\n"
                            "> Conditions: …\n> Rejected: …\n"
                            "> Changes: <earlier judgment id> · all or part · <what changed and why> (optional, when it changes an earlier judgment)\n"
                            "> Revisit: <what change would make it worth another look> · <card path#section where you track it> (optional, when setting an option aside)\n\nNo judgment, nothing to write; nothing is written without confirmation."),

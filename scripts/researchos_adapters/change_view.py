@@ -14,11 +14,13 @@ import difflib
 import re
 import shlex
 import subprocess
+from collections import Counter
 
 from researchos_kernel.judgments import strip_judgments, without_judgments
 from researchos_kernel.ledger import OPEN_STATUSES, digest
-from researchos_kernel.messages import t, unknowns_line
+from researchos_kernel.messages import MESSAGES, language, t, unknowns_line
 from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status, open_premises, relayed_only
+from researchos_kernel.triage import DEADLINE_SOON_DAYS
 
 from .markdown_repo import _strip_relations, commitment_basis_text, parse_portfolio, section_text, sha256_text
 
@@ -416,3 +418,87 @@ def premise_text(result, config: dict, lang: str, today, judgment) -> str:
     found = open_premises(result.snapshot, config, {}, judgment, result.states, today)
     return "".join("\n" + t(lang, f"admit.{kind}", id=premise_id) + "\n"
                    for kind, _, premise_id in (code.partition(":") for _, code in found))
+
+
+# -- the groups of `ros today` -------------------------------------------------------------
+LEGEND_FROM = 3  # a way of handling shared by this many shown items is written once, at the end
+
+
+def _rows(lang: str, group: dict) -> list:
+    """The items of a group as shown. K3: a commitment's labels changed by hand are one row with one confirm."""
+    labels = {digest([f"field:{group.get('commitment_id')}#{field}", PURPOSE_VERSION]): field for field in MERGED_FIELDS}
+    merged = sorted((row for row in group["items"] if row["issue_id"] in labels), key=lambda row: labels[row["issue_id"]])
+    if len(merged) < 2 or not group.get("commitment_id"):
+        return group["items"]
+    ids, fields = " ".join(row["short_id"] for row in merged), [labels[row["issue_id"]] for row in merged]
+    summary = t(lang, "field.merged", commitment=group["commitment_id"], fields=t(lang, "field.sep").join(
+        t(lang, "field.value", field=field, value=group[field]) if group.get(field) else field for field in fields))
+    one = f"ros decide {t(lang, 'ph.requirement')} cancel --reason {t(lang, 'ph.reason')} / defer --until {t(lang, 'ph.date')}"
+    return [{"short_id": ids, "summary": summary, "details": [], "merged": True, "options": [
+        {"label": t(lang, "field.opt.confirm_all"), "action": f"ros decide {ids} confirm"},
+        {"label": t(lang, "field.opt.one"), "action": one}]}] + [row for row in group["items"] if row not in merged]
+
+
+def _kind(lang: str, row: dict) -> tuple:
+    """The item's options with its own ids taken out: items that are handled the same way have the same kind."""
+    def general(action: str) -> str:
+        action = action.replace(row["short_id"], t(lang, "ph.requirement"))
+        return re.sub(rf"(?<!\S){re.escape(row['judgment_id'])}(?!\S)", t(lang, "ph.judgment"), action) if row.get("judgment_id") else action
+    return tuple((option["label"], general(option["action"])) for option in row["options"])
+
+
+def option_legend(lang: str, groups: list) -> dict:
+    """kind -> its number, for the ways of handling that repeat among the groups shown."""
+    counts = Counter(_kind(lang, row) for group in groups for row in _rows(lang, group) if row["options"])
+    return {kind: number for number, kind in enumerate((kind for kind, n in counts.items() if n >= LEGEND_FROM), 1)}
+
+
+def render_legend(lang: str, legend: dict) -> list:
+    if not legend:
+        return []
+    lines = [t(lang, "today.legend")]
+    for kind, number in legend.items():
+        lines += [f"  {f'({number})' if i == 0 else '   '} {chr(65 + i)} {label} → {action}" for i, (label, action) in enumerate(kind)]
+    return lines + [""]
+
+
+def _fill(lang: str, action: str, row: dict) -> str:
+    if row.get("merged"):  # its second option names one of its ids, which the reader picks
+        return action
+    action = action.replace(t(lang, "ph.requirement"), row["short_id"])
+    if row.get("due_date") and (row.get("due_days") or 0) > 0:  # a deferral must end after today
+        action = action.replace(t(lang, "ph.due"), row["due_date"])
+    return action
+
+
+def _marker(lang: str, group: dict) -> str:
+    """What sets a commitment apart in its region: a deadline within a week, why it waits on a decision,
+    and a state other than mainline."""
+    days, parts = group.get("deadline_days"), []
+    if group.get("state", "mainline") not in {"mainline", ""}:  # a state the portfolio does not know is shown as written
+        parts.append(t(lang, "today.state." + group["state"]) if "today.state." + group["state"] in MESSAGES[language(lang)] else group["state"])
+    if days is not None and days <= DEADLINE_SOON_DAYS:
+        parts.append(t(lang, "today.due.past", n=-days) if days < 0 else t(lang, "today.due.today") if days == 0
+                     else t(lang, "today.due.soon", n=days))
+    parts += [t(lang, "today.reason." + reason) for reason in group.get("reasons", [])]
+    return (", " if lang == "en" else "、").join(parts)
+
+
+def render_group(lang: str, group: dict, legend: dict) -> list:
+    marker, bracket = _marker(lang, group), "[{}]" if lang == "en" else "［{}］"
+    lines = [f"  ■ {group['commitment_title']}" + ("  " + bracket.format(marker) if marker else "")]
+    if group.get("pending"):  # a lead item in Today whose open items are listed under To decide
+        lines.append("    " + t(lang, "today.pending", n=group["pending"], step=group.get("next_step") or t(lang, "not_written")))
+    elif not group["items"]:  # say what moves it on: its next step, or that it has none
+        lines.append("    " + (t(lang, "today.next_step", step=group["next_step"]) if group.get("next_step")
+                                else t(lang, "today.no_next_step") if "no_next_step" in group.get("reasons", [])
+                                else t(lang, "today.no_items")))
+    for row in _rows(lang, group):
+        number = legend.get(_kind(lang, row))
+        name = f"{row['short_id']} · {row['judgment_id']}" if number and row.get("judgment_id") else row["short_id"]
+        lines.append(f"    · [{name}] {row['summary']}" + (f" ({number})" if number else ""))
+        lines += [f"        {detail}" for detail in row["details"][:3]]
+        if not number:
+            lines += [f"        {chr(65 + i)} {option['label']} → {_fill(lang, option['action'], row)}"
+                      for i, option in enumerate(row["options"])]
+    return lines

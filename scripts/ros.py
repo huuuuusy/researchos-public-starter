@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
-                                             MERGED_FIELDS, card_items, card_marker, change_rows as _change_rows, earlier_text, keep_texts, planned_diff, premise_text, recheck_card, render_close, reconfirm_by_source, recheck_view, undo_lines,
+                                             card_items, card_marker, change_rows as _change_rows, earlier_text, keep_texts, option_legend, planned_diff, premise_text, recheck_card, render_close, render_group, render_legend, reconfirm_by_source, recheck_view, undo_lines,
                                              render_changes as _render_changes)
 from researchos_adapters.context_pack import build_context_pack, excluded_notes, pack_notes, terminal_channel  # noqa: E402
 from researchos_adapters.command_runner import commit_file  # noqa: E402
@@ -69,7 +69,7 @@ from researchos_kernel.rule_files import reads as rule_file_reads, rule_files  #
 from researchos_kernel.rules import (PURPOSE_VERSION, RULES_RELATIVE, judgment_status, load_rules, relayed_only,  # noqa: E402
                                      write_class)
 from researchos_kernel import scope as scope_axis  # noqa: E402
-from researchos_kernel.triage import DEADLINE_SOON_DAYS, replaced_still_live, triage, waiting_on_triggers  # noqa: E402
+from researchos_kernel.triage import replaced_still_live, triage, waiting_on_triggers  # noqa: E402
 
 SESSION_KEEP = 20
 
@@ -496,8 +496,11 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
             t(L, "today.portfolio_problems", n=len(rows), path=ctx.config["portfolio"])]
         lines += head + ["  ! " + row["text"] for row in rows] + [""]
 
+    shown_groups = data["today"] + data["decision"] + (data["support"] + data["needs_review"] + [{"items": data["network"]}] if show_all else [])
+    legend = option_legend(L, shown_groups)
+
     def group(row: dict) -> list:
-        return _render_group(L, row, marker=_marker(L, row))
+        return render_group(L, row, legend)
 
     def question(row: dict) -> list:
         why = t(L, f"why.{row['why']}") if f"why.{row['why']}" in MESSAGES[language(L)] else row["why"]
@@ -527,9 +530,10 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
         for row in data["needs_review"]:
             lines += group(row)
         if data["network"]:
-            lines += _render_group(L, {"commitment_title": t(L, "network"), "items": data["network"]}, marker="")
+            lines += render_group(L, {"commitment_title": t(L, "network"), "items": data["network"]}, legend)
     else:
         lines += [t(L, "today.elsewhere.count", n=elsewhere, where=name_list(L, [g["commitment_title"] for g in hidden if g["items"]]))] * bool(elsewhere)
+    lines += render_legend(L, legend)
     if problems:
         lines.append(t(L, "today.problems", n=problems))
     lines += [t(L, "today.basis_groups" + "_copy" * copy_only, n=data["basis_groups"]["judgments"], groups=data["basis_groups"]["groups"])] * bool(data["basis_groups"]["groups"])
@@ -544,53 +548,6 @@ def _render_today(ctx: Context, data: dict, *, shown: dict, coverage: dict, cont
     if data["stale_sessions"]:
         lines.append(t(L, "today.stale_sessions", n=len(data["stale_sessions"]), ids=", ".join(data["stale_sessions"][-3:])))
     return "\n".join(lines)
-
-
-def _fill(lang: str, action: str, row: dict) -> str:
-    action = action.replace(t(lang, "ph.requirement"), row["short_id"])
-    if row.get("due_date") and (row.get("due_days") or 0) > 0:  # a deferral must end after today
-        action = action.replace(t(lang, "ph.due"), row["due_date"])
-    return action
-
-
-def _marker(lang: str, group: dict) -> str:
-    """What sets a commitment apart in its region: a deadline within a week, why it waits on a decision,
-    and a state other than mainline."""
-    days, parts = group.get("deadline_days"), []
-    if group.get("state", "mainline") not in {"mainline", ""}:  # a state the portfolio does not know is shown as written
-        parts.append(t(lang, "today.state." + group["state"]) if "today.state." + group["state"] in MESSAGES[language(lang)] else group["state"])
-    if days is not None and days <= DEADLINE_SOON_DAYS:
-        parts.append(t(lang, "today.due.past", n=-days) if days < 0 else t(lang, "today.due.today") if days == 0
-                     else t(lang, "today.due.soon", n=days))
-    parts += [t(lang, "today.reason." + reason) for reason in group.get("reasons", [])]
-    return (", " if lang == "en" else "、").join(parts)
-
-
-def _render_group(lang: str, group: dict, *, marker: str) -> list:
-    bracket = "[{}]" if lang == "en" else "［{}］"
-    lines = [f"  ■ {group['commitment_title']}" + ("  " + bracket.format(marker) if marker else "")]
-    if not group["items"]:  # say what moves it on: its next step, or that it has none
-        lines.append("    " + (t(lang, "today.next_step", step=group["next_step"]) if group.get("next_step")
-                                else t(lang, "today.no_next_step") if "no_next_step" in group.get("reasons", [])
-                                else t(lang, "today.no_items")))
-    labels = {digest([f"field:{group.get('commitment_id')}#{field}", PURPOSE_VERSION]): field for field in MERGED_FIELDS}
-    merged = sorted((row for row in group["items"] if row["issue_id"] in labels), key=lambda row: labels[row["issue_id"]])
-    merged = merged if len(merged) > 1 and group.get("commitment_id") else []
-    if merged:  # K3: a commitment's labels changed by hand are one line with one confirm
-        ids, fields = " ".join(row["short_id"] for row in merged), [labels[row["issue_id"]] for row in merged]
-        lines += [f"    · [{ids}] " + t(lang, "field.merged", commitment=group["commitment_id"], fields=t(lang, "field.sep").join(
-                      t(lang, "field.value", field=field, value=group[field]) if group.get(field) else field for field in fields)),
-                  f"        A {t(lang, 'field.opt.confirm_all')} → ros decide {ids} confirm",
-                  f"        B {t(lang, 'field.opt.one')} → ros decide {t(lang, 'ph.requirement')} cancel --reason {t(lang, 'ph.reason')}"
-                  f" / defer --until {t(lang, 'ph.date')}"]
-    for row in group["items"]:
-        if row in merged:
-            continue
-        lines.append(f"    · [{row['short_id']}] {row['summary']}")
-        lines += [f"        {detail}" for detail in row["details"][:3]]
-        lines += [f"        {chr(65 + i)} {option['label']} → {_fill(lang, option['action'], row)}"
-                  for i, option in enumerate(row["options"])]
-    return lines
 
 
 def _date_arg(value: str | None, flag: str, *, today: date) -> date:

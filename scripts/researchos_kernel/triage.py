@@ -3,8 +3,9 @@
 There is no second schedule. Triage reads the portfolio fields and the open requirements and writes
 nothing (HJ-4, CR-11):
 
-today    : lead items in mainline, plus any item not closed whose external ``deadline`` is today or
-           already past (a real event). Sorted by priority, then deadline, then target_date (only a
+today    : every lead item in mainline, plus any item not closed whose external ``deadline`` is today or
+           already past (a real event). A lead item that is also under decision keeps its line here with the
+           number of items waiting; the items themselves are listed once, there. Sorted by priority, then deadline, then target_date (only a
            YYYY-MM-DD one counts); never truncated. A deadline within DEADLINE_SOON_DAYS shows its day count.
 decision : a lead item in mainline with no next step, or whose ``last_verified`` is older than its
            ``stale_after_days``; and any item not closed that holds an open judgment item (a changed
@@ -70,7 +71,7 @@ def _items(result, config: dict, today: date, only_commitment: str) -> dict:
         grouped.setdefault(finding.commitment_id, []).append(_row(
             issue_id, state, today, commitment, due_days=finding.due_days, rule_id=finding.rule_id,
             summary=finding.summary, details=finding.details, options=finding.options,
-            consequence=finding.consequence, only_you=finding.only_you))
+            consequence=finding.consequence, only_you=finding.only_you, judgment_id=finding.judgment_id))
     # A requirement whose finding is gone but whose declared check did not hold stays open
     # (Soul §3); it stays visible in its item rather than vanishing with its finding.
     for issue_id, state in sorted(result.states["issues"].items()):
@@ -164,6 +165,8 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
             today_rows.append(group)
         elif reasons:
             decision_rows.append(group)
+            if lead_mainline:  # what the researcher leads stays in Today; its items are listed once, under decision
+                today_rows.append({**group, "items": [], "pending": len(items)})
         elif lead_mainline:
             today_rows.append(group)
         elif state == INVESTED and responsibility == "support":

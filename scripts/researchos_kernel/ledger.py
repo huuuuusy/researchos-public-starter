@@ -124,6 +124,7 @@ class Ledger:
         # announced; a pin that matches no commit could otherwise only be re-confirmed blind.
         self.basis_texts_path = self.path.with_name(f"{stem}.basis-texts.jsonl")
         self.lock_path = lock_path_for(self.path)
+        self._parsed = (None, None)  # (size and mtime of the record stream, its rows): see `records`
 
     def family(self) -> set:
         """Every file the kernel may create; used by the no-second-store check."""
@@ -192,17 +193,25 @@ class Ledger:
 
     # -- record stream -------------------------------------------------------------------------
     def records(self, collection: str | None = None) -> list:
-        rows = []
-        for number, line in enumerate(self._lines(self.records_path), 1):
-            if not line.strip():
-                continue
-            try:
-                row = json.loads(line)
-            except ValueError as error:
-                raise ValueError(f"{self.records_path.name}:{number}: corrupt record") from error
-            if collection is None or row.get("collection") == collection:
-                rows.append(row)
-        return rows
+        """Parsed once per version of the file in this process: one command replays the stream some twenty times.
+        The stat is taken before the read, so a row appended in between only costs the next call a re-read. The
+        list is the caller's; the rows are shared and read-only."""
+        try:
+            stat = self.records_path.stat()
+            version = (stat.st_size, stat.st_mtime_ns)
+        except FileNotFoundError:
+            version = None
+        if self._parsed[0] != version or self._parsed[1] is None:
+            rows = []
+            for number, line in enumerate(self._lines(self.records_path), 1):
+                if not line.strip():
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except ValueError as error:
+                    raise ValueError(f"{self.records_path.name}:{number}: corrupt record") from error
+            self._parsed = (version, rows)
+        return [row for row in self._parsed[1] if collection is None or row.get("collection") == collection]
 
     def trajectory(self) -> list:
         return self.records("trajectory")
@@ -211,6 +220,7 @@ class Ledger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._drop_torn_tail(self.records_path)
         append_text(self.records_path, "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows))
+        self._parsed = (None, None)  # read back what was written, whatever the file system's clock resolution
         return rows
 
     def _drop_torn_tail(self, path: Path) -> None:

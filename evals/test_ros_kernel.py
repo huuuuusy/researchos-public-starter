@@ -3642,17 +3642,53 @@ class RosKernelTest(unittest.TestCase):
         view = self.ros("today")
         self.assertEqual({g["commitment_id"]: g["reasons"] for g in view["decision"]},
                          {"delta": ["no_next_step"], "kappa": ["stale"]})
-        self.assertEqual(self.today_ids(view), {"alpha": "mainline"})
+        self.assertEqual(self.today_ids(view), {"alpha": "mainline", "delta": "mainline", "kappa": "mainline"},
+                         "主责推进中的项始终在今日，待判断不把它挤走")
+        kappa = next(g for g in view["today"] if g["commitment_id"] == "kappa")
+        waiting = next(g for g in view["decision"] if g["commitment_id"] == "kappa")["items"]
+        self.assertEqual((kappa["items"], kappa["pending"]), ([], len(waiting)), "事项只在待判断下列一次，今日只报条数")
         en = self.run_ros("today", json_out=False, lang="en")[1]
         self.assertIn("  ■ Delta  [no next step]\n    (nothing to review, and no next step: write next_step in the research "
                       "portfolio)\n", en)
         self.assertIn("  ■ Kappa  [verification overdue]\n", en)
         self.assertIn("  ■ Delta  ［没有下一步］\n", self.run_ros("today", json_out=False, lang="zh-CN")[1])
-        # Writing the next step (a fact-class field) is what brings it back to Today; nothing is scheduled.
+        self.assertIn(f"next step: Rerun the baseline ({len(waiting)} item(s) waiting on you, listed under To decide)\n", en)
+        # Writing the next step (a fact-class field) is what takes it off To decide; nothing is scheduled.
         text = (self.tmp / "06_active_context/research-portfolio.md").read_text(encoding="utf-8")
         self.write("06_active_context/research-portfolio.md",
                    text.replace("- question: Is the intro right?\n", "- question: Is the intro right?\n- next_step: Draft the intro\n"))
-        self.assertIn("delta", self.today_ids(self.ros("today")))
+        self.assertNotIn("delta", self.decision_ids(self.ros("today")))
+
+    def test_a_way_of_handling_shared_by_three_items_is_written_once_at_the_end(self) -> None:
+        def lead(n: int) -> str:
+            return f"### Lead {n}\n\n- id: lead-{n}\n- responsibility: lead\n- state: mainline\n- next_step: Go on\n- last_verified: 2026-09-19\n- stale_after_days: 30\n\n"
+        write = "A Write the question → "
+        self.add_commitment(lead(1) + lead(2))
+        en = self.run_ros("today", json_out=False, lang="en")[1]
+        self.assertEqual(en.count(write), 2, "两条：办法写在各自下面，命令可以直接复制")
+        self.assertNotIn("How to handle them", en)
+        self.add_commitment(lead(3))
+        view, en = self.capture_ros("--lang", "en", "today")
+        rows = [row for group in view["today"] + view["decision"] for row in group["items"] if row["rule_id"] == "missing_question"]
+        self.assertEqual((len(rows), en.count(write)), (3, 1), "三条起：同一种办法只在文末写一次")
+        number = re.search(r"\((\d+)\) " + re.escape(write), en).group(1)
+        for row in rows:
+            self.assertIn(f"[{row['short_id']}] {row['summary']} ({number})\n", en, "每条仍有自己的编号，并指向文末的办法")
+        self.assertIn("B Defer → ros decide <item> defer --until <date>", en)
+
+    def test_the_record_stream_is_parsed_once_and_never_served_stale(self) -> None:
+        from unittest import mock
+        self.ros("today")
+        ledger = self.ledger()
+        before = ledger.records()
+        with mock.patch.object(type(ledger), "_lines", side_effect=AssertionError("parsed twice")):
+            self.assertEqual(ledger.records(), before)
+        before.clear()  # the list is the caller's
+        rows = ledger.records()
+        self.assertTrue(rows)
+        with ledger.records_path.open("a", encoding="utf-8") as stream:  # another process appends
+            stream.write(json.dumps(rows[-1]) + "\n")
+        self.assertEqual(len(ledger.records()), len(rows) + 1)
 
     def test_attend_is_an_unknown_command(self) -> None:
         stderr = io.StringIO()
