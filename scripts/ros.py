@@ -18,6 +18,7 @@
     ros state <commitment>           Q E J B N of one commitment
     ros state --cards paper|project|person|talk   what the cards of one kind say about themselves
     ros context <commitment|card>    bounded context pack for the session model
+    ros map [<judgment|card|commitment:id>] [--no-open]   draw the records as a layered time map and open it
     ros rules [--check]              rule table and open requirements per rule
 
 Most commands first run one boundary; `receipt`, `propose rule`, `admit --rollback`, `collect --abandon`
@@ -1897,6 +1898,13 @@ def cmd_context(ctx: Context, args) -> int:
     return emit(args, {key: value for key, value in data.items() if key != "dropped"}, data["pack"] + footer)
 
 
+def cmd_map(ctx: Context, args) -> int:
+    """Draw the time map from the records as they stand and open it. Read-only: no boundary runs and no record is written."""
+    from researchos_adapters.time_map import drawn_map
+    with drawn_map(ctx.root, ctx.config, ctx.ledger, args.target, today=ctx.today, show=not args.no_open) as (data, text):
+        return emit(args, data, text)
+
+
 def _session_state(ctx: Context, session_id: str) -> str:
     row = ctx.ledger.sessions().get(session_id)
     return "none" if row is None else "ended" if row["ended"] else "open"
@@ -2139,6 +2147,9 @@ def main(argv=None) -> int:
     p = command("context")
     p.add_argument("target")
     p.add_argument("--service", default="", help="the service the session Agent runs on (recorded as egress)")
+    p = command("map")
+    p.add_argument("target", nargs="?", default="", help="a judgment id, a card or commitment:<id>; without it, the overview")
+    p.add_argument("--no-open", action="store_true", help="write the page without opening the browser")
     command("recheck").add_argument("--card", nargs="?", const="auto", default="",
                                     help="write a Markdown review card to tick (default: the runtime directory)")
     p = command("rules")
@@ -2163,7 +2174,7 @@ def main(argv=None) -> int:
     if ctx.runtime_scope == "public_starter" and (getattr(args, "card", "") or getattr(args, "reconfirm_source", "")):
         raise SystemExit("the public starter is copy-only: reconfirm each judgment with ros admit --reconfirm <id>")
     handler = {"today": cmd_today, "close": cmd_close, "propose": cmd_propose, "admit": cmd_admit,
-               "decide": cmd_decide, "state": cmd_state, "context": cmd_context, "rules": cmd_rules,
+               "decide": cmd_decide, "state": cmd_state, "context": cmd_context, "map": cmd_map, "rules": cmd_rules,
                "run": cmd_run, "collect": cmd_collect,
                "receipt": cmd_receipt, "answer": cmd_answer, "recheck": cmd_recheck}[args.command]
     return handler(ctx, args)

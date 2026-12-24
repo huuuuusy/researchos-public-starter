@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 from datetime import date
 import re
 import shutil
@@ -54,6 +55,26 @@ class RosDemoTest(unittest.TestCase):
         self.assertNotIn("cp -R", output)
         self.assertIn("python3 scripts/ros.py --root personal_vault today", after)
         self.assertEqual(before, tree_digest(ros_demo.DEMO))
+
+    def test_the_map_demo_draws_the_same_study_in_both_languages(self) -> None:
+        shapes = []
+        for lang, premise in (("en", "Method A is the better choice"), ("zh-CN", "方法 A 在轻度遮挡时更合适")):
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                self.assertEqual(ros_demo.main(["--map", "--no-open", "--lang", lang]), 0)
+            said = buffer.getvalue()
+            root = Path(re.search(r"--root (\S+ros-map-demo-\S+) map j-one-story", said)[1])
+            self.addCleanup(shutil.rmtree, root)
+            page = (root / "06_active_context/work_state/ros/map.html").read_text(encoding="utf-8")
+            data = json.JSONDecoder().raw_decode(page[page.index("apart}=") + 7:])[0]
+            days = [step["d"] for step in data["steps"]]
+            self.assertEqual((min(days), max(days)), ("2026-06-02", "2026-09-18"), "each step carries its own day, not today's")
+            waiting = {ref for ref, node in data["nodes"].items() if node.get("m")}
+            self.assertEqual(waiting, {"judgment:j-a-light", "judgment:j-b-heavy"})
+            self.assertTrue(data["nodes"]["judgment:j-a-light"]["s"].startswith(premise))
+            self.assertEqual({step["who"] for step in data["steps"] if step["k"] == "decision"}, {"researcher_decision"})
+            shapes.append((len(data["nodes"]), len(data["edges"]), len(data["steps"]), sorted(waiting)))
+        self.assertEqual(*shapes)
 
     def test_chinese_demo_matches_the_chinese_readme(self) -> None:
         before = tree_digest(ros_demo.DEMO_ZH)

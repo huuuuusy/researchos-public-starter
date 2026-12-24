@@ -684,6 +684,25 @@ If you use ChatGPT or Claude in a browser and cannot run commands, `ros` does no
 
 If you, or someone helping you, can run one command now and then, `python3 scripts/plan_context.py <route> --vault personal_vault --mode quick --pack <file>` writes a paste-ready pack of the cards that level reads, for example `~/Desktop/chat-pack.md`; use `standard` to add the cards your direction summary names. The pack opens with a short note to the chat (the cards are yours, paths in them are on your computer, ask you for anything else), and with `standard` it ends with the workflow for that task. Only cards labelled public or internal go in; the command prints where the sensitive and private ones it left out are. It refuses to write inside this repository except under `personal_vault/`.
 
+### Seeing the whole as a map
+
+`today` tells you what to do now. `ros map` shows what your judgments rest on and how they came to be:
+
+```bash
+python3 scripts/ros.py --root personal_vault map
+```
+
+It draws one page from the records as they stand and opens it in your browser. Each layer is a stretch of time; the points on it are your judgments, commitments, cards and the sections they cite. When a basis changes, a line runs from it to every judgment that rests on it, and once you have reviewed them they go on to the next layer.
+
+![The overview of the fictional study: on 14 September two sections of the benchmark change and four judgments have to be reviewed; four days later two of them are still waiting.](figures/readme/time-map-en.png)
+
+- **From the whole to one thing.** Click a layer to open it. Click a point to enter its own network, with what it rests on at the left and what rests on it at the right. The column at the side lists the same relations and says what the thing is, why it looks the way it does, where that is recorded and who decided it. `Esc` goes back.
+- **Straight to one thing.** Add a judgment id, a card's path or `commitment:<id>`: `ros map j-baseline-split`.
+- **Where the time comes from.** Decisions come from the records `ros` keeps. Earlier versions of a card come from Git, and `personal_vault/` is not in Git unless you make it a repository of its own (`git init` inside it, then commit as you go). Without that, the map shows your decisions and the cards as they are now.
+- **What it leaves out.** Cards labelled public or internal are drawn. Sensitive ones are drawn only after you answer `y` in your own terminal, and that page is deleted when you have finished with it; private ones are only counted. The page changes nothing and loads nothing from the web, but it holds your titles, so treat it like your cards.
+
+To group the overview by topic, name the areas and their folders under `map_areas` in the vault's `config/ros.json`: `"map_areas": {"Tracking": ["01_knowledge/projects/tracking"], "Papers": ["01_knowledge/papers"]}`. You can also ask your assistant to open the map at something and explain it; [`skills/time-map`](../skills/time-map/SKILL.md) tells it how.
+
 ### A judgment that rests on another judgment
 
 Sometimes a judgment holds only because an earlier one does: you chose the baseline because you had decided to compare moderate occlusion only. Name the earlier judgment in the basis, with the prefix `judgment:`:
@@ -761,7 +780,7 @@ In the demo vault, `admit` prints the planned difference and the text to paste, 
 
 In both, no command calls a model: `run` accepts only `--executor copy_packet`. `start_researchos.py --mode personal-vault` creates missing vault folders and runs the vault check, and with `--check` only reports whether a CLI is usable. Packets, candidates and session records go only into `06_active_context/work_state/` of the `--root`. This repository's `.gitignore` leaves that folder out of Git, and so does the one `--init` puts in a new vault; a vault made earlier that is its own Git repository needs that line added.
 
-`ros` has 13 subcommands. Most first run one boundary, recorded in the same ledger; `receipt`, `propose rule`, `admit --rollback` and `collect --abandon` do not. Only `admit` writes to your cards, commitment list or rules:
+`ros` has 14 subcommands. Most first run one boundary, recorded in the same ledger; `receipt`, `propose rule`, `admit --rollback` and `collect --abandon` do not. Only `admit` writes to your cards, commitment list or rules:
 
 | Command | What it does |
 | --- | --- |
@@ -772,6 +791,7 @@ In both, no command calls a model: `run` accepts only `--executor copy_packet`. 
 | `decide` | Records the decision; `cancel` and `confirm` apply only when you answer at your own terminal, and `confirm` takes several ids and asks once; a `defer` relayed by an assistant is only recorded as asserted, the item stays listed, and the line for you to run in your own terminal is printed |
 | `answer` | Records the answer; every option applies only when you answer at your own terminal; `satisfied` and `cancel` close the request; `satisfied` is offered only where a check's basis is the researcher's judgment, which none of the shipped rules declares |
 | `state`, `context`, `rules`, `receipt` | Only read |
+| `map` | Only reads your records; draws them as a page under `work_state/` and opens it ([what it shows](#seeing-the-whole-as-a-map)) |
 | `recheck` | Lists the judgments whose basis changed, grouped by the source that changed, with the lines changed since the recorded version when the kept text or Git history has it; under each group, the judgment ids and the line that reconfirms those that still hold (`admit --reconfirm-source <source>` in your own vault, `admit --reconfirm <judgment id>` for each in the demo vault); `--card` writes a card to tick |
 | `run` | Writes a task packet to copy; every provider is refused |
 | `collect` | Reads the answer to a packet back as candidates |

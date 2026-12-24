@@ -42,6 +42,12 @@ AI 可以帮你形成、检查和执行判断；哪些判断由你负责，只�
 python3 scripts/ros_demo.py --lang zh-CN
 ```
 
+想看用久了是什么样，可以把一项虚构研究的四个月画成一张能点开的图（[图上有什么](docs/user-manual.zh.md#把整体看成一张图)）：
+
+```bash
+python3 scripts/ros_demo.py --map --lang zh-CN
+```
+
 再从演示库复制一份作为你自己的库（不带演示留下的记录和虚构的判断），第一次运行 `today` 之前，把里面两项虚构承诺换成你自己的一项：
 
 ```bash
@@ -61,7 +67,7 @@ python3 scripts/ros_demo.py --init personal_vault --lang zh-CN
 
 这次会话里，一张来源卡片变了，依赖它的判断被标为待复核。研究者认为判断仍成立，输出只显示将要做的改动，并不真正准入；收尾时复核仍待处理。输出里写的 `ros …`，指 `python3 scripts/ros.py --root <文件夹> …`，文件夹就是放卡片的那个库。输出里有几个词用的是特定意思，比如候选、准入、事项；[你会遇到的词](docs/user-manual.zh.md#你会遇到的词)每个用一句话说明。
 
-要把活交给另一个助手，`run` 生成一个可以贴过去的任务包，`collect` 把那边的回答收回来，同样作为候选。`rules --check` 检查承诺清单（`06_active_context/research-portfolio.md`），清单里记着每个项目眼下的那一个下一步。`ros` 一共 13 个子命令，[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)逐个列出它们做什么。也可以不用 `ros`，直接用能读写本地文件的助手打开本文件夹，给出一个目标和一份来源；提示词见[用户手册第 4 节](docs/user-manual.zh.md#在-agent-客户端里走一个闭环)。
+要把活交给另一个助手，`run` 生成一个可以贴过去的任务包，`collect` 把那边的回答收回来，同样作为候选。`rules --check` 检查承诺清单（`06_active_context/research-portfolio.md`），清单里记着每个项目眼下的那一个下一步。`ros` 一共 14 个子命令，[用户手册附录 A](docs/user-manual.zh.md#本仓库里-ros-写什么)逐个列出它们做什么。也可以不用 `ros`，直接用能读写本地文件的助手打开本文件夹，给出一个目标和一份来源；提示词见[用户手册第 4 节](docs/user-manual.zh.md#在-agent-客户端里走一个闭环)。
 
 ## 为什么这样设计
 

@@ -122,6 +122,7 @@ ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库
 | --- | --- | --- |
 | “帮我开始” | 上面的“首次上手”一节，需要时再读 `08_exports/public_starter/onboarding-step-by-step.zh.md` | 推荐一条第一圈路线：调度器演示、在 Agent 客户端里走一个闭环，或用户自己的 `personal_vault/`。 |
 | “让我看看调度器怎么工作” | `docs/user-manual.zh.md`（第 3 节） | 运行 `python3 scripts/ros_demo.py --lang zh-CN`，再提出在 `examples/scheduler-demo` 上逐条命令走一遍。 |
+| “把我的研究整体看一眼”“这条判断靠什么？” | `skills/time-map/SKILL.md` | 用 `ros map` 画图，在用户说的那一样上打开，用两三句话讲清楚。还没有库时运行 `python3 scripts/ros_demo.py --map --lang zh-CN`。 |
 | “我不知道该用对话、演示，还是自己的材料” | `docs/user-manual.zh.md`（第 2、4 节） | 根据用户背景匹配一条路线，并给一个下一步行动。 |
 | “用英文” | `docs/user-manual.en.md` | 后续优先读英文文件。 |
 | “我要放自己的材料” | `docs/user-manual.zh.md`（第 2 节）、`docs/reference/WHERE_TO_PUT_NEW_MATERIALS.zh.md` | 使用 `personal_vault/`：它还不存在时先用 `python3 scripts/ros_demo.py --init personal_vault --lang zh-CN` 建好，再加入一项承诺、一份来源和一张候选卡片；用 `python3 scripts/ros.py --root personal_vault today` 查看。不需要关闭示例数据。 |

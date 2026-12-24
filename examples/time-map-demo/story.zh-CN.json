@@ -1,0 +1,515 @@
+{
+ "areas": {
+  "项目": [
+   "01_knowledge/projects"
+  ],
+  "论文": [
+   "01_knowledge/papers"
+  ],
+  "报告": [
+   "01_knowledge/talks"
+  ],
+  "人与原则": [
+   "04_people",
+   "03_cognition",
+   "02_decisions"
+  ],
+  "承诺": [
+   "06_active_context",
+   "commitment:"
+  ]
+ },
+ "commitments": [
+  {
+   "id": "occlusion-paper",
+   "title": "遮挡论文",
+   "state": "mainline",
+   "priority": "P0",
+   "source": "01_knowledge/projects/occlusion-tracking.md",
+   "question": "目标被挡住时，方法 A 还比方法 B 好吗？",
+   "next": "在第二组上比较 A 和 B"
+  },
+  {
+   "id": "reappearance-study",
+   "title": "目标重现研究",
+   "state": "mainline",
+   "priority": "P1",
+   "source": "01_knowledge/projects/reappearance.md",
+   "question": "目标回来以后，跟踪器凭什么认出它？",
+   "next": "挑选目标会回来的视频"
+  },
+  {
+   "id": "human-comparison",
+   "title": "与人比较",
+   "state": "queued",
+   "priority": "P1",
+   "source": "01_knowledge/projects/human-comparison.md",
+   "question": "人和跟踪器会跟丢同样的目标吗？",
+   "next": "起草观看任务"
+  },
+  {
+   "id": "workshop-talk",
+   "title": "研讨会报告",
+   "state": "queued",
+   "priority": "P2",
+   "source": "01_knowledge/talks/workshop-talk.md",
+   "question": "听众该记住哪一个结果？",
+   "next": "选开场的例子"
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-06-02",
+   "cards": [
+    {
+     "path": "03_cognition/compare-before-collecting.md",
+     "title": "先比较，再收集",
+     "front": {},
+     "body": [
+      "现有数据能做的比较先做完，再谈要更多数据。数据变大，可能盖住一个从没问过的问题。"
+     ]
+    },
+    {
+     "path": "01_knowledge/papers/occlusion-benchmark.md",
+     "title": "遮挡基准",
+     "front": {},
+     "body": [
+      "按目标被挡住多少，把视频分成三组。",
+      "",
+      "## 协议",
+      "",
+      "第 1 版。分组由一名标注者标注。",
+      "",
+      "## 分组",
+      "",
+      "- 第一组：轻度遮挡，40 段。",
+      "- 第二组：重度遮挡，40 段。",
+      "- 第三组：目标离开画面，40 段。"
+     ]
+    },
+    {
+     "path": "01_knowledge/papers/template-tracker.md",
+     "title": "方法 A：模板匹配",
+     "front": {},
+     "body": [
+      "每一帧都和存下的目标图像比对。速度快；只有匹配可信时才更新模板。"
+     ]
+    },
+    {
+     "path": "01_knowledge/papers/memory-tracker.md",
+     "title": "方法 B：记住过去的帧",
+     "front": {},
+     "body": [
+      "保存过去的帧，每到新的一帧就从中读取。",
+      "",
+      "## 记忆",
+      "",
+      "每五帧写入一次，不管目标是否可见。"
+     ]
+    },
+    {
+     "path": "01_knowledge/projects/occlusion-tracking.md",
+     "title": "遮挡下的跟踪",
+     "front": {
+      "source_files": [
+       "01_knowledge/papers/occlusion-benchmark.md",
+       "01_knowledge/papers/template-tracker.md",
+       "01_knowledge/papers/memory-tracker.md"
+      ]
+     },
+     "body": [
+      "目标看不见的时候，跟踪器还知道它什么。",
+      "",
+      "## 证据",
+      "",
+      "- 第一组：A 71.2，B 68.4。"
+     ]
+    },
+    {
+     "path": "01_knowledge/projects/reappearance.md",
+     "title": "目标重新出现时",
+     "front": {
+      "source_files": [
+       "01_knowledge/papers/occlusion-benchmark.md"
+      ]
+     },
+     "body": [
+      "目标离开画面又回来，有时样子也变了。",
+      "",
+      "## 计划",
+      "",
+      "从基准的第三组开始。"
+     ]
+    },
+    {
+     "path": "01_knowledge/projects/human-comparison.md",
+     "title": "人和跟踪器",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/occlusion-tracking.md"
+      ]
+     },
+     "body": [
+      "同一批视频，人看一遍，两个跟踪器也跑一遍。",
+      "",
+      "## 设计",
+      "",
+      "未定。"
+     ]
+    },
+    {
+     "path": "01_knowledge/talks/workshop-talk.md",
+     "title": "跟踪看不见的东西",
+     "front": {},
+     "body": [
+      "二十分钟，听众背景不一。",
+      "用[基准](../papers/occlusion-benchmark.md)的三个分组开场。"
+     ]
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-compare-first",
+     "target": "commitment:occlusion-paper",
+     "says": "先在现有分组上比较 A 和 B，暂不收集新视频。",
+     "basis": [
+      "03_cognition/compare-before-collecting.md",
+      "01_knowledge/papers/occlusion-benchmark.md#分组"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-06-16",
+   "cards": [
+    {
+     "path": "04_people/annotation-lead.md",
+     "title": "标注负责人",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/occlusion-tracking.md"
+      ]
+     },
+     "body": [
+      "核对分组标注，保管分歧记录。"
+     ]
+    },
+    {
+     "path": "01_knowledge/papers/label-agreement.md",
+     "title": "标注者对遮挡的看法有多一致",
+     "front": {},
+     "body": [
+      "两名标注者对轻度遮挡的一致率是 95%，对重度遮挡是 78%。"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/projects/occlusion-tracking.md",
+     "was": "- 第一组：A 71.2，B 68.4。",
+     "now": "- 第一组：A 71.2，B 68.4。\n- 第二组：A 52.9，B 55.6。"
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-a-light",
+     "target": "01_knowledge/projects/occlusion-tracking.md",
+     "says": "方法 A 在轻度遮挡时更合适。",
+     "basis": [
+      "01_knowledge/papers/template-tracker.md",
+      "01_knowledge/papers/occlusion-benchmark.md#分组"
+     ]
+    },
+    {
+     "id": "j-b-heavy",
+     "target": "01_knowledge/projects/occlusion-tracking.md",
+     "says": "方法 B 在重度遮挡时领先。",
+     "basis": [
+      "01_knowledge/papers/memory-tracker.md",
+      "01_knowledge/papers/occlusion-benchmark.md#协议",
+      "01_knowledge/papers/occlusion-benchmark.md#分组"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-07-01",
+   "cards": [
+    {
+     "path": "01_knowledge/papers/return-dataset.md",
+     "title": "目标会回来的视频",
+     "front": {},
+     "body": [
+      "六十段视频，其中一半里，目标回来时样子变了。",
+      "",
+      "## 划分",
+      "",
+      "- 样子没变：30 段。",
+      "- 样子变了：30 段。"
+     ]
+    },
+    {
+     "path": "02_decisions/fix-the-measures.md",
+     "title": "先定指标，再跑实验",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/reappearance.md"
+      ]
+     },
+     "body": [
+      "在第三组上跑之前，先定下成功率和恢复用时两项指标。"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/projects/reappearance.md",
+     "was": "从基准的第三组开始。",
+     "now": "先做第三组，再做六十段重现视频。"
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-two-measures",
+     "target": "commitment:reappearance-study",
+     "says": "恢复用时要和成功率一起报告。",
+     "basis": [
+      "02_decisions/fix-the-measures.md",
+      "01_knowledge/papers/return-dataset.md#划分"
+     ]
+    },
+    {
+     "id": "j-memory-helps",
+     "target": "01_knowledge/projects/reappearance.md",
+     "says": "找回目标靠的是记得它的样子，不是搜索范围。",
+     "basis": [
+      "01_knowledge/papers/memory-tracker.md#记忆",
+      "01_knowledge/papers/return-dataset.md#划分"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-07-15",
+   "cards": [
+    {
+     "path": "01_knowledge/papers/gaze-study.md",
+     "title": "目标被挡住时，人在看哪里",
+     "front": {},
+     "body": [
+      "观看者会提前看向目标该出来的地方。",
+      "",
+      "## 局限",
+      "",
+      "十二名观看者，材料是简单的运动图形。"
+     ]
+    },
+    {
+     "path": "04_people/vision-scientist.md",
+     "title": "视觉科学合作者",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/human-comparison.md"
+      ]
+     },
+     "body": [
+      "对观看任务提出建议，也说明与人公平比较需要什么。"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/projects/human-comparison.md",
+     "was": "未定。",
+     "now": "目标出来之前，观看者先标出它会从哪里出来。"
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-same-videos",
+     "target": "01_knowledge/projects/human-comparison.md",
+     "says": "人和跟踪器必须看同样的视频，速度也要一样。",
+     "basis": [
+      "01_knowledge/papers/gaze-study.md",
+      "01_knowledge/papers/occlusion-benchmark.md#分组"
+     ]
+    },
+    {
+     "id": "j-predict-task",
+     "target": "commitment:human-comparison",
+     "says": "让观看者预测目标的去向，而不是等它回来才按键。",
+     "basis": [
+      "01_knowledge/papers/gaze-study.md",
+      "judgment:j-same-videos"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-08-04",
+   "cards": [
+    {
+     "path": "01_knowledge/papers/visible-write-rule.md",
+     "title": "只在目标可见时写入记忆",
+     "front": {
+      "related_papers": [
+       "01_knowledge/papers/memory-tracker.md"
+      ]
+     },
+     "body": [
+      "在方法 B 上只改一处：目标被挡住的帧不写入。"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/papers/memory-tracker.md",
+     "was": "每五帧写入一次，不管目标是否可见。",
+     "now": "每五帧写入一次，不管目标是否可见。作者确认，公开的代码也是这样。"
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-write-rule",
+     "target": "01_knowledge/projects/reappearance.md",
+     "says": "只检验写入规则，记忆的大小保持不变。",
+     "basis": [
+      "01_knowledge/papers/visible-write-rule.md",
+      "judgment:j-memory-helps"
+     ]
+    },
+    {
+     "id": "j-one-story",
+     "target": "commitment:occlusion-paper",
+     "says": "哪种方法好取决于目标怎样被挡住，论文只讲这一个主张。",
+     "basis": [
+      "judgment:j-a-light",
+      "judgment:j-b-heavy"
+     ]
+    }
+   ],
+   "keep": [
+    "j-memory-helps",
+    "j-b-heavy"
+   ]
+  },
+  {
+   "date": "2026-08-20",
+   "cards": [
+    {
+     "path": "01_knowledge/talks/lab-seminar.md",
+     "title": "组会：轻度与重度遮挡",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/occlusion-tracking.md"
+      ]
+     },
+     "body": [
+      "在两个分组上比较[方法 A](../papers/template-tracker.md)和[方法 B](../papers/memory-tracker.md)。"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/projects/reappearance.md",
+     "was": "先做第三组，再做六十段重现视频。",
+     "now": "先做第三组，再做六十段重现视频。\n\n## 证据\n\n- 样子变了：B 用 41 帧恢复，只在可见时写入的 B 用 23 帧。"
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-visible-only",
+     "target": "01_knowledge/projects/reappearance.md",
+     "says": "不写入被挡住的帧，目标变了样子回来时恢复得更快。",
+     "basis": [
+      "01_knowledge/projects/reappearance.md#证据",
+      "judgment:j-write-rule"
+     ]
+    },
+    {
+     "id": "j-open-with-return",
+     "target": "commitment:workshop-talk",
+     "says": "报告用一个变了样子回来的目标开场。",
+     "basis": [
+      "judgment:j-visible-only",
+      "01_knowledge/talks/workshop-talk.md"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-09-04",
+   "cards": [
+    {
+     "path": "01_knowledge/papers/motion-cue.md",
+     "title": "遮挡物后面的运动线索",
+     "front": {
+      "related_papers": [
+       "01_knowledge/papers/gaze-study.md"
+      ]
+     },
+     "body": [
+      "被挡住之前的方向能预测从哪里出来，速度不能。"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/papers/gaze-study.md",
+     "was": "十二名观看者，材料是简单的运动图形。",
+     "now": "十二名观看者，材料是简单的运动图形。第二项研究有 30 名观看者，用真实视频得到同样的结果。"
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-direction-control",
+     "target": "01_knowledge/projects/human-comparison.md",
+     "says": "各段视频的运动方向要平衡，否则任务只量到了方向。",
+     "basis": [
+      "01_knowledge/papers/motion-cue.md",
+      "judgment:j-same-videos"
+     ]
+    }
+   ],
+   "keep": [
+    "j-same-videos",
+    "j-predict-task"
+   ]
+  },
+  {
+   "date": "2026-09-14",
+   "edits": [
+    {
+     "card": "01_knowledge/papers/occlusion-benchmark.md",
+     "was": "第 1 版。分组由一名标注者标注。",
+     "now": "第 2 版。每段视频由两名标注者标注；第二组有十一段改入第一组。"
+    },
+    {
+     "card": "01_knowledge/papers/occlusion-benchmark.md",
+     "was": "- 第一组：轻度遮挡，40 段。\n- 第二组：重度遮挡，40 段。",
+     "now": "- 第一组：轻度遮挡，51 段。\n- 第二组：重度遮挡，29 段。"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-18",
+   "judgments": [
+    {
+     "id": "j-rerun-two",
+     "target": "commitment:occlusion-paper",
+     "says": "先在重新标注的第二组上重跑 A 和 B，再写结果。",
+     "basis": [
+      "01_knowledge/papers/occlusion-benchmark.md#协议",
+      "01_knowledge/papers/label-agreement.md"
+     ]
+    }
+   ],
+   "keep": [
+    "j-compare-first",
+    "j-same-videos",
+    "j-predict-task",
+    "j-direction-control"
+   ]
+  }
+ ]
+}

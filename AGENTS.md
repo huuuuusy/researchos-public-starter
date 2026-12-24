@@ -122,6 +122,7 @@ The first-pass file and estimated-token limits of each tier are in the [Context 
 | --- | --- | --- |
 | "Help me start" | The First Run section above, then `08_exports/public_starter/onboarding-step-by-step.md` if needed | Recommend one first route: the scheduler demo, one loop in the agent client, or the user's own `personal_vault/`. |
 | "Show me how the scheduler works" | `docs/user-manual.en.md` (Section 3) | Run `python3 scripts/ros_demo.py`, then offer the command-by-command walk-through on `examples/scheduler-demo`. |
+| "Show me my research as a whole", "What does this judgment rest on?" | `skills/time-map/SKILL.md` | Draw the map with `ros map`, open it at what they named, and explain it in two or three sentences. Without a vault, run `python3 scripts/ros_demo.py --map`. |
 | "I do not know whether to use chat, the demo, or my own material" | `docs/user-manual.en.md` (Sections 2 and 4) | Match the user background to one route and give one next action. |
 | "Use Chinese" | `docs/user-manual.zh.md` | Continue with `.zh.md` files when available. |
 | "Use my own material" | `docs/user-manual.en.md` (Section 2), `docs/reference/WHERE_TO_PUT_NEW_MATERIALS.md` | Use `personal_vault/`: create it with `python3 scripts/ros_demo.py --init personal_vault` if it does not exist, then add one commitment, one source and one candidate card; view it with `python3 scripts/ros.py --root personal_vault today`. Demo data does not need to be disabled. |

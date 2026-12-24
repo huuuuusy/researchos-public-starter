@@ -42,6 +42,12 @@ You can also skip the setup and simply ask the assistant to help with a piece of
 python3 scripts/ros_demo.py
 ```
 
+To see where this leads, draw four months of a fictional study as a map you can click through ([what it shows](docs/user-manual.en.md#seeing-the-whole-as-a-map)):
+
+```bash
+python3 scripts/ros_demo.py --map
+```
+
 Then start your own vault from a copy of the demo, without its records or its fictional judgment, and replace its two fictional commitments with one of your own before the first `today`:
 
 ```bash
@@ -61,7 +67,7 @@ The [first-run guide](08_exports/public_starter/onboarding-step-by-step.md) says
 
 In this session a source card changes and the judgment that depends on it is flagged for recheck. The researcher reconfirms it, the output shows that as a planned change without admitting it, and at close the recheck is still pending. Where the output says `ros …`, it means `python3 scripts/ros.py --root <folder> …`, with the folder that holds the cards. A few words in the output have a narrow sense, such as candidate, admission and item; [Words you will meet](docs/user-manual.en.md#words-you-will-meet) explains each in one line.
 
-To hand a task to another assistant, `run` writes a task packet you can paste there and `collect` brings its answer back, again as a candidate. `rules --check` checks the commitment list (`06_active_context/research-portfolio.md`), which holds each project's one current next step. `ros` has 13 subcommands in all; [Appendix A of the User Manual](docs/user-manual.en.md#what-ros-writes-in-this-repository) lists what each does. You can also skip `ros` and open the folder in a file-aware assistant with one goal and one source; [Section 4 of the User Manual](docs/user-manual.en.md#one-loop-in-your-agent-client) gives the prompt.
+To hand a task to another assistant, `run` writes a task packet you can paste there and `collect` brings its answer back, again as a candidate. `rules --check` checks the commitment list (`06_active_context/research-portfolio.md`), which holds each project's one current next step. `ros` has 14 subcommands in all; [Appendix A of the User Manual](docs/user-manual.en.md#what-ros-writes-in-this-repository) lists what each does. You can also skip `ros` and open the folder in a file-aware assistant with one goal and one source; [Section 4 of the User Manual](docs/user-manual.en.md#one-loop-in-your-agent-client) gives the prompt.
 
 ## Why it is designed this way
 

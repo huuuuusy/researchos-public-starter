@@ -1,4 +1,4 @@
-# Four skills you can use as they are
+# Five skills you can use as they are
 
 **English** | [中文](README.zh.md)
 
@@ -11,12 +11,18 @@ Of the [sixteen skills](../docs/skills.en.md), these four do not depend on one p
 | [Skill retrospective](skill-retrospective/SKILL.md) | The rule is written down and the same mistake keeps coming back | [method](skill-retrospective/method.md) |
 | [Cross-discipline collaboration](cross-discipline-collaboration/SKILL.md) | To think about one question with someone from another field | [Cross-domain entry workflow](../05_workflows/research_management/cross-domain-scientific-entry-workflow.md) |
 
+The fifth is not one of the sixteen. It comes with the tool and shows you your own records:
+
+| Skill | When to use it | What it opens |
+| --- | --- | --- |
+| [Time map](time-map/SKILL.md) | To see the whole, or what one judgment or card rests on and what a change to it would reach | [`ros map`](../docs/user-manual.en.md#seeing-the-whole-as-a-map) |
+
 `SKILL.md` is a short entry for the assistant. The method, its reasons and the common mistakes are in the method file.
 
 ## Using them
 
 - **Without installing.** In your ReSearchOS folder, tell the assistant: "Review this draft following `skills/blind-review/SKILL.md`."
-- **Installing.** Copy the whole skill folder to where your assistant reads skills, and "give this a blind read" will be enough from then on. For Claude Code that is `~/.claude/skills/`; for other assistants, see their documentation. Blind review, model handoff and the skill retrospective work on their own once copied, although links to other folders will no longer resolve. Cross-discipline collaboration has to be used inside the ReSearchOS folder.
+- **Installing.** Copy the whole skill folder to where your assistant reads skills, and "give this a blind read" will be enough from then on. For Claude Code that is `~/.claude/skills/`; for other assistants, see their documentation. Blind review, model handoff and the skill retrospective work on their own once copied, although links to other folders will no longer resolve. Cross-discipline collaboration and the time map have to be used inside the ReSearchOS folder.
 
 ## Making them yours
 

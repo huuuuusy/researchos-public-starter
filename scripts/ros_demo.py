@@ -2,6 +2,7 @@
 """Walk through one scheduler loop on the fictional demo graph, in a temporary copy.
 
     python3 scripts/ros_demo.py [--lang en|zh-CN]
+    python3 scripts/ros_demo.py --map                   # draw a time map of a longer fictional record
     python3 scripts/ros_demo.py --init personal_vault   # start your own vault from the demo graph
 
 With ``--lang zh-CN`` both read the Chinese fixture ``examples/scheduler-demo-zh/``: the same story, ids and
@@ -11,6 +12,9 @@ Steps: session start -> a source card changes -> the judgment that depends on it
 flagged -> the researcher re-checks; the public starter shows the reconfirmation as a
 planned change instead of writing it (the public starter only offers a copy fallback) -> session
 close. The tracked demo files are never modified.
+
+``--map`` replays ``examples/time-map-demo/``, four months of a fictional study, in a new temporary folder and opens
+its time map. Cards are committed to Git on their dates, and every judgment goes through `ros propose` and `ros admit`.
 
 ``--init <folder>`` copies the demo vault into a folder that has no commitment list yet, leaving out what a
 walk-through on the fixture leaves behind (its ros records and the sample answer) and the fictional
@@ -25,10 +29,11 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from contextlib import redirect_stdout
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -40,6 +45,7 @@ from researchos_adapters.context_pack import AGENT_MARKERS  # noqa: E402
 
 DEMO = ROOT / "examples" / "scheduler-demo"
 DEMO_ZH = ROOT / "examples" / "scheduler-demo-zh"
+STORY = ROOT / "examples" / "time-map-demo"
 TODAY = "2026-09-20"
 
 
@@ -66,12 +72,17 @@ NARRATION = {
         "next": "What next",
         "next.body": [
             "  · Walk through it yourself on the fixture: docs/user-manual.en.md §3.",
+            "  · See a longer fictional record as a map: python3 scripts/ros_demo.py --map",
             "  · Start your own:",
             "      python3 scripts/ros_demo.py --init personal_vault",
             "    then edit personal_vault/06_active_context/research-portfolio.md and run",
             "      python3 scripts/ros.py --root personal_vault today",
             "  · `ros …` in the output above means `python3 scripts/ros.py --root <folder> …`.",
         ],
+        "map.git": "ros_demo: --map needs Git, which keeps the earlier versions of the cards; install it and run this again",
+        "map.title": "Commitments of a fictional study",
+        "map.done": "\nEverything on this map is fictional. Its records are in {folder}\nOpen one thing directly: "
+                    "python3 scripts/ros.py --root {folder} map j-one-story",
         "init.exists": "ros_demo: {portfolio} already exists; --init only starts a folder that has no commitment list yet",
         "demo.title": "Demo Commitments (fictional)",
         "init.title": "My Research Commitments",
@@ -100,12 +111,17 @@ NARRATION = {
         "next": "接下来",
         "next.body": [
             "  · 在这个示例上自己走一遍：docs/user-manual.zh.md 第 3 节。",
+            "  · 把一份更长的虚构记录看成一张图：python3 scripts/ros_demo.py --map --lang zh-CN",
             "  · 开始自己的：",
             "      python3 scripts/ros_demo.py --init personal_vault --lang zh-CN",
             "    然后编辑 personal_vault/06_active_context/research-portfolio.md，再运行",
             "      python3 scripts/ros.py --root personal_vault today",
             "  · 上面输出里的 `ros …` 指 `python3 scripts/ros.py --root <文件夹> …`。",
         ],
+        "map.git": "ros_demo：--map 要用 Git 保存卡片以前的版本；装好 Git 再运行一次",
+        "map.title": "一项虚构研究的承诺",
+        "map.done": "\n这张图里的内容全是虚构的，记录放在 {folder}\n直接打开其中一样："
+                    "python3 scripts/ros.py --root {folder} map j-one-story",
         "init.exists": "ros_demo：{portfolio} 已经存在；--init 只用于还没有承诺清单的文件夹",
         "demo.title": "演示承诺（虚构）",
         "init.title": "我的研究承诺",
@@ -123,7 +139,7 @@ NARRATION = {
 }
 
 
-def run(root: Path, *argv: str, lang: str = "en", answer: str = "") -> str:
+def run(root: Path, *argv: str, lang: str = "en", answer: str = "", today: str = TODAY) -> str:
     """Run ros once. With ``answer``, the demo types that reply at the terminal prompt for the researcher, who is
     fictional here: the marker of an agent client that started the demo is set aside, or ros would call it the agent's."""
     buffer, prompt = io.StringIO(), Terminal()
@@ -133,7 +149,7 @@ def run(root: Path, *argv: str, lang: str = "en", answer: str = "") -> str:
     environment = {name: value for name, value in os.environ.items() if not answer or name not in AGENT_MARKERS}
     try:
         with redirect_stdout(buffer), patch.dict(os.environ, environment, clear=True):
-            ros.main(["--root", str(root), "--today", TODAY, "--lang", lang, *argv])
+            ros.main(["--root", str(root), "--today", today, "--lang", lang, *argv])
     finally:
         sys.stdin, sys.stderr = saved
     return (prompt.getvalue() + answer + "\n" if answer else "") + buffer.getvalue()
@@ -210,15 +226,94 @@ def init(folder: str, say: dict, lang: str = "en") -> int:
     return 0
 
 
+def replay(root: Path, lang: str) -> None:
+    """Write the fictional study into ``root`` day by day, as its researcher would have: cards in the morning, then
+    the decisions, each committed to Git at its own time."""
+    from researchos_kernel import ledger
+    story = json.loads((STORY / f"story.{lang}.json").read_text(encoding="utf-8"))
+    config = json.loads((DEMO / "config" / "ros.json").read_text(encoding="utf-8"))
+    config.update(runtime_scope="personal_vault", language=lang, map_areas=story["areas"], graph_roots=[
+        "01_knowledge", "02_decisions", "03_cognition", "04_people", "06_active_context"])
+    first = story["days"][0]["date"]
+    clock = datetime.fromisoformat(first + "T08:00:00")
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock.astimezone(tz)
+
+    def write(path: str, text: str) -> None:
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+
+    def git(*argv: str) -> None:
+        when = clock.astimezone().isoformat()
+        subprocess.run(["git", "-C", str(root), "-c", "user.name=demo", "-c", "user.email=demo@example.invalid",
+                        "-c", "maintenance.auto=false", "-c", "commit.gpgsign=false", *argv], check=True, capture_output=True,
+                       env={**os.environ, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when})
+
+    def commit(message: str) -> None:
+        git("add", "-A")
+        git("commit", "-q", "--allow-empty", "-m", message)
+
+    rows = [f"---\ntitle: {NARRATION[lang]['map.title']}\nsensitivity: internal\n---\n\n## Responsibility Items\n"]
+    for item in story["commitments"]:
+        rows.append(f"### {item['title']}\n\n- id: {item['id']}\n- responsibility: lead\n- state: {item['state']}\n"
+                    f"- priority: {item['priority']}\n- question: {item['question']}\n- next_step: {item['next']}\n"
+                    f"- last_verified: {first}\n- stale_after_days: 365\n- source_path: {item['source']}\n")
+    write("config/ros.json", json.dumps(config, ensure_ascii=False, indent=2) + "\n")
+    write(config["portfolio"], "\n".join(rows))
+    write(".gitignore", "06_active_context/work_state/\n")
+    git("init", "-q")
+    with patch.object(ledger, "datetime", Clock):
+        for day in story["days"]:
+            clock = datetime.fromisoformat(day["date"] + "T09:00:00")
+            for card in day.get("cards", []):
+                front = "".join(f"{name}:\n" + "".join(f"  - {value}\n" for value in values) for name, values in card["front"].items())
+                write(card["path"], f"---\ntitle: {card['title']}\nsensitivity: internal\n{front}---\n\n" + "\n".join(card["body"]) + "\n")
+            for edit in day.get("edits", []):
+                text = (root / edit["card"]).read_text(encoding="utf-8")
+                if edit["was"] not in text:
+                    raise ValueError(f"{day['date']}: {edit['card']} does not say {edit['was']!r}")
+                write(edit["card"], text.replace(edit["was"], edit["now"]))
+            commit("cards")
+            if day is story["days"][0]:
+                record_demo_fields(root, date.fromisoformat(first))
+            for jid in day.get("keep", []):
+                clock += timedelta(minutes=10)
+                run(root, "admit", "--reconfirm", jid, lang=lang, answer="y", today=day["date"])
+            for judgment in day.get("judgments", []):
+                clock += timedelta(minutes=10)
+                says, basis = ("结论：", "依据：") if lang == "zh-CN" else ("Conclusion: ", "Basis: ")
+                draft = config["runtime_dir"] + "/draft.md"
+                write(draft, f"> [!judgment] {judgment['id']}\n> {says}{judgment['says']}\n> {basis}"
+                      + " · ".join(judgment["basis"]) + "\n")
+                made = json.loads(run(root, "--json", "propose", "judgment", "--file", str(root / draft), "--target", judgment["target"],
+                                      lang=lang, today=day["date"]))
+                run(root, "admit", made["candidates"][0], lang=lang, answer="y", today=day["date"])
+            commit("decisions")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--lang", choices=["en", "zh-CN"], default="en")
     parser.add_argument("--init", metavar="FOLDER", help="start your own vault in FOLDER from the demo graph")
+    parser.add_argument("--map", action="store_true", help="draw a time map of a longer fictional record and open it")
+    parser.add_argument("--no-open", action="store_true", help="with --map: write the page without opening the browser")
     args = parser.parse_args(argv)
     lang = args.lang
     say = NARRATION[lang]
     if args.init:
         return init(args.init, say, lang)
+    if args.map:
+        if not shutil.which("git"):
+            print(say["map.git"], file=sys.stderr)
+            return 2
+        root = Path(tempfile.mkdtemp(prefix="ros-map-demo-"))  # kept: the open page and the next command read it
+        replay(root, lang)
+        print(run(root, "map", *(["--no-open"] if args.no_open else []), lang=lang).rstrip())
+        print(say["map.done"].format(folder=root))
+        return 0
     with tempfile.TemporaryDirectory(prefix="ros-demo-") as tmp:
         root = Path(tmp) / "scheduler-demo"
         shutil.copytree(DEMO if lang == "en" else DEMO_ZH, root, ignore=shutil.ignore_patterns("work_state"))

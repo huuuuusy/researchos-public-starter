@@ -1,0 +1,515 @@
+{
+ "areas": {
+  "Projects": [
+   "01_knowledge/projects"
+  ],
+  "Papers": [
+   "01_knowledge/papers"
+  ],
+  "Talks": [
+   "01_knowledge/talks"
+  ],
+  "People and principles": [
+   "04_people",
+   "03_cognition",
+   "02_decisions"
+  ],
+  "Commitments": [
+   "06_active_context",
+   "commitment:"
+  ]
+ },
+ "commitments": [
+  {
+   "id": "occlusion-paper",
+   "title": "Occlusion paper",
+   "state": "mainline",
+   "priority": "P0",
+   "source": "01_knowledge/projects/occlusion-tracking.md",
+   "question": "Does method A still beat method B when the target is hidden?",
+   "next": "Compare A and B on group two"
+  },
+  {
+   "id": "reappearance-study",
+   "title": "Reappearance study",
+   "state": "mainline",
+   "priority": "P1",
+   "source": "01_knowledge/projects/reappearance.md",
+   "question": "What lets a tracker find a target that has come back?",
+   "next": "Choose videos in which the target returns"
+  },
+  {
+   "id": "human-comparison",
+   "title": "Comparison with people",
+   "state": "queued",
+   "priority": "P1",
+   "source": "01_knowledge/projects/human-comparison.md",
+   "question": "Do people and trackers lose the same targets?",
+   "next": "Draft the viewing task"
+  },
+  {
+   "id": "workshop-talk",
+   "title": "Workshop talk",
+   "state": "queued",
+   "priority": "P2",
+   "source": "01_knowledge/talks/workshop-talk.md",
+   "question": "Which one result should the audience remember?",
+   "next": "Pick the opening example"
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-06-02",
+   "cards": [
+    {
+     "path": "03_cognition/compare-before-collecting.md",
+     "title": "Compare before collecting",
+     "front": {},
+     "body": [
+      "Run the comparison the existing data allows before asking for more data. A larger set can hide a question that was never put."
+     ]
+    },
+    {
+     "path": "01_knowledge/papers/occlusion-benchmark.md",
+     "title": "Occlusion Benchmark",
+     "front": {},
+     "body": [
+      "Three groups of videos by how much of the target is hidden.",
+      "",
+      "## Protocol",
+      "",
+      "Version 1. Groups are labelled by one annotator.",
+      "",
+      "## Groups",
+      "",
+      "- Group one: light occlusion, 40 videos.",
+      "- Group two: heavy occlusion, 40 videos.",
+      "- Group three: the target leaves the frame, 40 videos."
+     ]
+    },
+    {
+     "path": "01_knowledge/papers/template-tracker.md",
+     "title": "Method A: template matching",
+     "front": {},
+     "body": [
+      "Compares each frame with a stored picture of the target. Fast; the template is updated only when the match is confident."
+     ]
+    },
+    {
+     "path": "01_knowledge/papers/memory-tracker.md",
+     "title": "Method B: memory of past frames",
+     "front": {},
+     "body": [
+      "Keeps a memory of past frames and reads from it in each new one.",
+      "",
+      "## Memory",
+      "",
+      "A frame is written to memory every five frames, whether or not the target is visible."
+     ]
+    },
+    {
+     "path": "01_knowledge/projects/occlusion-tracking.md",
+     "title": "Occlusion tracking",
+     "front": {
+      "source_files": [
+       "01_knowledge/papers/occlusion-benchmark.md",
+       "01_knowledge/papers/template-tracker.md",
+       "01_knowledge/papers/memory-tracker.md"
+      ]
+     },
+     "body": [
+      "What a tracker still knows about a target it cannot see.",
+      "",
+      "## Evidence",
+      "",
+      "- Group one: A 71.2, B 68.4."
+     ]
+    },
+    {
+     "path": "01_knowledge/projects/reappearance.md",
+     "title": "When the target returns",
+     "front": {
+      "source_files": [
+       "01_knowledge/papers/occlusion-benchmark.md"
+      ]
+     },
+     "body": [
+      "The target leaves the frame and comes back, sometimes looking different.",
+      "",
+      "## Plan",
+      "",
+      "Start from group three of the benchmark."
+     ]
+    },
+    {
+     "path": "01_knowledge/projects/human-comparison.md",
+     "title": "People and trackers",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/occlusion-tracking.md"
+      ]
+     },
+     "body": [
+      "The same videos, watched by people and run through both trackers.",
+      "",
+      "## Design",
+      "",
+      "Not decided."
+     ]
+    },
+    {
+     "path": "01_knowledge/talks/workshop-talk.md",
+     "title": "Tracking what is not visible",
+     "front": {},
+     "body": [
+      "Twenty minutes for a mixed audience.",
+      "Opens with the three groups of the [benchmark](../papers/occlusion-benchmark.md)."
+     ]
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-compare-first",
+     "target": "commitment:occlusion-paper",
+     "says": "Compare A and B on the existing groups first; do not collect new videos yet.",
+     "basis": [
+      "03_cognition/compare-before-collecting.md",
+      "01_knowledge/papers/occlusion-benchmark.md#Groups"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-06-16",
+   "cards": [
+    {
+     "path": "04_people/annotation-lead.md",
+     "title": "Annotation lead",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/occlusion-tracking.md"
+      ]
+     },
+     "body": [
+      "Checks group labels; keeps the disagreement log."
+     ]
+    },
+    {
+     "path": "01_knowledge/papers/label-agreement.md",
+     "title": "How far annotators agree on occlusion",
+     "front": {},
+     "body": [
+      "Two annotators agree on light occlusion in 95% of videos and on heavy occlusion in 78%."
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/projects/occlusion-tracking.md",
+     "was": "- Group one: A 71.2, B 68.4.",
+     "now": "- Group one: A 71.2, B 68.4.\n- Group two: A 52.9, B 55.6."
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-a-light",
+     "target": "01_knowledge/projects/occlusion-tracking.md",
+     "says": "Method A is the better choice when occlusion is light.",
+     "basis": [
+      "01_knowledge/papers/template-tracker.md",
+      "01_knowledge/papers/occlusion-benchmark.md#Groups"
+     ]
+    },
+    {
+     "id": "j-b-heavy",
+     "target": "01_knowledge/projects/occlusion-tracking.md",
+     "says": "Method B is ahead when occlusion is heavy.",
+     "basis": [
+      "01_knowledge/papers/memory-tracker.md",
+      "01_knowledge/papers/occlusion-benchmark.md#Protocol",
+      "01_knowledge/papers/occlusion-benchmark.md#Groups"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-07-01",
+   "cards": [
+    {
+     "path": "01_knowledge/papers/return-dataset.md",
+     "title": "Videos in which the target returns",
+     "front": {},
+     "body": [
+      "Sixty videos; in half of them the target looks different when it returns.",
+      "",
+      "## Splits",
+      "",
+      "- Same look: 30.",
+      "- Changed look: 30."
+     ]
+    },
+    {
+     "path": "02_decisions/fix-the-measures.md",
+     "title": "Fix the measures before the runs",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/reappearance.md"
+      ]
+     },
+     "body": [
+      "Success rate and time to recover are fixed before any run on group three."
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/projects/reappearance.md",
+     "was": "Start from group three of the benchmark.",
+     "now": "Group three first, then the sixty return videos."
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-two-measures",
+     "target": "commitment:reappearance-study",
+     "says": "Report time to recover beside success rate.",
+     "basis": [
+      "02_decisions/fix-the-measures.md",
+      "01_knowledge/papers/return-dataset.md#Splits"
+     ]
+    },
+    {
+     "id": "j-memory-helps",
+     "target": "01_knowledge/projects/reappearance.md",
+     "says": "What brings a target back is the memory of how it looked, not the search area.",
+     "basis": [
+      "01_knowledge/papers/memory-tracker.md#Memory",
+      "01_knowledge/papers/return-dataset.md#Splits"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-07-15",
+   "cards": [
+    {
+     "path": "01_knowledge/papers/gaze-study.md",
+     "title": "Where people look while a target is hidden",
+     "front": {},
+     "body": [
+      "Viewers look ahead to where the target should come out.",
+      "",
+      "## Limits",
+      "",
+      "Twelve viewers; simple moving shapes."
+     ]
+    },
+    {
+     "path": "04_people/vision-scientist.md",
+     "title": "Vision scientist",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/human-comparison.md"
+      ]
+     },
+     "body": [
+      "Advises on the viewing task and on what a fair comparison with people needs."
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/projects/human-comparison.md",
+     "was": "Not decided.",
+     "now": "Viewers mark where the target will come out, before it does."
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-same-videos",
+     "target": "01_knowledge/projects/human-comparison.md",
+     "says": "People and trackers must see the same videos at the same speed.",
+     "basis": [
+      "01_knowledge/papers/gaze-study.md",
+      "01_knowledge/papers/occlusion-benchmark.md#Groups"
+     ]
+    },
+    {
+     "id": "j-predict-task",
+     "target": "commitment:human-comparison",
+     "says": "Ask viewers to predict, not to press a key when the target returns.",
+     "basis": [
+      "01_knowledge/papers/gaze-study.md",
+      "judgment:j-same-videos"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-08-04",
+   "cards": [
+    {
+     "path": "01_knowledge/papers/visible-write-rule.md",
+     "title": "Writing to memory only when the target is visible",
+     "front": {
+      "related_papers": [
+       "01_knowledge/papers/memory-tracker.md"
+      ]
+     },
+     "body": [
+      "Memory B with one change: hidden frames are not written."
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/papers/memory-tracker.md",
+     "was": "A frame is written to memory every five frames, whether or not the target is visible.",
+     "now": "A frame is written to memory every five frames, whether or not the target is visible. The authors confirm this holds in the released code."
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-write-rule",
+     "target": "01_knowledge/projects/reappearance.md",
+     "says": "Test the writing rule alone; keep the size of the memory fixed.",
+     "basis": [
+      "01_knowledge/papers/visible-write-rule.md",
+      "judgment:j-memory-helps"
+     ]
+    },
+    {
+     "id": "j-one-story",
+     "target": "commitment:occlusion-paper",
+     "says": "Which method is best depends on how the target is hidden; the paper makes this one claim.",
+     "basis": [
+      "judgment:j-a-light",
+      "judgment:j-b-heavy"
+     ]
+    }
+   ],
+   "keep": [
+    "j-memory-helps",
+    "j-b-heavy"
+   ]
+  },
+  {
+   "date": "2026-08-20",
+   "cards": [
+    {
+     "path": "01_knowledge/talks/lab-seminar.md",
+     "title": "Lab seminar: light and heavy occlusion",
+     "front": {
+      "related_projects": [
+       "01_knowledge/projects/occlusion-tracking.md"
+      ]
+     },
+     "body": [
+      "Compares [method A](../papers/template-tracker.md) with [method B](../papers/memory-tracker.md) on two groups."
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/projects/reappearance.md",
+     "was": "Group three first, then the sixty return videos.",
+     "now": "Group three first, then the sixty return videos.\n\n## Evidence\n\n- Changed look: B recovers in 41 frames, B with the visible-only rule in 23."
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-visible-only",
+     "target": "01_knowledge/projects/reappearance.md",
+     "says": "Not writing hidden frames shortens recovery when the target comes back changed.",
+     "basis": [
+      "01_knowledge/projects/reappearance.md#Evidence",
+      "judgment:j-write-rule"
+     ]
+    },
+    {
+     "id": "j-open-with-return",
+     "target": "commitment:workshop-talk",
+     "says": "Open the talk with a target that comes back changed.",
+     "basis": [
+      "judgment:j-visible-only",
+      "01_knowledge/talks/workshop-talk.md"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-09-04",
+   "cards": [
+    {
+     "path": "01_knowledge/papers/motion-cue.md",
+     "title": "Motion as a cue behind an occluder",
+     "front": {
+      "related_papers": [
+       "01_knowledge/papers/gaze-study.md"
+      ]
+     },
+     "body": [
+      "Direction before occlusion predicts the exit point; speed does not."
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "card": "01_knowledge/papers/gaze-study.md",
+     "was": "Twelve viewers; simple moving shapes.",
+     "now": "Twelve viewers; simple moving shapes. A second study with 30 viewers finds the same with real videos."
+    }
+   ],
+   "judgments": [
+    {
+     "id": "j-direction-control",
+     "target": "01_knowledge/projects/human-comparison.md",
+     "says": "Balance the direction of motion across videos, or the task measures direction alone.",
+     "basis": [
+      "01_knowledge/papers/motion-cue.md",
+      "judgment:j-same-videos"
+     ]
+    }
+   ],
+   "keep": [
+    "j-same-videos",
+    "j-predict-task"
+   ]
+  },
+  {
+   "date": "2026-09-14",
+   "edits": [
+    {
+     "card": "01_knowledge/papers/occlusion-benchmark.md",
+     "was": "Version 1. Groups are labelled by one annotator.",
+     "now": "Version 2. Two annotators label every video; eleven videos of group two were moved to group one."
+    },
+    {
+     "card": "01_knowledge/papers/occlusion-benchmark.md",
+     "was": "- Group one: light occlusion, 40 videos.\n- Group two: heavy occlusion, 40 videos.",
+     "now": "- Group one: light occlusion, 51 videos.\n- Group two: heavy occlusion, 29 videos."
+    }
+   ]
+  },
+  {
+   "date": "2026-09-18",
+   "judgments": [
+    {
+     "id": "j-rerun-two",
+     "target": "commitment:occlusion-paper",
+     "says": "Rerun A and B on the relabelled group two before writing the results.",
+     "basis": [
+      "01_knowledge/papers/occlusion-benchmark.md#Protocol",
+      "01_knowledge/papers/label-agreement.md"
+     ]
+    }
+   ],
+   "keep": [
+    "j-compare-first",
+    "j-same-videos",
+    "j-predict-task",
+    "j-direction-control"
+   ]
+  }
+ ]
+}

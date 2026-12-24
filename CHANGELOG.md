@@ -13,6 +13,7 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 - `ros state --cards paper|project|person|talk` lists the cards of one kind with the maturity level, importance and version each card states, and the next step of the commitment it belongs to. What a card does not state is shown as not written.
 - A `Revisit` line can end with a date, and a card can carry `review_date`; `ros today` lists either under To decide from that day on, through one rule (`written_date`). How long a card has gone without an edit does not remind.
 - `ros context <card>` names the commitments the card belongs to.
+- `ros map` draws a layered time map from the records as they stand and opens it: judgments, commitments, cards and the sections they cite, their relations, and when each step was recorded. It changes nothing; sensitive cards are drawn only after the researcher answers in their own terminal, and private ones are only counted. `python3 scripts/ros_demo.py --map` draws one from four months of a fictional study, and `skills/time-map` tells an assistant how to open and explain it.
 - `ros propose` says when a basis is a whole card with several sections, and lists the sections it could name instead.
 - The research grammar, the system reference and Section 5.2 of the technical report say what a relation is: one record pointing to a version of another, written in the record that makes it.
 

@@ -4992,6 +4992,13 @@ class R10LosslessParsingTest(RosKernelTest):
         super().setUp()
         self.label_internal("01_knowledge/projects/alpha.md", "06_active_context/research-portfolio.md")
 
+    def map_data(self, *argv: str, **kw) -> tuple:
+        """`ros map` without a browser: (what it printed, the data inside the page it wrote)."""
+        said = self.ros("map", *argv, "--no-open", **kw)
+        page = Path(said["page"]).read_text(encoding="utf-8")
+        line = next(row for row in page.splitlines() if row.startswith("const {nodes:"))
+        return said, json.loads(line[line.index("}=") + 2:].rstrip(";"))
+
     def map_records(self) -> None:
         """A judgment resting on an internal card and on a sensitive one, both as they stand."""
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\nsensitivity: internal\nrelated:\n"
@@ -5001,6 +5008,61 @@ class R10LosslessParsingTest(RosKernelTest):
         self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta\nsensitivity: internal\nsource: alpha-project\n---\n# Beta\n"
                    "> [!judgment] j-map\n> 结论：Method A transfers\n> 依据：" + "；".join(
                        f"{ref}@{snapshot.resolve(ref)[1][:16]}" for ref in ("01_knowledge/projects/alpha.md", "01_knowledge/papers/held.md")) + "\n")
+
+    @staticmethod
+    def map_verdict(data: dict, ref: str = "judgment:j-map") -> bool:
+        """Whether every basis is still the version the judgment pinned, as the page works it out from its steps."""
+        pins = [step["p"] for step in data["steps"] if step["n"] == ref and step.get("p") is not None][-1]
+        latest = {step["n"]: step["h"] for step in data["steps"] if step["k"] == "version"}
+        return all(any(mark.startswith(pin) for mark in latest[basis]) for basis, pin in pins.items()) and not data["nodes"][ref].get("y")
+
+    def test_the_map_draws_the_records_and_writes_nothing_else(self) -> None:
+        self.map_records()
+        self.ros("today")
+        def files():
+            return {str(path): path.read_bytes() for path in self.tmp.rglob("*") if path.is_file() and path.name != "map.html"}
+        before = files()
+        said, data = self.map_data()
+        self.assertEqual(files(), before, "只读：台账、游标和卡片都不变")
+        alpha, beta = "01_knowledge/projects/alpha.md", "01_knowledge/projects/beta.md"
+        for edge in (["judgment:j-map", alpha, "basis"], ["judgment:j-map", beta, "in"], [beta, alpha, "source"]):
+            self.assertIn(edge, [each[:3] for each in data["edges"]])
+        self.assertEqual((data["hidden"], data["unmatched"]), ({"judgment:j-map": 1, alpha: 1}, 1), "没画的只报数")
+        self.assertEqual((said["relations"], said["not_drawn"], said["sensitive_cards_not_shown"], said["withheld_cards"]),
+                         (len(data["edges"]), 2, 1, 1))
+        self.assertEqual(self.map_data("j-map")[1]["start"], "judgment:j-map")
+        self.assertEqual(self.map_data(alpha)[1]["start"], alpha)
+        self.assertIn("no-such-thing", self.refusal("map", "no-such-thing", "--no-open"))
+        for lang in ("zh-CN", "en"):
+            self.assertIn("map.html", self.run_ros("map", "--no-open", lang=lang, json_out=False)[1])
+
+    def test_the_map_says_what_the_basis_recheck_says(self) -> None:
+        self.map_records()
+        self.assertTrue(self.map_verdict(self.map_data()[1]))
+        held = self.tmp / "01_knowledge/papers/held.md"
+        original = held.read_text(encoding="utf-8")
+        self.write("01_knowledge/papers/held.md", original + "changed\n")
+        self.assertFalse(self.map_verdict(self.map_data()[1]), "没画的依据变了，也要重看")
+        self.write("01_knowledge/papers/held.md", original)
+        self.write("01_knowledge/projects/alpha.md", (self.tmp / "01_knowledge/projects/alpha.md").read_text(encoding="utf-8") + "v2\n")
+        self.assertFalse(self.map_verdict(self.map_data()[1]))
+
+    def test_the_map_takes_todays_verdict_on_every_basis_from_the_recheck(self) -> None:
+        """A changed premise and a basis without a version used to look unchanged on the page."""
+        self.map_records()
+        snapshot = build_snapshot(self.tmp, self.config())[0]
+        rows = {"j-next": f"judgment:j-map@{snapshot.resolve('judgment:j-map')[1][:16]}", "j-bare": "01_knowledge/projects/alpha.md"}
+        self.write("01_knowledge/projects/gamma.md", "---\ntitle: Gamma\nsensitivity: internal\n---\n# Gamma\n" + "\n".join(
+            f"> [!judgment] {jid}\n> 结论：Conclusion {jid}\n> 依据：{basis}\n" for jid, basis in rows.items()))
+        nodes = self.map_data()[1]["nodes"]
+        self.assertNotIn("m", nodes["judgment:j-next"])
+        self.assertEqual(nodes["judgment:j-bare"]["m"], {"01_knowledge/projects/alpha.md": "unpinned"})
+        beta = self.tmp / "01_knowledge/projects/beta.md"
+        beta.write_text(beta.read_text(encoding="utf-8").replace("transfers", "does not transfer"), encoding="utf-8")
+        nodes = self.map_data()[1]["nodes"]
+        self.assertEqual(nodes["judgment:j-next"]["m"], {"judgment:j-map": "changed"})
+        drawn = {ref[9:] for ref, node in nodes.items() if node.get("m") or node.get("y")}
+        self.assertEqual(drawn, {each["id"] for group in self.ros("recheck")["groups"] for each in group["judgments"]})
 
     def test_recheck_finds_an_old_version_in_git_and_lists_the_smallest_change_first(self) -> None:
         def git(*argv):
@@ -5022,12 +5084,103 @@ class R10LosslessParsingTest(RosKernelTest):
         self.assertEqual([(group["source"], group["diff_from"], len(group["changed_lines"])) for group in self.ros("recheck")["groups"]],
                          [("01_knowledge/projects/alpha.md", "git", 1), ("01_knowledge/projects/delta.md", "git", 3)])
 
+    def test_the_map_reads_the_past_from_git_and_follows_a_renamed_card(self) -> None:
+        def commit(message):
+            for argv in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", message]):
+                subprocess.run(["git", "-C", str(self.tmp), *argv], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(self.tmp), "init", "-q"], check=True)
+        self.map_records()
+        old = self.tmp / "01_knowledge/projects/old.md"
+        body = "---\ntitle: Gamma\nsensitivity: internal\nsource: alpha-project\n---\n# Gamma\n" + "one line that stays\n" * 9
+        self.write("01_knowledge/projects/old.md", body)
+        commit("base")
+        old.rename(old.with_name("new.md"))
+        commit("rename")
+        self.write("01_knowledge/projects/new.md", body + "## Result\nadded\n")
+        steps = [step for step in self.map_data()[1]["steps"] if step["n"] == "01_knowledge/projects/new.md"]
+        self.assertEqual([(step["w"], bool(step["rev"])) for step in steps], [("first", True), ("edit", False)])
+        self.assertEqual(steps[1]["a"], {"plus": 2, "minus": 0, "in": ["Result"], "of": 1})
+        self.assertEqual(steps[1]["s"], [["", "Result"], ["", "added"]])
+
+    def test_an_edit_shows_the_changed_words_with_a_changed_title_first(self) -> None:
+        from researchos_adapters.time_map import edit_words
+        before = "---\ntitle: Old name\nupdated: 2026-12-01\n---\n# Card\nThe draft has 8 pages.\nkept\ngone\n"
+        after = "---\ntitle: New name\nupdated: 2026-12-02\n---\n# Card\nThe draft has 9 pages.\nkept\n**[new](x.md)** line\n"
+        self.assertEqual(edit_words(before, after), [["title: Old name", "title: New name"],
+                         ["The draft has 8 pages.", "The draft has 9 pages."], ["gone", "new line"]])
+        self.assertEqual(edit_words(before, before.replace("12-01", "12-09") + "\n"), [], "只动日期和空行，不算改了话")
+        self.assertEqual(edit_words("Loss was 1.65 on 12-23.", "Loss was 2.43 on 12-24.")[0][1], "Loss was 2.43 on 12-24.")
+        self.assertEqual(edit_words("稿子有八页。图五张。", "稿子有八页。图六张。"), [["图五张。", "图六张。"]], "只给改了的那句")
+        long = edit_words("x" * 300 + "a" + "y" * 300, "x" * 300 + "b" + "y" * 300)[0]
+        self.assertTrue(all(len(each) < 60 for each in long), long)
+
+    def test_the_map_keeps_back_the_words_of_a_version_that_was_sensitive(self) -> None:
+        def git(*argv):
+            subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@t", *argv], check=True, capture_output=True)
+        git("init", "-q")
+        self.map_records()
+        for label, body in (("sensitive", "a secret plan"), ("internal", "an open plan"), ("internal", "an open plan, revised")):
+            self.write("01_knowledge/projects/new.md", f"---\ntitle: Gamma\nsensitivity: {label}\nsource: alpha-project\n---\n# Gamma\n{body}\n")
+            git("add", "-A")
+            git("commit", "-qm", body)
+        said, data = self.map_data()
+        steps = [step for step in data["steps"] if step["n"] == "01_knowledge/projects/new.md"]
+        self.assertEqual(["s" in step for step in steps], [False, False, True])
+        self.assertNotIn("a secret plan", Path(said["page"]).read_text(encoding="utf-8"))
+
+    def test_the_map_joins_a_talk_to_its_papers_and_shows_the_line_that_says_so(self) -> None:
+        self.map_records()
+        self.write("01_knowledge/papers/07_Paper.md", "---\ntitle: Paper Seven\nsensitivity: internal\n---\n# Seven\n")
+        self.write("01_knowledge/papers/other.md", "---\ntitle: Other\nsensitivity: internal\n---\n# Other\n[seven](07_Paper.md)\n")
+        self.write("01_knowledge/papers/cites.md", "---\ntitle: Citations\nsensitivity: internal\npaper_id: \"07\"\n---\n"
+                   "# C\n[card](07_Paper.md) · [other](other.md)\n")
+        self.write("01_knowledge/talks/talk.md", "---\ntitle: Talk\ntype: talk\nsensitivity: internal\nsource: ../projects/alpha.md\n---\n# Talk\n"
+                   "The papers it draws on:\n- [07 Seven](../papers/07_Paper.md)\n- [held](../papers/held.md)\nThe case in **part two** is [Alpha](../projects/alpha.md).\n")
+        data = self.map_data()[1]
+        edges = {(source, target): (relation, said) for source, target, relation, said in data["edges"]}
+        talk, paper = "01_knowledge/talks/talk.md", "01_knowledge/papers/07_Paper.md"
+        self.assertEqual(edges[talk, paper], ("uses", "The papers it draws on:07 Seven"))
+        self.assertEqual(edges[talk, "01_knowledge/projects/alpha.md"], ("source", "The case in part two is Alpha."))
+        self.assertEqual(edges["01_knowledge/papers/cites.md", paper], ("cited", ""))
+        self.assertNotIn(("01_knowledge/papers/other.md", paper), edges, "论文之间的正文链接不进图")
+        self.assertEqual(data["hidden"][talk], 1, "敏感的那篇只报数")
+
     def test_a_draft_resting_on_a_whole_card_is_told_which_sections_it_could_name(self) -> None:
         self.write("01_knowledge/projects/parts.md", "---\ntitle: Parts\nsensitivity: internal\n---\n# Parts\n## Data\none\n```\n## not a heading\n```\n## Method\ntwo\n")
         for number, (ref, told) in enumerate((("01_knowledge/projects/parts.md", True), ("01_knowledge/projects/parts.md#Method", False))):
             self.write("draft.md", f"> [!judgment] j-whole-{number}\n> 结论：It holds\n> 依据：{ref}\n")
             text = self.run_ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.CARD, lang="zh-CN", json_out=False)[1]
             self.assertEqual("Data、Method" in text, told, text)
+
+    def test_the_map_shows_sensitive_cards_only_after_the_answer_and_then_deletes_the_page(self) -> None:
+        from unittest import mock
+        self.map_records()
+        self.write("06_active_context/research-portfolio.md", PORTFOLIO.replace(
+            "title: Portfolio", "title: Portfolio\nsensitivity: private\ncontext_fields: next_step", 1))
+        page = Path(self.map_data()[0]["page"])
+        text = page.read_text(encoding="utf-8")
+        for name in ("Held Title", "held-id", "held.md", "secret.md", "Does method A transfer", "Alpha Paper"):
+            self.assertNotIn(name, text)
+        self.assertIn("Run the occlusion comparison", text, "研究组合自己写明可以给出的栏目")
+        self.refusal("map", "01_knowledge/papers/held.md", "--no-open")
+        seen = []
+        def look(address):
+            seen.append(page.read_text(encoding="utf-8"))
+            return True
+        with mock.patch("webbrowser.open", side_effect=look):
+            self.run_ros("map", answer="n")
+            self.assertTrue(page.exists())
+            self.assertNotIn("Held Title", seen[-1])
+            self.run_ros("map", answer="y")
+            self.assertIn("Held Title", seen[-1])
+            self.assertNotIn("secret.md", seen[-1], "私密的从不画")
+            self.assertFalse(page.exists(), "看完就删")
+            with mock.patch.dict(os.environ, {next(iter(context_pack.AGENT_MARKERS)): "1"}):
+                self.run_ros("map", answer="y")
+            self.assertNotIn("Held Title", seen[-1], "代理的终端答 y 也不算")
+        page.write_text("Held Title", encoding="utf-8")  # left by a closed terminal
+        self.refusal("map", "no-such-thing", "--no-open")
+        self.assertFalse(page.exists())
 
     def test_cards_list_only_what_they_say_and_the_commitment_they_belong_to(self) -> None:
         """The old catalogue guessed a level from keywords; the list shows written values and leaves the rest open."""

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title></title>
+<style>
+:root{--ink:#16213e;--mute:#5b647a;--line:#aab1c2;--hair:#e3e6ed;--amber:#a85f00}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.6 "PingFang SC","Hiragino Sans GB",system-ui,sans-serif}
+main{max-width:1440px;margin:0 auto;padding:20px 24px 28px}
+#path{color:var(--mute);font-size:13px;min-height:21px}
+#path button{all:unset;cursor:pointer;border-bottom:1px solid var(--hair)}#path button:hover,#path button:focus-visible{color:var(--ink);border-color:var(--ink)}
+h1{font-size:20px;line-height:1.45;font-weight:600;margin:4px 0 2px;max-width:46em}
+#now{margin:0;color:var(--mute)}b{color:var(--amber);font-weight:600}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;margin-top:8px}
+svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+#g{width:100%;height:min(74vh,720px);display:block;touch-action:none;cursor:grab;outline:none;background:radial-gradient(ellipse at 42% 45%,#f7f9fd 0,#fff 68%)}#g.hand{cursor:pointer}#g.turn{cursor:grabbing}
+aside{display:flex;flex-direction:column}aside section{margin:0 0 18px}.all aside section{order:-1}
+#q{font:inherit;font-size:13px;width:100%;padding:4px 10px;margin:0 0 10px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:4px;outline:none}#q:focus{border-color:var(--ink)}#q::placeholder{color:var(--mute)}
+#rel{max-height:230px;overflow:auto}.all #rel{max-height:min(52vh,480px);-webkit-mask:linear-gradient(#000 calc(100% - 44px),#0000);mask:linear-gradient(#000 calc(100% - 44px),#0000);padding-bottom:30px}#rel h3{font-size:12px;font-weight:400;color:var(--mute);margin:8px 0 2px}#rel h3:empty{display:none}
+#rel button{all:unset;cursor:pointer;overflow-wrap:anywhere}.it{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:2px 6px 2px 0}.it:hover{background:#f4f6fb}#rel button:hover,#rel button:focus-visible{text-decoration:underline;text-underline-offset:3px}#rel .hot::before{content:'';display:inline-block;width:6px;height:6px;margin:0 7px 2px 0;border-radius:50%;background:#d88d22}#rel::-webkit-scrollbar,ol::-webkit-scrollbar{width:6px}#rel::-webkit-scrollbar-thumb,ol::-webkit-scrollbar-thumb{background:#d5dae6;border-radius:3px}#rel .later{opacity:.45}#rel .dep{flex:none;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}#rel .dep[aria-expanded=true]{color:var(--ink)}.sub{border-left:1px solid var(--line);margin:0 0 8px 4px;padding-left:12px;font-size:13px}
+.stage{position:relative}#tip{position:absolute;left:0;top:0;max-width:290px;padding:8px 12px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px rgba(22,33,62,.14);font-size:13px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .14s}#tip.on{opacity:1}#tip strong{display:block;font-weight:600}#tip em{display:block;font-style:normal;color:var(--mute);font-size:12px}
+.bar{display:flex;gap:14px;align-items:center;border-top:1px solid var(--hair);padding-top:10px}
+.bar button{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:4px;padding:3px 12px;cursor:pointer;white-space:nowrap}
+.bar button:hover,.bar button:focus-visible{border-color:var(--ink);outline:none}
+#t{flex:1;min-width:0;touch-action:none;cursor:ew-resize}#t:focus{outline:none}#t:focus-visible{outline:1px solid var(--line);outline-offset:3px;border-radius:4px}
+aside h2{font-size:14px;margin:0 0 4px;font-weight:600;overflow-wrap:anywhere}
+dl{margin:0 0 18px}dt{font-size:12px;color:var(--mute);margin-top:8px}dd{margin:0;overflow-wrap:anywhere}
+ol{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+ol button{all:unset;cursor:pointer;display:grid;grid-template-columns:46px 1fr;padding:5px 0;border-top:1px solid var(--hair);width:100%;overflow-wrap:anywhere}
+ol button:hover span,ol button:focus-visible span{text-decoration:underline;text-underline-offset:3px}
+ol p{margin:2px 0 6px 58px;color:var(--mute);font-size:13px;line-height:1.55;overflow-wrap:anywhere}ol time{color:var(--mute);font-variant-numeric:tabular-nums}ol .later{opacity:.4}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:12.5px;margin-top:8px}
+.key i{font-style:normal}.key .many,.whole .key .one{display:none}.whole .key .many{display:inline-block}.key svg{width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-right:5px}
+@media(max-width:860px){.body{grid-template-columns:1fr}main{padding:16px}}
+</style></head><body><main>
+<div id="path"></div><h1 id="title"></h1><p id="now"></p>
+<div class="body"><div>
+<div class="stage"><canvas id="g" role="img"></canvas><div id="tip"></div></div>
+<div class="bar"><button id="play"></button><svg id="t" viewBox="0 0 640 46" role="slider" tabindex="0"></svg><button id="flat"></button></div>
+<div class="key">
+<span><svg class="one" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#a85f00"/></svg><svg class="many" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#a85f00"/></svg><i></i></span>
+<span><svg class="one" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#fff" stroke="#a85f00" stroke-width="1.5"/></svg><svg class="many" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.4" fill="#e6c28c"/></svg><i></i></span>
+<span><svg class="one" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#16213e"/></svg><svg class="many" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#16213e"/></svg><i></i></span>
+<span><svg class="one" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#fff" stroke="#a9b2c4" stroke-width="1.3"/></svg><svg class="many" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.4" fill="#cdd5e6"/></svg><i></i></span>
+<span class="one"><svg viewBox="0 0 16 16"><path d="M4 2h5.5L12 4.5V14H4Z" fill="#fff" stroke="#8d96aa" stroke-width="1.2"/></svg><i></i></span>
+<span class="one"><svg viewBox="0 0 16 16"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="#fff" stroke="#8d96aa" stroke-width="1.2"/></svg><i></i></span>
+<span class="many" id="core"></span>
+<span id="stamp"></span></div>
+</div><aside><h2 id="xt"></h2><dl id="x"></dl><section><input id="q" type="search" autocomplete="off"><h2 id="rt"></h2><div id="rel"></div></section><h2 id="ht"></h2><ol id="h"></ol></aside></div>
+</main><script>
+const {nodes:N,edges:E,steps:S,hidden:H,start:C0,today:T,at,lang,areas,unmatched,apart}=/*DATA*/null;
+// ---- 界面上的字：两种语言各一份，数据里只有代号 ----
+const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),pl=(n,a,b)=>`${n} ${n==1?a:b||a+'s'}`;
+const W0={'zh-CN':{
+ title:'时空图',canvas:'分层的时空图；右侧列有同样的关系和经过，可用键盘走',time:'时间',play:'播放',pause:'停下',flat:'摊开这一层',fold:'合上这一层',
+ key:['依据改了，传到这里','还在等重看','这一段里写下或重看','没有动','来源','承诺'],core:'越靠近中心，连得越多',
+ rel:'它的关系',all:'图上的东西',find:'找判断、卡片、人、承诺',found:n=>`找到 ${n} 样`,dep:(a,b,n)=>a||b?[a&&`靠 ${a}`,b&&`被靠 ${b}`].filter(Boolean).join(' · '):`连着 ${n}`,unfold:'展开它的依赖',past:'它的经过',whole:'总体',other:'其他',wholeTitle:'总体：判断，和它们靠着的东西',stamp:at=>`${at} 从记录生成，只能看`,
+ kind:{judgment:'判断',identity:'身份',project:'项目',paper:'论文',person:'人',talk:'报告',cognition:'认知',section:'一节',commitment:'承诺',decision:'决策',context:'进展',knowledge:'资料',distilled:'提炼',card:'卡片'},
+ field:{question:'在问',next_step:'下一步',current_stage:'走到哪里'},
+ day:(y,m,d,far)=>(far?`${y} 年 `:'')+`${m} 月 ${d} 日`,q:s=>`「${s}」`,colon:'：',comma:'，',semi:'；',
+ side:{basis:['它靠什么','什么靠着它'],source:['它靠什么','什么靠着它'],in:['写在哪里','里面写着'],related:['和它有关','和它有关'],part:['属于哪项承诺','属于它的'],uses:['讲到的论文','讲到它的报告'],cited:['记的是哪篇论文','谁引用了它']},
+ edit:a=>`增 ${a.plus} 行、减 ${a.minus} 行`+(a.in.length?`，在「${a.in.join('」「')}」`+(a.of>2?`等 ${a.of} 节`:''):''),
+ step:{first:'写成',write:'写进卡片',accept:'接受这条判断',keep:'重看以后保留',confirm:'确认写进去的内容',history:'转为历史，不再重看',conclusion:'改了结论',pins:'改了记下的依据版本',stop:'定为不再重看',unsaid:'改了不在这里显示的内容'},
+ who:{card:r=>r?`写进卡片（提交 ${r}）`:'写进卡片，还没提交',portfolio:r=>r?`写进研究组合（提交 ${r}）`:'写进研究组合，还没提交',direct:()=>'直接写进卡片，没有决定记录',researcher_decision:()=>'研究者本人，在终端确认',invoker_asserted:()=>'助手转述研究者的话登记，没有经过终端'},
+ wrote:'写下这条判断',moved:m=>m?`${m} 处依据改了，它要重看`:'有依据改了，它要重看',waits:'还在等重看',off:'不再重看',same:'没有变',hasVer:n=>`有了第 ${n} 版`,reach:n=>`传到 ${n} 条判断`,beside:n=>`旁边还动了 ${n} 条`,
+ decided:n=>`写下或重看 ${n} 条判断`,spread:(a,b)=>a?`${a} 处依据改了，传到 ${b} 条`:`${b} 条要重看`,waiting:n=>`${n} 条还在等重看`,quiet:'没有判断变动',upto:'到 ',
+ ver:(n,d)=>n?`第 ${n} 版（${d}）`:'没有单独提交过的一版',was:(u,a,b)=>`「${u}」已是${a}，确认时看的是${b}`,unpinned:u=>`依据「${u}」没有记下版本`,reworded:u=>`作为依据的判断「${u}」改过了`,hidMoved:n=>`有 ${n} 条不在这里显示的依据变了`,
+ none:'那一天还没有它的记录',open:'依据变了，等研究者重看',offBy:'研究者定的',offHist:'已转为历史',lost:n=>`有 ${n} 条依据记下的版本没有单独提交过，那时比不出变没变`,
+ okAll:'依据都还是确认时的那一版',okSome:n=>`这里显示的依据都没变；另有 ${n} 条依据不在这里显示`,okHid:n=>`${n} 条依据都不在这里显示`,okNo:'依据没有记下版本，比不出变没变',premise:u=>`它靠着的判断「${u}」还在等重看，它先不算成立`,
+ verNow:(n,o)=>`第 ${n} 版`+(o?`；靠着它的判断有 ${o} 条要因它重看`:''),
+ says:{source:(a,b)=>`「${a}」写明取自「${b}」`,in:(a,b)=>`「${a}」写在「${b}」里`,related:(a,b)=>`「${a}」写明和「${b}」有关`,part:(a,b)=>`「${a}」属于承诺「${b}」`,uses:(a,b)=>`报告「${a}」讲到论文「${b}」`,cited:(a,b)=>`「${a}」记的是别人怎样引用「${b}」`},
+ onJ:'以另一条判断为依据',noPin:'是依据，但没有记下版本',pinOpen:(a,b)=>`确认时看的是${a}，现在是${b}：中间改过，要重看`,pinOk:a=>`确认时和现在是同一版：${a}`,
+ here:'现在看的就是它',enter:'点开，走进它自己的网络',aRel:'一条关系',walk:o=>'点一下，走到'+(o?'另一头':'那条判断'),edited:n=>`改了 ${n} 次`,noMove:'这一段没有动过',fromWhere:'点一下，看这段时间从哪来',openLayer:'点开这一层',
+ nOpen:n=>n?`${n} 条判断等重看`:'没有判断等重看',count:(a,b)=>`${a} 样东西，${b} 条关系`,hid:n=>`另有 ${n} 条关系不在可显示的范围，没有画`,
+ span:(a,b)=>`从 ${a} 到 ${b}`,what:'是什么',within:'这一段里',always:s=>`一直是「${s}」`,became:(a,b)=>`从「${a}」变成「${b}」`,nm:{open:'等重看',ok:'依据没变',off:'不再重看',lost:'比不出',none:'还没有记录'},noEdit:'没有改过',
+ when:'时间从哪来',noRec:'这一段没有它的记录',steps:'这一段里的每一步',noSteps:'这一段里它自己没有动过',layer:d=>`${d} 这一层`,happened:'发生了什么',layerFrom:(a,n)=>(a?`${a} 以后，`:'')+`到这一天为止，图上这些东西共有 ${n} 步记录`,layerSteps:'这一层里牵动判断的每一步',
+ rel1:'这层关系',far:'另一头是',from:'出自',by:'谁定的',atBasis:' 的「依据」一行',atTop:' 开头写明的一栏',atBody:' 的正文',said:'写着它的那句',unsaid:'卡片只在开头列了它，没有写为什么',turned:(a,b)=>a&&b?`「${a}」→「${b}」`:b?`加了「${b}」`:`删了「${a}」`,atPart:'卡片或研究组合里写明的承诺',plain:'写在卡片里，没有决定记录',both:'两头的经过',now:'现在怎样',
+ how:'怎么看',hows:[['一层','一段时间。点开它，看那时改了什么、定了什么'],['一个点','一条判断、一项承诺或一处来源。点开它，走进它自己的网络'],['流光','依据改了，沿着线传到靠它的判断；重看以后，再往下一层走']],
+ left:'没有画的',lefts:(h,u,c)=>[h&&`${h} 条关系的另一头不在可显示的范围`,u&&`${u} 处写着的来源或名字对不到卡片`,c&&`${c} 项承诺没有连到这里的卡片`].filter(Boolean).join('；'),
+ came:'顺着哪条关系来的',why:'为什么是这个样子',paren:n=>`（${n}）`,last:n=>`改了 ${n} 次，最后一次`,more:n=>`；另有 ${n} 样`,at:d=>`${d}这一层`,beside1:'旁边',
+ help:'点一层，把它摊开；点一个点，走进它自己的网络；Esc 退一步，← → 换一层，拖空白处转动'},
+en:{
+ title:'Time map',canvas:'A layered time map; the column beside it lists the same relations and steps for the keyboard',time:'Time',play:'Play',pause:'Stop',flat:'Open this layer',fold:'Close this layer',
+ key:['A basis changed and reached here','Still waiting for review','Written or reviewed in this interval','Unchanged','Source','Commitment'],core:'Nearer the centre: more connected',
+ rel:'Its relations',all:'Everything on the map',find:'Find a judgment, card or person',found:n=>`${n} found`,dep:(a,b,n)=>a||b?[a&&`rests on ${a}`,b&&`holds ${b}`].filter(Boolean).join(' · '):`linked ${n}`,unfold:'Show what it depends on',past:'Its history',whole:'Overview',other:'Other',wholeTitle:'Overview: judgments and what they rest on',stamp:at=>`Drawn from the records at ${at}; read-only`,
+ kind:{judgment:'Judgment',identity:'Identity',project:'Project',paper:'Paper',person:'Person',talk:'Talk',cognition:'Cognition',section:'Section',commitment:'Commitment',decision:'Decision',context:'Progress',knowledge:'Material',distilled:'Distilled',card:'Card'},
+ field:{question:'Question',next_step:'Next step',current_stage:'Current stage'},
+ day:(y,m,d,far)=>`${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]} ${d}`+(far?`, ${y}`:''),q:s=>`“${s}”`,colon:': ',comma:', ',semi:'; ',
+ side:{basis:['What it rests on','What rests on it'],source:['What it rests on','What rests on it'],in:['Where it is written','Written in it'],related:['Related','Related'],part:['Its commitment','Belongs to it'],uses:['Papers it covers','Talks that cover it'],cited:['The paper cited','Who cites it']},
+ edit:a=>`${pl(a.plus,'line')} added, ${a.minus} removed`+(a.in.length?`, under “${a.in.join('”, “')}”`+(a.of>2?` and ${a.of-2} more`:''):''),
+ step:{first:'First written',write:'Written into the card',accept:'Judgment accepted',keep:'Kept after review',confirm:'Written content confirmed',history:'Marked as history, no longer reviewed',conclusion:'Conclusion changed',pins:'Recorded basis versions changed',stop:'Set to be reviewed no more',unsaid:'Something not shown here changed'},
+ who:{card:r=>r?`Written into the card (commit ${r})`:'Written into the card, not committed yet',portfolio:r=>r?`Written into the portfolio (commit ${r})`:'Written into the portfolio, not committed yet',direct:()=>'Written straight into the card; no decision on record',researcher_decision:()=>'The researcher, confirmed in the terminal',invoker_asserted:()=>'Relayed by the assistant; not confirmed in the terminal'},
+ wrote:'This judgment was written',moved:m=>m?`${m} of its bases changed; review it`:'A basis changed; review it',waits:'Still waiting for review',off:'No longer reviewed',same:'No change',hasVer:n=>`Version ${n}`,reach:n=>`Reached ${pl(n,'judgment')}`,beside:n=>`${n} more moved nearby`,
+ decided:n=>`${n} written or reviewed`,spread:(a,b)=>a?`${a} changed, reaching ${b}`:`${b} to review`,waiting:n=>`${n} still waiting`,quiet:'No judgment moved',upto:'Until ',
+ ver:(n,d)=>n?`version ${n} (${d})`:'a version never committed on its own',was:(u,a,b)=>`“${u}” is now ${a}; the one confirmed was ${b}`,unpinned:u=>`The basis “${u}” has no recorded version`,reworded:u=>`The judgment “${u}” it rests on has changed`,hidMoved:n=>`${pl(n,'basis','bases')} not shown here changed`,
+ none:'No record of it yet on that day',open:'A basis changed; waiting for the researcher',offBy:'set by the researcher',offHist:'marked as history',lost:n=>`${pl(n,'basis','bases')} pinned a version never committed on its own, so whether it had changed then is unknown`,
+ okAll:'Every basis is still the version that was confirmed',okSome:n=>`The bases shown here have not changed; ${n} more not shown`,okHid:n=>`${pl(n,'basis','bases')}, none shown here`,okNo:'No basis version recorded, so a change cannot be told',premise:u=>`The judgment “${u}” it rests on is waiting for review, so it does not hold yet`,
+ verNow:(n,o)=>`Version ${n}`+(o?`; ${pl(o,'judgment')} resting on it to be reviewed`:''),
+ says:{source:(a,b)=>`“${a}” states “${b}” as its source`,in:(a,b)=>`“${a}” is written in “${b}”`,related:(a,b)=>`“${a}” names “${b}” as related`,part:(a,b)=>`“${a}” belongs to the commitment “${b}”`,uses:(a,b)=>`The talk “${a}” covers the paper “${b}”`,cited:(a,b)=>`“${a}” records how others cite “${b}”`},
+ onJ:'Rests on another judgment',noPin:'A basis, with no version recorded',pinOpen:(a,b)=>`Confirmed on ${a}, now ${b}: it changed in between and needs review`,pinOk:a=>`Same version now as when confirmed: ${a}`,
+ here:'You are looking at it',enter:'Open its own network',aRel:'A relation',walk:o=>'Click to walk to '+(o?'the other end':'that judgment'),edited:n=>`edited ${pl(n,'time')}`,noMove:'nothing moved in this interval',fromWhere:'Click to see where this time comes from',openLayer:'Open this layer',
+ nOpen:n=>n?`${pl(n,'judgment')} waiting for review`:'No judgment waiting for review',count:(a,b)=>`${pl(a,'thing')}, ${pl(b,'relation')}`,hid:n=>`${pl(n,'relation')} outside what may be shown, not drawn`,
+ span:(a,b)=>`${a} to ${b}`,what:'What it is',within:'In this interval',always:s=>`“${s}” throughout`,became:(a,b)=>`From “${a}” to “${b}”`,nm:{open:'waiting for review',ok:'basis unchanged',off:'no longer reviewed',lost:'cannot be told',none:'no record yet'},noEdit:'Not edited',
+ when:'Where the time comes from',noRec:'No record of it in this interval',steps:'Every step in this interval',noSteps:'It did not move in this interval',layer:d=>`The layer of ${d}`,happened:'What happened',layerFrom:(a,n)=>(a?`After ${a}, up to this day: `:'Up to this day: ')+`${pl(n,'recorded step')} for the things on the map`,layerSteps:'Every step that moved a judgment in this layer',
+ rel1:'This relation',far:'The other end',from:'Recorded in',by:'Decided by',atBasis:', its “Basis” line',atTop:', a field at its top',atBody:', in its text',said:'The line that says so',unsaid:'The card only lists it at the top and does not say why',turned:(a,b)=>a&&b?`“${a}” → “${b}”`:b?`Added “${b}”`:`Removed “${a}”`,atPart:'The commitment named by the card or the portfolio',plain:'Written in the card; no decision on record',both:'The history of both ends',now:'How it stands',
+ how:'How to read it',hows:[['A layer','One stretch of time. Open it to see what changed and what was decided'],['A point','A judgment, a commitment or a source. Open it to walk into its own network'],['The flow','A changed basis reaches the judgments resting on it; once reviewed, they go on to the next layer']],
+ left:'Not drawn',lefts:(h,u,c)=>[h&&`${pl(h,'relation')} to something that may not be shown`,u&&`${pl(u,'written source or name','written sources or names')} matching no card`,c&&`${pl(c,'commitment')} with no card shown here`].filter(Boolean).join('; '),
+ came:'The relation you came by',why:'Why it looks like this',paren:n=>` (${n})`,last:n=>`edited ${n} times, last: `,more:n=>`; ${n} more`,at:d=>`layer of ${d}`,beside1:'nearby',
+ help:'Click a layer to open it, a point to walk into its own network; Esc goes back, ← → change layer, drag the background to turn'}};
+const L=W0[lang]||W0.en;document.documentElement.lang=lang;
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg',day=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8))/864e5;
+const el=(t,a,p,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p&&p.append(e);return e};
+const wide=c=>c.charCodeAt(0)>255?2:1,cut=(s,n)=>{let w=0,i=0;for(;i<s.length&&w<n;i++)w+=wide(s[i]);return i<s.length?s.slice(0,i)+'…':s};
+const first=n=>N[n].k=='judgment'?N[n].s.replace(/^[（(][^）)]*[）)]\s*/,'').split(/[：；。，]|[:;,.] /)[0]:N[n].s;
+const fmt=t=>{const d=new Date(t*864e5);return L.day(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),d.getUTCFullYear()!=+T.slice(0,4))};
+const short=d=>d.slice(0,4)==T.slice(0,4)?d.slice(5):d;
+const by={};S.forEach(s=>(by[s.n]??=[]).push(s));
+const D1=day(T),D0=Math.min(...S.map(s=>day(s.d)))-2;
+// 到某一天为止的样子：只由发生过的步推出
+const seen=(n,t)=>(by[n]||[]).filter(s=>day(s.d)<=t);
+const ver=(n,t)=>N[n].k=='judgment'?0:seen(n,t).length;
+const same=(u,i,pin)=>i>0&&by[u][i-1].h.some(h=>h.startsWith(pin)||pin.startsWith(h));
+const pinned=(u,pin)=>{for(let i=by[u].length;i;i--)if(same(u,i,pin))return i;return 0};
+function state(n,t){const v=seen(n,t),x={at:v[v.length-1]};if(!v.length)return{st:'none'};if(N[n].k!='judgment')return{...x,st:'ok'};
+ const d=v.filter(s=>s.k=='decision'),k=d.filter(s=>s.p).pop(),l=d[d.length-1];x.c=l&&l.c;x.who=x.at.who;
+ if(x.at.k=='stop'||l&&l.off)return{...x,st:'off'};x.pin=k?k.p:{};
+ // 今天变没变由程序按记录判好写在 m 里；这里只推从前的日子
+ x.moved=t>=D1?Object.keys(N[n].m||{}):Object.keys(x.pin).filter(u=>x.pin[u]&&!u.startsWith('judgment:')&&!same(u,ver(u,t),x.pin[u])&&(pinned(u,x.pin[u])||seen(u,t).some(q=>day(q.d)>day(k.d))));x.lost=t<D1&&k?Object.keys(x.pin).filter(u=>x.pin[u]&&!u.startsWith('judgment:')&&!pinned(u,x.pin[u])&&!x.moved.includes(u)).length:0;x.y=t>=D1&&N[n].y||0;return{...x,st:x.moved.length||x.y?'open':'ok'}}
+// 一条关系从两头看，各是什么
+const SIDE=L.side;
+const near=c=>{const m=new Map;for(const e of E){const i=e[0]==c?0:e[1]==c?1:-1;if(i<0)continue;const n=e[1-i];if(!m.has(n)||e[2]=='basis')m.set(n,{n,e,g:SIDE[e[2]][i]})}return[...m.values()]};
+const deg=Object.fromEntries(Object.keys(N).map(n=>[n,near(n).length]));
+
+const INK='#16213e',AMB='#a85f00',MUT='#8d96aa',PALE='#a9b2c4',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let C=C0||null,ids,Q,EE,LY,cur=D1,trail=[],hot=null,sel=null,drag,timer,open=0,ex=0,oi=-1,yaw=-.3,pit=.42,zoom=1,sway=0,idle=!calm,ph=0,F=1,FX=0,FY=0;
+const memo={},st=(n,t)=>memo[n+t]??=state(n,t),isJ=n=>N[n].k=='judgment';
+// ---- 总体：全部东西，按放在哪一片聚成几团 ----
+const AREA=areas.map((a,i)=>{const w=2*Math.PI*i/areas.length-.6,r=areas.length>8&&i%2?.5:1;return[a?L.kind[a]||a:L.other,320*Math.cos(w)*r,150*Math.sin(w)*r]});
+const areaOf=n=>areas.indexOf(N[n].a);
+// 每片占一块地方，大小按这一片有多少样，片与片之间留空；片里连得越多越靠近中心
+const GX=(()=>{const n=AREA.map((_,i)=>Object.keys(N).filter(k=>areaOf(k)==i).length),g=AREA.map((a,i)=>({x:a[1],y:a[2],R:n[i]?24+12.5*Math.sqrt(n[i]):0,n:n[i]}));
+ for(let k=0;k<400;k++)for(let i=0;i<g.length;i++){const a=g[i];if(!a.n)continue;for(let j=i+1;j<g.length;j++){const b=g[j];if(!b.n)continue;const dx=a.x-b.x,dy=(a.y-b.y)||.1,d=Math.hypot(dx,dy)||1,m=(a.R+b.R)*1.02+12;if(d<m){const w=(m-d)*.12/d;a.x+=dx*w;a.y+=dy*w;b.x-=dx*w;b.y-=dy*w}}
+  a.x=Math.max(-425+a.R,Math.min(425-a.R,a.x));a.y=Math.max(-220+a.R,Math.min(220-a.R,a.y))}
+ return g})();
+const rnd=n=>{let h=2166136261;for(const c of n)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;return(Math.imul(h,1274126177)>>>0)/4294967296};
+function whole(){const list=Object.keys(N),pos={};GX.forEach((g,i)=>{const m=list.filter(n=>areaOf(n)==i).sort((a,b)=>deg[b]-deg[a]);
+  m.forEach((n,k)=>{const u=m.length<2?0:Math.min(1,((k+.2)/m.length)**.6*(.86+rnd(n+'r')*.28)),w=k*2.4+rnd(n)*2.2+i;pos[n]=[g.x+Math.cos(w)*u*g.R,g.y+Math.sin(w)*u*g.R]});
+  for(let q=0;q<80;q++)for(let a=0;a<m.length;a++)for(let b=a+1;b<m.length;b++){const A=pos[m[a]],B=pos[m[b]],dx=A[0]-B[0]||.01,dy=A[1]-B[1],d=Math.hypot(dx,dy),z=11+(rnd(m[a])+rnd(m[b]))*5;if(d<z){const w=(z-d)*.25/d;A[0]+=dx*w;A[1]+=dy*w;B[0]-=dx*w;B[1]-=dy*w}}});
+ EE=E;return{list,hop:Object.fromEntries(list.map(n=>[n,1])),pos}}
+// ---- 一样东西：左边是它靠的，右边是靠着它的，同列错开 ----
+const rank=v=>(v.e[2]=='basis'?0:['in','part'].includes(v.e[2])?1:2)*100+(st(v.n,D1).st=='open'?0:20)-Math.min(deg[v.n],19);
+function around(c){if(!c)return whole();const L={[c]:0},hop={[c]:0},list=[c],put=(n,from,e)=>{if(n in L)return;L[n]=L[from]+(['basis','source'].includes(e[2])?(e[0]==from?-1:1):0);hop[n]=hop[from]+1;list.push(n)};
+ const one=near(c).sort((a,b)=>rank(a)-rank(b)).slice(0,11);one.forEach(v=>put(v.n,c,v.e));
+ const two=one.filter(v=>v.e[2]=='basis').flatMap(v=>near(v.n).filter(w=>w.e[2]=='basis'&&!(w.n in L)).map(w=>({...w,from:v.n}))).sort((a,b)=>rank(a)-rank(b)),quota={};
+ for(const w of two){if(list.length>=15)break;if((quota[w.from]=(quota[w.from]||0)+1)>2)continue;put(w.n,w.from,w.e)}
+ EE=E.filter(e=>e[0]in L&&e[1]in L);const pos={[c]:[0,0]},col={};
+ for(const n of list)if(n!=c){let l=Math.max(-2,Math.min(2,L[n]));if(l==0&&hop[n]>1)l=near(n).some(v=>L[v.n]<0)?-2:2;(col[l]??=[]).push(n)}
+ for(const l in col){const a=col[l],m=a.length;a.forEach((n,i)=>{if(l==0){const up=i%2?1:-1,x=Math.floor(i/2);pos[n]=[(x%2?1:-1)*(m>2?70:0)+x*18,up*(135+(x%2)*32)];return}
+  const y=m==1?(l<0?-40:40):-170+340*i/(m-1);pos[n]=[l*185+(m>4?(i%2?52:-34):(i%2?26:-14)),y+(l%2?0:18)]})}
+ const xs=list.map(n=>pos[n][0]),mid=(Math.min(...xs)+Math.max(...xs))/2;list.forEach(n=>pos[n][0]-=mid);
+ return{list,hop,pos}}
+const radius=(n,all)=>all?3.2+Math.min(4.6,Math.sqrt(deg[n])*.95):n==C?17:ids&&ids.hop[n]>1?8.5:11;
+// ---- 哪几层：思考真的动了的日子；拖到哪天，哪天就有一层 ----
+const cache={};
+function layers(){const js=ids.list.filter(isJ),day0=C?day(by[C][0].d):-1e9,key=C||'*';
+ const days=(cache[key]??=(()=>{const days=[...new Set(S.filter(s=>ids.list.includes(s.n)).map(s=>day(s.d)))].filter(d=>d>=day0).sort((a,b)=>a-b);
+  return days.map((d,i)=>{let k=0;for(const s of S)if(day(s.d)==d&&ids.list.includes(s.n))k+=s.k=='version'?(s.n==C?1.5:.02):s.n==C?14:C?1:1;
+   if(i)for(const n of js)if(st(n,d).st=='open'&&st(n,days[i-1]).st!='open')k+=n==C?14:1.5;return[d,C&&isJ(C)&&!i?99:k]})})());
+ const at=days.map(x=>x[0]),now=at.filter(d=>d<=cur).pop()??at[0],end=at[at.length-1],keep=days.filter(x=>x[0]!=now&&x[0]!=end).sort((a,b)=>b[1]-a[1]).slice(0,now==end?4:3).map(x=>x[0]);
+ LY=[...new Set([now,end,...keep])].sort((a,b)=>a-b).map((d,i,A)=>{const from=i?A[i-1]:-1e9,ev=S.filter(s=>ids.list.includes(s.n)&&day(s.d)>from&&day(s.d)<=d);
+  const dec=new Set(ev.filter(s=>s.k!='version').map(s=>s.n)),neu=new Set(ev.filter(s=>s.k=='version').map(s=>s.n)),op=js.filter(n=>st(n,d).st=='open'),ret=new Set(op.filter(n=>!i||dec.has(n)||st(n,from).st!='open')),wait=new Set(op.filter(n=>!ret.has(n)));
+  const src=new Set,flow=[];for(const e of EE)if(e[2]=='basis'){const[a,b]=e;if(ret.has(a)&&(st(a,d).moved||[]).includes(b)){src.add(b);flow.push(e)}}
+  const cap=[],say=(t,c)=>cap.push([t,c]);
+  if(C){const x=st(C,d),m=(x.moved||[]).length,o=[...ret].filter(n=>n!=C).length,k=[...dec].filter(n=>n!=C).length;
+   if(isJ(C)){if(dec.has(C)){const w=ev.filter(s=>s.n==C&&s.k!='version').pop().w;say(w=='write'?L.wrote:L.step[w],INK)};if(ret.has(C))say(L.moved(m),AMB);else if(wait.has(C))say(L.waits,AMB);else if(!dec.has(C))say(x.st=='off'?L.off:L.same,'#5b647a')}
+   else{const h=[...ret].filter(n=>(st(n,d).moved||[]).includes(C)).length;say(neu.has(C)?L.hasVer(ver(C,d)):L.same,neu.has(C)?INK:'#5b647a');if(h)say(L.reach(h),AMB)}
+   if(k||o)say(L.beside(new Set([...ret,...dec].filter(n=>n!=C)).size),'#5b647a')}
+  else{if(dec.size)say(L.decided(dec.size),INK);if(ret.size)say(L.spread(src.size,ret.size),AMB);if(wait.size)say(L.waiting(wait.size),'#5b647a');if(!cap.length)say(L.quiet,'#5b647a')}
+  return{d,ev,dec,neu,ret,wait,src,flow,cap,from}})}
+const active=()=>Math.max(0,LY.filter(l=>l.d<=cur).length-1);
+// ---- 相机：叠着看时斜着、近大远小；点开一层就转到它上方 ----
+const cv=$('g'),X=cv.getContext('2d');let W,HH;const mix=(a,b,k)=>a+(b-a)*k;
+let GAP=164;const zOf=i=>((LY.length-1)/2-i)*GAP*open,CORN=[[-430,-225],[430,-225],[430,225],[-430,225]];
+function proj(x,y,z){const w=mix(yaw+sway,0,ex),t=mix(pit,1.32,ex),a=Math.cos(w),b=Math.sin(w),u=x*a-y*b,v=x*b+y*a,c=Math.cos(t),s=Math.sin(t),h=z*c-v*s,k=3000/(3000+v*c+z*s);return[FX+u*k*F,FY-h*k*F,k*F]}
+function box(I,m=218){F=1;FX=FY=0;const c=I.flatMap(i=>CORN.map(p=>proj(p[0],p[1],zOf(i)))),x=c.map(p=>p[0]),y=c.map(p=>p[1]),a=Math.min(...x),b=Math.max(...x),t=Math.min(...y),d=Math.max(...y),w=Math.max(260,W-m),k=Math.min(w/(b-a),(HH-30)/(d-t),1.6)*zoom;return[k,6+w/2-(a+b)/2*k,HH/2-(t+d)/2*k]}
+// 层距至少放得下一层的三行字；画布矮了，就按高度能给的来
+function fit(){const f=Math.min(1.6,Math.max(260,W-218)/940),n=LY.length-1;GAP=Math.max(164,n?Math.min(78,(HH-30-290*f)/n)/f/.91:0);const a=box(LY.map((_,i)=>i)),b=ex>0&&LY[oi]?box([oi],16):a;F=mix(a[0],b[0],ex);FX=mix(a[1],b[1],ex);FY=mix(a[2],b[2],ex)}
+const line=(a,b,c,w,o,dash)=>{X.globalAlpha=o;X.strokeStyle=c;X.lineWidth=w;X.setLineDash(dash||[]);X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.stroke();X.setLineDash([])};
+const text=(t,x,y,size,c,o,al,bold)=>{X.globalAlpha=o;X.font=`${bold?600:400} ${size}px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif`;X.textAlign=al||'left';X.lineJoin='round';X.strokeStyle='#fff';X.lineWidth=4;X.strokeText(t,x,y);X.fillStyle=c;X.fillText(t,x,y)};
+const ball=(x,y,r,a,b)=>{const g=X.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);X.fillStyle=g;X.beginPath();X.arc(x,y,r,0,7);X.fill()};
+function icon(n,role,q,o,big,lit){const r=Math.max(big?9:2.6,radius(n,!C)*q[2]),x=q[0],y=q[1];X.globalAlpha=o;
+ if(!C){const dot=(c,k)=>{X.fillStyle=c;X.beginPath();X.arc(x,y,r*k,0,7);X.fill()};if(role=='hit'||role=='set'){X.globalAlpha=o*.13;dot(role=='hit'?AMB:INK,1.7);X.globalAlpha=o;ball(x,y,r*.92,role=='hit'?'#d88d22':'#42527e',role=='hit'?AMB:INK)}else dot(role=='src'?'#d9a24e':role=='wait'?'#e6c28c':lit?'#8d9bbd':'#cdd5e6',role=='src'?.9:role=='wait'?.72:.45+rnd(n)*.3);if(lit){X.strokeStyle=INK;X.lineWidth=1.2;X.beginPath();X.arc(x,y,r+4,0,7);X.stroke()}return}
+ if(role=='hit'){const g=X.createRadialGradient(x,y,r*.6,x,y,r*2.6);g.addColorStop(0,'rgba(196,118,10,.36)');g.addColorStop(1,'rgba(196,118,10,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,r*2.6,0,7);X.fill()}
+ if(big||lit){X.strokeStyle='#8d96aa';X.lineWidth=1;X.beginPath();X.arc(x,y,r+5,0,7);X.stroke()}
+ if(isJ(n)){if(role=='hit')return ball(x,y,r,'#d88d22',AMB);if(role=='set')return ball(x,y,r,'#42527e',INK);
+  X.fillStyle='#fff';X.strokeStyle=role=='wait'?AMB:big?INK:PALE;X.lineWidth=big?2:role=='wait'?1.4:1;if(role=='off')X.setLineDash([2.5,2.5]);X.beginPath();X.arc(x,y,r,0,7);X.fill();X.stroke();X.setLineDash([]);return}
+ if(N[n].k=='commitment'){const d=r*1.18;X.fillStyle='#fff';X.strokeStyle=role=='src'?AMB:big?INK:'#8d96aa';X.lineWidth=big||role=='src'?1.8:1.1;for(const m of r>7?[1,.5]:[1]){X.beginPath();X.moveTo(x,y-d*m);X.lineTo(x+d*m,y);X.lineTo(x,y+d*m);X.lineTo(x-d*m,y);X.closePath();if(m==1)X.fill();X.stroke()}return}
+ const w=r*.78,c=role=='src'?AMB:big?INK:PALE;X.fillStyle=role=='src'?'#fff4e2':'#fff';X.strokeStyle=c;X.lineWidth=role=='src'||big?1.6:.9;X.beginPath();X.moveTo(x-w,y-r);X.lineTo(x+w*.3,y-r);X.lineTo(x+w,y-r*.45);X.lineTo(x+w,y+r);X.lineTo(x-w,y+r);X.closePath();X.fill();X.stroke();
+ if(r>7){X.lineWidth=1;for(const j of[-.1,.28,.64]){X.beginPath();X.moveTo(x-w*.55,y+r*j);X.lineTo(x+w*.55,y+r*j);X.stroke()}}}
+const role=(l,n)=>l.ret.has(n)?'hit':l.dec.has(n)?'set':l.wait.has(n)?'wait':l.src.has(n)?'src':st(n,l.d).st=='off'?'off':'';
+// 流光：一小段拖尾，沿线走
+const comet=(A,B,q,c,o,M)=>{for(let j=0;j<7;j++){const k=q-j*.035;if(k<0||k>1)continue;X.globalAlpha=o*(1-j/7);X.fillStyle=c;X.beginPath();const p=M?bez(A,M,B,k):[mix(A[0],B[0],k),mix(A[1],B[1],k)];X.arc(p[0],p[1],(M||!C?2.4:3.4)-j*(M||!C?.27:.38),0,7);X.fill()}};
+const bez=(A,M,B,t)=>[(1-t)*(1-t)*A[0]+2*t*(1-t)*M[0]+t*t*B[0],(1-t)*(1-t)*A[1]+2*t*(1-t)*M[1]+t*t*B[1]];
+const bow=(A,M,B,c,w,o)=>{X.globalAlpha=o;X.strokeStyle=c;X.lineWidth=w;X.beginPath();X.moveTo(A[0],A[1]);X.quadraticCurveTo(M[0],M[1],B[0],B[1]);X.stroke()};
+let HIT=[],foc=0,last=null;
+function paint(now){const bx=cv.getBoundingClientRect(),dp=devicePixelRatio||1;W=bx.width;HH=bx.height;if(cv.width!=Math.round(W*dp)||cv.height!=Math.round(HH*dp)){cv.width=Math.round(W*dp);cv.height=Math.round(HH*dp)}
+ X.setTransform(dp,0,0,dp,0,0);X.clearRect(0,0,W,HH);HIT=[];fit();const ai=active(),on1=ex>.5&&!!LY[oi],beat=calm?-9:on1?(now/2400%1)*1.25+oi:(now/1500)%(LY.length+.8)-.2;
+ const h0=hot&&hot.n;if(h0)last=h0;foc+=((h0?1:0)-foc)*(calm?1:.16);const hn=foc>.02?last:null,kin=hn?new Set(near(hn).map(v=>v.n)):null;
+ for(let i=LY.length-1;i>=0;i--){const l=LY[i],z=zOf(i),on=i==ai,al=(i==oi?1:1-ex)*(on?1:i<ai?mix(.9,.68,(ai-i)/5):.24);if(al<.02)continue;const live=n=>st(n,l.d).st!='none',P=(n,zz)=>proj(Q[n][0],Q[n][1],zz??z),b=beat-i;
+  const c=CORN.map(p=>proj(p[0],p[1],z));X.beginPath();c.forEach((p,j)=>j?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.closePath();
+  const g=X.createLinearGradient(c[0][0],c[0][1],c[2][0],c[2][1]);g.addColorStop(0,on?'#fbfcff':'#f5f7fb');g.addColorStop(1,on?'#eef2fa':'#fafbfd');X.globalAlpha=al*.78;X.fillStyle=g;X.fill();
+  const hov=hot&&hot.layer==i;if(on||hov){X.save();X.shadowColor='rgba(22,33,62,.24)';X.shadowBlur=20;X.shadowOffsetY=8;X.globalAlpha=al*.9;X.strokeStyle=hov?AMB:'#4a587c';X.lineWidth=1.1;X.stroke();X.restore()}else{X.globalAlpha=al*.6;X.strokeStyle='#b9c0cf';X.lineWidth=.8;X.stroke()}
+  if(al>.5||!on1)HIT.push({k:'layer',i,poly:c});
+  const lit=new Set(l.flow);
+  if(!C)GX.forEach(a=>{if(!a.n)return;const q=proj(a.x,a.y,z),d=(a.R+16)*q[2],t=Math.sin(mix(pit,1.32,ex));X.save();X.translate(q[0],q[1]);X.scale(1,t);const g=X.createRadialGradient(0,0,0,0,0,d);g.addColorStop(0,'rgba(122,146,204,.17)');g.addColorStop(.7,'rgba(122,146,204,.09)');g.addColorStop(1,'rgba(122,146,204,0)');X.globalAlpha=al*open;X.fillStyle=g;X.beginPath();X.arc(0,0,d,0,7);X.fill();X.restore()});
+  for(const e of EE){const[a,d,r]=e;if(!live(a)||!live(d))continue;const f=lit.has(e),h=hn&&(a==hn||d==hn),me=hot&&hot.e==e,u=P(d),v=P(a),L=Math.hypot(v[0]-u[0],v[1]-u[1])||1,ux=(v[0]-u[0])/L,uy=(v[1]-u[1])/L,ru=radius(d,!C)*u[2]+2,rv=radius(a,!C)*v[2]+3,A=[u[0]+ux*ru,u[1]+uy*ru],B=[v[0]-ux*rv,v[1]-uy*rv],strong=f||h||me;
+   if(!C){if(!strong&&!on)continue;const M=proj((Q[a][0]+Q[d][0])/2,(Q[a][1]+Q[d][1])/2,z+Math.min(80,Math.hypot(Q[a][0]-Q[d][0],Q[a][1]-Q[d][1])*.3)*(1-ex));bow(u,M,v,f?AMB:strong?'#4a5a86':PALE,f?1:strong?1:.6,al*(h?mix(f?.6:.2,.8,foc):me?1:f?mix(on?.6:.38,.08,hn?foc:0):mix(on1?.1:.17,.05,hn?foc:0)));if(f&&foc<.5&&b>0&&b<.75)comet(u,v,b/.6,'#e8940f',al,M);if(on)HIT.push({k:'line',e,A:u,B:v});continue}
+   line(A,B,f?AMB:strong?INK:PALE,f?(C||on1?1.9:1.3):strong?1.4:.7,al*(h?mix(f?1:C?.7:.3,1,foc):f||me?mix(1,.2,hn?foc:0):mix(C?.7:.3,.1,hn?foc:0)),r=='basis'||f?null:[1.5,4]);
+   if(r=='basis'&&(C||f||on1)){const m=f?7:5;X.fillStyle=f?AMB:strong?INK:PALE;X.beginPath();X.moveTo(B[0],B[1]);X.lineTo(B[0]-ux*m-uy*m*.45,B[1]-uy*m+ux*m*.45);X.lineTo(B[0]-ux*m+uy*m*.45,B[1]-uy*m-ux*m*.45);X.fill()}
+   if(f&&foc<.5&&b>0&&b<.75)comet(A,B,b/.6,'#e8940f',al);
+   if(on)HIT.push({k:'line',e,A,B})}
+  const order=ids.list.filter(live).sort((a,b)=>!!role(l,a)-!!role(l,b)||(a==C)-(b==C));
+  for(const n of order){const q=P(n),t=role(l,n),dim=hn&&n!=hn&&!kin.has(n);icon(n,t,q,al*(dim?mix(1,.2,foc):1),n==C,hn==n);
+   if((t=='set'&&b>-.05&&b<.45)||(t=='hit'&&b>.5&&b<1)){const k=t=='set'?(b+.05)/.5:(b-.5)/.5;X.globalAlpha=al*(1-k)*(C?.8:.3);X.strokeStyle=t=='set'?INK:AMB;X.lineWidth=1.4;X.beginPath();X.arc(q[0],q[1],radius(n,!C)*q[2]*(1+k*1.6)+1,0,7);X.stroke()}
+   if(al>.2)HIT.push({k:'node',n,i,p:q,r:Math.max(9,radius(n,!C)*q[2]+4)})}
+  // 竖线：只给动了的那几条上色；它就是这条判断从上一次走到这一次
+  if(i&&open>.05&&ex<.98)for(const n of ids.list){const p=LY[i-1];if(!live(n)||st(n,p.d).st=='none')continue;const t=role(l,n),mv=t=='set'||t=='hit';if(!mv&&!C&&n!=hn)continue;const ry=radius(n,!C)*F,A=P(n),B=P(n,zOf(i-1));A[1]-=ry+1;B[1]+=ry+1;if(A[1]<B[1])continue;
+   const me=n==hn||hot&&hot.t==n&&hot.i==i||sel&&sel.t==n&&sel.i==i,co=t=='set'?INK:t=='hit'||t=='wait'?AMB:PALE;let paintc=co;if(mv){paintc=X.createLinearGradient(0,B[1],0,A[1]);paintc.addColorStop(0,role(p,n)=='hit'||role(p,n)=='wait'?AMB:role(p,n)=='set'?INK:'#c9cfdb');paintc.addColorStop(1,co)}
+   line(A,B,paintc,(n==C?2.4:mv?(C?1.6:.8):.7)*(me?1.8:1),al*(1-ex)*(mv||n==C||me?(C||me?.9:.42):.4)*(hn&&n!=hn?mix(1,.15,foc):1),mv||n==C?null:[2,4]);
+   if(mv&&foc<.5&&b>-.5&&b<.05&&(C||l.dec.size<60))comet(B,A,(b+.5)/.5,t=='set'?'#3d5fae':'#e8940f',al*(1-ex)*(C?1:.75));
+   if(al>.2)HIT.push({k:'rise',t:n,i,A,B})}}
+ // 字最后写，互相让开
+ const used=[],l=LY[on1?oi:ai],zz=zOf(on1?oi:ai),at=n=>proj(Q[n][0],Q[n][1],zz),ok=b=>b[0]>0&&b[2]<W-(on1?4:204)&&b[1]>0&&b[3]<HH&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]);
+ const put=(n,big,len)=>{if(st(n,l.d).st=='none')return;const q=at(n),t=cut(first(n),len),sz=big?14:12;X.font=`${big?600:400} ${sz}px "PingFang SC",sans-serif`;const w=X.measureText(t).width,h=radius(n,!C)*q[2]+sz+3,g=radius(n,!C)*q[2]+7,c=[[0,h],[0,-h+sz*.75],[w/2+g,4],[-w/2-g,4]].map(([x,y])=>[q[0]+x,q[1]+y,[q[0]+x-w/2-2,q[1]+y-sz+1,q[0]+x+w/2+2,q[1]+y+3]]),f=c.find(k=>ok(k[2]))||(big&&c[0]);if(!f)return;used.push(f[2]);const t2=role(l,n);text(t,f[0],f[1],sz,t2=='hit'||t2=='wait'||t2=='src'?AMB:t2||big?INK:'#5b647a',open,'center',big)};
+ ids.list.forEach(n=>{if(C||role(l,n)){const q=at(n),r=radius(n,!C)*q[2];used.push([q[0]-r,q[1]-r,q[0]+r,q[1]+r])}});
+ if(!C)AREA.forEach((a,k)=>{const m=ids.list.filter(n=>areaOf(n)==k);if(!m.length)return;const pt=m.map(at),x=pt.reduce((s,p)=>s+p[0],0)/m.length,ys=pt.map(p=>p[1]),y=Math.max(...ys)+20;X.font='600 13px "PingFang SC",sans-serif';const w=X.measureText(a[0]).width;used.push([x-w/2-4,y-13,x+w/2+4,y+4]);text(a[0],x,y,13,'#6d7892',open,'center',true)});
+ if(C)put(C,1,28);if(h0&&hn!=C){put(hn,1,30);if(!C)[...kin].forEach(n=>put(n,0,18))}
+ if(C)ids.list.forEach(n=>n!=C&&n!=hn&&put(n,0,on1?30:18));else if(!h0)[...new Set([...l.src,...l.ret,...l.dec,...(on1?ids.list.slice().sort((a,b)=>deg[b]-deg[a]).slice(0,6):[])])].sort((a,b)=>l.src.has(b)-l.src.has(a)||deg[b]-deg[a]).slice(0,on1?16:0).forEach(n=>put(n,0,on1?20:14));
+ LY.forEach((l,i)=>{const o=(i==ai?1:i<ai?.9:.45)*(1-ex)*Math.max(0,(open-.4)/.6);if(o<.03)return;const x=W-196,y=proj(0,0,zOf(i))[1]-18,on=i==ai,h=hot&&hot.layer==i;text((i?'':L.upto)+fmt(l.d),x,y,on?16:13.5,h?AMB:INK,o,'left',true);const next=LY[i+1]?proj(0,0,zOf(i+1))[1]-34:1e4;l.cap.forEach((c,j)=>y+17+j*15.5<next&&text(cut(c[0],30),x,y+17+j*15.5,12.5,c[1],o));if(ex<.5)HIT.push({k:'layer',i,box:[x-6,y-17,W,y+24+l.cap.length*17]})})}
+const dist=(p,a,b)=>{const L=(b[0]-a[0])**2+(b[1]-a[1])**2||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/L));return Math.hypot(p[0]-a[0]-t*(b[0]-a[0]),p[1]-a[1]-t*(b[1]-a[1]))};
+const inside=(p,q)=>{let c=0;for(let i=0,j=3;i<4;j=i++)if((q[i][1]>p[1])!=(q[j][1]>p[1])&&p[0]<(q[j][0]-q[i][0])*(p[1]-q[i][1])/(q[j][1]-q[i][1])+q[i][0])c^=1;return c};
+function pick(p){const n=HIT.filter(h=>h.k=='node').map(h=>[Math.hypot(p[0]-h.p[0],p[1]-h.p[1])/h.r,h]).filter(h=>h[0]<1).sort((a,b)=>(b[1].n==C)-(a[1].n==C)||a[0]-b[0])[0];if(n)return{n:n[1].n,i:n[1].i};
+ const e=C||ex>.5?HIT.filter(h=>h.k=='line').map(h=>[dist(p,h.A,h.B),h]).sort((a,b)=>a[0]-b[0])[0]:0;if(e&&e[0]<5)return{e:e[1].e};
+ const t=C&&ex<.5?HIT.filter(h=>h.k=='rise').map(h=>[dist(p,h.A,h.B),h]).sort((a,b)=>a[0]-b[0])[0]:0;if(t&&t[0]<5)return{t:t[1].t,i:t[1].i};
+ const b=HIT.find(h=>h.box&&p[0]>h.box[0]&&p[0]<h.box[2]&&p[1]>h.box[1]&&p[1]<h.box[3])||HIT.filter(h=>h.poly&&inside(p,h.poly)).pop();return b?{layer:b.i}:null}
+// ---- 右侧：是什么、为什么、出自、谁定的；时间从哪来 ----
+const vv=(u,i)=>L.ver(i,i&&short(by[u][i-1].d)),who=s=>s?(L.who[s.who]?.(s.rev)??s.who):'';
+const said=(n,t)=>Object.assign({},...seen(n,t).map(s=>s.a||{}));
+const did=s=>s.w=='edit'?L.edit(s.a):s.w=='said'?Object.entries(s.a).map(([k,v])=>L.field[k]+L.colon+cut(v,90)).join(L.semi):L.step[s.w];
+function edge(v,t){const[a,b,r]=v.e,s=state(a,t);return{open:r=='basis'&&(s.moved||[]).includes(b),pin:r=='basis'&&s.pin?s.pin[b]:''}}
+const moved=(x,t)=>[...x.moved.map(u=>!x.pin[u]?L.unpinned(cut(first(u),30)):isJ(u)?L.reworded(cut(first(u),30)):L.was(cut(first(u),30),vv(u,ver(u,t)),vv(u,pinned(u,x.pin[u])))),...(x.y?[L.hidMoved(x.y)]:[])].join(L.semi);
+const word=(n,t)=>{const x=state(n,t);if(x.st=='none')return L.none;if(x.st=='open')return L.open+L.colon+moved(x,t);
+ if(x.st=='off')return L.off+L.colon+(x.at.k=='stop'?L.offBy:L.offHist);if(x.lost)return L.lost(x.lost);
+ const w=isJ(n)&&Object.keys(x.pin).find(u=>N[u]&&isJ(u)&&state(u,t).st=='open');if(w)return L.premise(cut(first(w),30));
+ if(isJ(n))return Object.values(x.pin).some(p=>p)?(N[n].x?L.okSome(N[n].x):L.okAll):N[n].x?L.okHid(N[n].x):L.okNo;
+ const q=said(n,t);if(q.next_step)return L.field.next_step+L.colon+q.next_step;return L.verNow(ver(n,t),near(n).filter(v=>v.e[1]==n&&edge(v,t).open).length)};
+const relWord=(v,t)=>{const [a,b,r]=v.e,x=edge(v,t);if(r!='basis')return L.says[r](first(a),first(b));
+ if(isJ(b))return L.onJ+(x.open?L.comma+L.reworded(cut(first(b),30)):'');if(!x.pin)return L.noPin;const n=ver(b,t);return x.open?L.pinOpen(vv(b,pinned(b,x.pin)),vv(b,n)):L.pinOk(vv(b,n))};
+
+function tip(p){const t=$('tip'),h=hot;t.classList.toggle('on',!!h&&!!p);if(!h||!p)return;const d=LY[h.i??active()]?.d??cur;let a,b='',c='';
+ if(h.n){a=cut(first(h.n),60);b=L.kind[N[h.n].k]+L.comma+cut(word(h.n,d),110);c=h.n==C?L.here:L.enter}
+ else if(h.e){a=L.aRel;b=relWord({e:h.e},cur);c=L.walk(C&&(h.e[0]==C||h.e[1]==C))}
+ else if(h.t){const l=LY[h.i],v=l.ev.filter(s=>s.n==h.t);a=`${fmt(l.from)} → ${fmt(l.d)}`;b=cut(first(h.t),40)+L.colon+(v.length?isJ(h.t)?did(v[v.length-1]):L.edited(v.length):L.noMove);c=L.fromWhere}
+ else{if(oi>=0||!LY[h.layer])return t.classList.remove('on');a=fmt(LY[h.layer].d);b=LY[h.layer].cap.map(c=>c[0]).join(L.semi);c=L.openLayer}
+ const e=(k,x)=>{const n=document.createElement(k);n.textContent=x;return n};t.replaceChildren(e('strong',a),b,e('em',c));t.style.transform=`translate(${Math.max(0,Math.min(W-t.offsetWidth-4,p[0]+18))}px,${p[1]+t.offsetHeight+24>HH?p[1]-t.offsetHeight-14:p[1]+18}px)`}
+const row=(a,b)=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]};
+const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;return b};
+// 清单：总体列出图上的全部，点开一样东西列它的关系，搜索时列找到的；每行可以就地展开它的依赖
+const BASE=new Set(['basis','source','uses']),rel=c=>{const m=new Map;for(const e of E)if(BASE.has(e[2])&&(e[0]==c||e[1]==c)){const i=+(e[1]==c),n=e[1-i],k=n+' '+i;if(!m.has(k)||e[2]=='basis')m.set(k,{n,e,g:SIDE[e[2]][i]})}const on=new Set([...m.values()].map(v=>v.n));return[...m.values(),...near(c).filter(v=>!on.has(v.n))].sort((a,b)=>rank(a)-rank(b))};
+// 两样互相靠着的，两头都算
+const dep=n=>{const v=rel(n),b=v.filter(w=>BASE.has(w.e[2])),up=b.filter(w=>w.e[0]==n).length;return L.dep(up,b.length-up,v.length)};
+const opened=new Set;
+function item(w,g){const li=document.createElement('div'),b=btn(cut(first(w.n),46),()=>{$('q').value='';go(w.n)}),c=btn(dep(w.n),()=>{opened.has(w.n)?opened.delete(w.n):opened.add(w.n);list()});li.className='it';b.title=N[w.n].s;
+ const s=st(w.n,cur).st;if(s=='open'||w.e&&BASE.has(w.e[2])&&edge(w,cur).open)b.className='hot';else if(s=='none')b.className='later';c.className='dep';c.title=L.unfold;c.setAttribute('aria-expanded',opened.has(w.n));
+ li.onpointerenter=b.onfocus=()=>{if(ids.list.includes(w.n))hot={n:w.n}};li.onpointerleave=b.onblur=()=>{hot=null};li.append(b,c);if(g||!opened.has(w.n))return[li];
+ const sub=document.createElement('div');sub.className='sub';sub.append(...group(rel(w.n),true));return[li,sub]}
+function group(all,g){const G={};all.forEach(w=>(G[w.g]??=[]).push(w));return Object.entries(G).flatMap(([k,v])=>{const h=document.createElement('h3');h.textContent=k&&k+(v.length>3?L.paren(v.length):'');return[h,...v.flatMap(w=>item(w,g))]})}
+function list(){const q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean),kinds=Object.keys(L.kind),every=Object.keys(N).sort((a,b)=>kinds.indexOf(N[a].k)-kinds.indexOf(N[b].k)||deg[b]-deg[a]).map(n=>({n,g:L.kind[N[n].k]}));
+ const hit=q.length?every.filter(w=>{const t=[w.g,N[w.n].s,N[w.n].f].join(' ').toLowerCase();return q.every(x=>t.includes(x))}):C?rel(C):every;
+ $('rt').textContent=q.length?L.found(hit.length):C?L.rel:L.all;const bx=$('rel'),top=bx.scrollTop;bx.replaceChildren(...group(hit));bx.scrollTop=top;document.body.classList.toggle('whole',!C);document.body.classList.toggle('all',!C&&!sel||!!q.length)}
+function side(){const v=sel,x0=C&&st(C,cur),full=C&&(x0.c||N[C].s),nOpen=C?0:ids.list.filter(n=>st(n,cur).st=='open').length;$('title').textContent=!C?L.wholeTitle:isJ(C)?full.split(/[；。]|[;.] /)[0]:N[C].s;
+ const a=document.createElement(C?x0.st=='open'?'b':'span':'b');a.textContent=C?cut(isJ(C)?word(C,cur).split(L.colon)[0]:word(C,cur),120):L.nOpen(nOpen);const hid=C&&H[C];$('now').replaceChildren(fmt(cur)+' · ',a,(C?'':' · '+L.count(ids.list.length,EE.length))+(hid?' · '+L.hid(hid):''));
+ let rows,mine=C?by[C]||[]:[],T=C?L.past:'',many=false;
+ const e=v&&(v.e||C&&v.n&&v.n!=C&&(near(C).find(w=>w.n==v.n)||{}).e),t=v&&v.t;
+ if(t&&LY[v.i]){const l=LY[v.i],ev=l.ev.filter(s=>s.n==t);$('xt').textContent=L.span(fmt(l.from),fmt(l.d));const was=st(t,l.from),is=st(t,l.d),nm=x=>L.nm[x.st=='ok'&&x.lost?'lost':x.st];
+  rows=[[L.what,L.kind[N[t].k]+L.colon+cut(first(t),60)],[L.within,isJ(t)?(nm(was)==nm(is)?L.always(nm(is)):L.became(nm(was),nm(is))):ev.length?L.edited(ev.length):L.noEdit],[L.when,ev.length?[...new Set(ev.map(s=>short(s.d)+L.colon+who(s)))].slice(-4).join(L.semi):is.st=='open'?moved(is,l.d):L.noRec]];mine=ev;T=ev.length?L.steps:L.noSteps}
+ else if(v&&v.layer!=null&&LY[v.layer]){const l=LY[v.layer];$('xt').textContent=L.layer(fmt(l.d));rows=[[L.happened,l.cap.map(c=>c[0]).join(L.semi)],[L.when,L.layerFrom(l.from>0&&fmt(l.from),l.ev.length)]];mine=l.ev.filter(s=>l.dec.has(s.n)||l.src.has(s.n)||s.n==C);T=L.layerSteps;many=true}
+ else if(e){const[x,y,r]=e,o=x==C?y:y==C?x:v.n||y;$('xt').textContent=C&&(x==C||y==C)?SIDE[r][x==C?0:1]+L.colon+cut(first(o),36):L.aRel;
+  rows=[[L.rel1,relWord({e},cur)],[L.said,r=='basis'?C?'':N[x].s:e[3]||(r=='source'||r=='related'?L.unsaid:'')],[L.far,C?L.kind[N[o].k]+(isJ(o)?L.colon+(st(o,cur).c||N[o].s):''):''],[L.from,r=='part'?L.atPart:N[x].f.split('#')[0]+(r=='basis'?L.atBasis:r=='in'?'':e[3]||r=='uses'||r=='cited'?L.atBody:L.atTop)],[L.by,r=='basis'?who(st(x,cur).at):L.plain]];mine=S.filter(s=>s.n==x||s.n==y);T=L.both;many=true}
+ else if(v&&v.n&&v.n!=C){$('xt').textContent=cut(first(v.n),40);rows=[[L.what,L.kind[N[v.n].k]+(isJ(v.n)?L.colon+N[v.n].s:'')],[L.now,word(v.n,cur)],[L.from,N[v.n].f]];mine=by[v.n]||[];T=L.past}
+ else if(!C){$('xt').textContent=L.how;rows=[...L.hows,[L.left,L.lefts(Object.values(H).reduce((s,x)=>s+x,0),unmatched,apart)]]}
+ else{const x=x0;$('xt').textContent=L.kind[N[C].k];const w=trail[trail.length-1],q=said(C,cur);rows=[...(w&&w.e?[[L.came,relWord({e:w.e},cur)]]:[]),...(isJ(C)?[[L.what,full]]:[]),...(N[C].k=='commitment'?Object.keys(L.field).map(k=>[L.field[k],q[k]]):[[L.why,word(C,cur)]]),[L.from,N[C].f],[L.by,who(x.at)]]}
+ $('x').replaceChildren(...rows.filter(r=>r[1]).flatMap(r=>row(...r)));$('ht').textContent=T;list();
+ const days={};mine.forEach(s=>(days[s.d]??=[]).push(s));
+ $('h').replaceChildren(...Object.entries(days).reverse().map(([d,L1])=>{const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('time'),p=document.createElement('span');b.className=day(d)>cur?'later':'';t.textContent=short(d);
+  const per={};L1.forEach(s=>(per[s.n]??=[]).push(s));const each=Object.entries(per).sort((a,b)=>(a[1][0].k=='version')-(b[1][0].k=='version'));p.textContent=each.slice(0,6).map(([n,q])=>(many?cut(first(n),16)+L.colon:'')+(q[0].k!='version'?[...new Set(q.map(did))].join(L.comma):(q.length>1?L.last(q.length):'')+did(q[q.length-1]))).join(L.semi)+(each.length>6?L.more(each.length-6):'');
+  b.title=[...new Set(L1.map(who))].join(L.semi);b.append(t,p);b.onclick=()=>{stop();seek(day(d))};li.append(b);
+  // 改动的那句话：平时只看这一天最后一处，点到这一天，逐次都列出来
+  const w=many?[]:L1.flatMap(s=>s.s||[]);(day(d)==cur?w:w.slice(-1)).forEach(x=>{const q=document.createElement('p');q.textContent=L.turned(...x);li.append(q)});return li}));
+ const P=[];if(C||oi>=0)P.push(btn(L.whole,()=>{trail=[];if(C)go(null,true);else shut()}));
+ if(C){trail.slice(-3).forEach((x,i,a)=>P.push(' › ',btn(cut(first(x.n),22),()=>{trail=trail.slice(0,trail.length-a.length+i);go(x.n,true)}),` —${x.r}→`));P.push(trail.length?' ':' › ',oi>=0?btn(cut(first(C),22),shut):cut(first(C),22))}
+ if(oi>=0)P.push(' › '+L.at(fmt(LY[oi].d)));if(!P.length)P.push(L.help);$('path').replaceChildren(...P);$('flat').textContent=oi>=0?L.fold:L.flat}
+const stops=()=>[...new Set(S.filter(s=>ids.list.includes(s.n)&&(C?s.n==C||s.k!='version'||EE.some(e=>e[0]==C&&e[1]==s.n):s.k!='version')).map(s=>day(s.d)).concat(LY.map(l=>l.d)))].filter(d=>!C||st(C,d).st!='none').sort((a,b)=>a-b);
+function ticks(){const s=$('t');s.replaceChildren();const A=stops(),lo=A[0]-3,X=t=>14+612*(t-lo)/(D1-lo);s.lo=lo;el('path',{d:'M14 18H626',stroke:'#aab1c2'},s);let last=-99;const on0=LY.map(l=>l.d);
+ for(const d of A){const x=X(d),on=on0.includes(d);el('circle',{cx:x,cy:18,r:on?5:2.6,fill:on?INK:'#fff',stroke:INK},s);if(on&&x-last>40&&x<612){el('text',{x,y:41,'font-size':12,'text-anchor':'middle',fill:'#5b647a'},s,short(new Date(d*864e5).toISOString().slice(0,10)));last=x}}
+ const x=X(cur);el('path',{d:`M${x} 4V32`,stroke:AMB,'stroke-width':2},s);el('circle',{cx:x,cy:18,r:8,fill:AMB,'fill-opacity':.18,stroke:AMB},s);s.setAttribute('aria-valuetext',fmt(cur))}
+// ---- 动 ----
+const ease=k=>k<.5?4*k*k*k:1-(2-2*k)**3/2;let jobs=[];const anim=(ms,f,end)=>{if(calm){f(1);end&&end();return}jobs.push({s:performance.now(),ms,f,end})};
+function loop(now){jobs=jobs.filter(j=>{const k=Math.min(1,Math.max(0,(now-j.s)/j.ms));j.f(ease(k));if(k==1&&j.end)j.end();return k<1});if(idle&&!drag)sway=Math.sin((ph+=.0045))*.13;paint(now);requestAnimationFrame(loop)}
+function seek(d){cur=Math.max(D0,Math.min(D1,d));layers();sel=null;hot=null;if(oi>=0){oi=active();sel={layer:oi}}ticks();side()}
+function expand(i){const f=ex;cur=LY[i].d;oi=i;sel={layer:i};hot=null;anim(800,k=>ex=mix(f,1,k));ticks();side()}
+function shut(){const f=ex;sel=null;hot=null;anim(700,k=>ex=mix(f,0,k),()=>{oi=-1;side()})}
+let walking=0;
+function go(n,back){if(n===C)return;jobs=[];walking=1;stop();if(C&&n&&!back){const v=near(C).find(v=>v.n==n)||{g:L.beside1};trail.push({n:C,r:v.g,e:v.e})};const old=Q,from0=n&&old[n]||[0,0],e0=ex;C=n;hot=sel=null;ids=around(n);const to=ids.pos;layers();if(C&&st(C,cur).st=='none'){cur=LY[0].d;layers()}
+ const from={};for(const i in to)from[i]=old[i]||from0;Q={...from};oi=oi>=0?Math.min(oi,LY.length-1):-1;
+ anim(1000,k=>{for(const i in to)Q[i]=[mix(from[i][0],to[i][0],k),mix(from[i][1],to[i][1],k)];open=.3+.7*k;ex=e0*(1-k)},()=>{oi=-1;walking=0;side()});if(walking)oi=-1;ticks();side()}
+const at0=ev=>{const r=cv.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]};
+cv.onpointerdown=ev=>{const p=at0(ev);cv.setPointerCapture(ev.pointerId);drag={p,h:pick(p),m:0,v:[yaw,pit]};if(drag.h&&drag.h.n)drag.q=[...Q[drag.h.n]]};
+cv.onpointermove=ev=>{idle=false;const p=at0(ev);if(!drag){const h=pick(p);if(JSON.stringify(h)!=JSON.stringify(hot)){hot=h;cv.classList.toggle('hand',!!h&&h.n!==C)}tip(p);return}
+ const dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];if(Math.hypot(dx,dy)>5)drag.m=1;if(!drag.m)return;tip();
+ if(drag.q){const z=zOf(drag.h.i),o=proj(...drag.q,z),a=proj(drag.q[0]+1,drag.q[1],z),b=proj(drag.q[0],drag.q[1]+1,z),A=a[0]-o[0],B=b[0]-o[0],c=a[1]-o[1],D=b[1]-o[1],k=A*D-B*c;if(Math.abs(k)>1e-3)Q[drag.h.n]=[Math.max(-420,Math.min(420,drag.q[0]+(dx*D-B*dy)/k)),Math.max(-215,Math.min(215,drag.q[1]+(A*dy-c*dx)/k))]}
+ else if(ex<.5){cv.classList.add('turn');yaw=drag.v[0]-dx/260;pit=Math.max(.08,Math.min(1.5,drag.v[1]+dy/300))}};
+cv.onpointerup=()=>{const d=drag;drag=null;cv.classList.remove('turn');if(!d||d.m)return;const h=d.h;tip();if(!h){sel=null;return side()}
+ if(h.n){if(h.n==C){sel=null;return side()}cur=LY[h.i].d;return go(h.n)}if(h.e){const[a,b]=h.e;return go(a==C?b:b==C?a:a)}
+ if(h.t){sel=h;return side()}if(oi<0||h.layer!=oi)expand(h.layer)};
+cv.onpointerleave=()=>{idle=!calm;hot=drag?hot:null;tip()};
+cv.addEventListener('wheel',ev=>{if(!ev.ctrlKey&&!ev.metaKey)return;ev.preventDefault();zoom=Math.max(.6,Math.min(2.4,zoom*Math.exp(-ev.deltaY/200)))},{passive:false});
+let td;const setT=ev=>{const s=$('t'),r=s.getBoundingClientRect();seek(Math.max(stops()[0],Math.round(s.lo+((ev.clientX-r.left)*640/r.width-14)/612*(D1-s.lo))))};
+$('t').onpointerdown=ev=>{stop();td=1;$('t').setPointerCapture(ev.pointerId);setT(ev)};$('t').onpointermove=ev=>td&&setT(ev);$('t').onpointerup=()=>td=0;
+$('t').onkeydown=ev=>{const s=stops();if(ev.key=='ArrowRight')seek(s.find(d=>d>cur)??D1);else if(ev.key=='ArrowLeft')seek(s.filter(d=>d<cur).pop()??cur);else return;ev.preventDefault()};
+function stop(){clearInterval(timer);timer=0;$('play').textContent=L.play}
+$('play').onclick=()=>{if(timer)return stop();const s=LY.map(l=>l.d);let i=active()+1;if(i>=s.length)i=0;$('play').textContent=L.pause;const f=()=>{if(i>=s.length)return stop();seek(s[i++])};f();timer=setInterval(f,1800)};
+$('flat').onclick=()=>oi>=0?shut():expand(active());
+const upOne=()=>{if(oi>=0)shut();else if(trail.length)go(trail.pop().n,true);else if(C)go(null,true)};
+addEventListener('keydown',ev=>{if(ev.target==$('q')){if(ev.key=='Escape'){$('q').value='';list()}return}if(ev.key=='Escape')upOne();else if(ev.target!=$('t')&&(ev.key=='ArrowRight'||ev.key=='ArrowLeft')){const i=active()+(ev.key=='ArrowRight'?1:-1);if(LY[i]){stop();seek(LY[i].d)}}});
+document.title=L.title;$('q').placeholder=L.find;$('q').setAttribute('aria-label',L.find);$('q').oninput=list;cv.setAttribute('aria-label',L.canvas);$('t').setAttribute('aria-label',L.time);$('play').textContent=L.play;document.querySelectorAll('.key i').forEach((x,i)=>x.textContent=L.key[i]);$('stamp').textContent=L.stamp(at);$('core').textContent=L.core;
+ids=around(C);Q=ids.pos;layers();ticks();side();anim(1400,k=>open=k);requestAnimationFrame(loop);
+</script></body></html>

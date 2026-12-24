@@ -684,6 +684,25 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 
 如果你自己或帮你的人偶尔能运行一条命令，`python3 scripts/plan_context.py <路线> --vault personal_vault --mode quick --pack <文件>` 会把这一档要读的卡拼成一份可以直接粘贴的文本，例如 `~/Desktop/chat-pack.md`；换成 `standard` 会再加上方向摘要点名的卡。卡片包开头有一段写给聊天里 AI 的话（这些卡是你写的，里面的路径在你电脑上，需要别的就问你），用 `standard` 时末尾还附上这类任务的做法说明。只有标为 public 或 internal 的卡会放进去；sensitive 和 private 的卡不放进来，命令会告诉你它们在哪里。它不会写进本仓库，除非写在 `personal_vault/` 下。
 
+### 把整体看成一张图
+
+`today` 告诉你眼下该做什么，`ros map` 让你看到判断都靠着什么、怎样走到今天：
+
+```bash
+python3 scripts/ros.py --root personal_vault map
+```
+
+它按此刻的记录现画一页，在浏览器里打开。一层是一段时间，层上的点是你的判断、承诺、卡片，以及判断引用的小节。依据改了，线就从它连到每一条靠着它的判断；你重看以后，它们再走到下一层。
+
+![虚构研究的总体：9 月 14 日基准的两节改了，四条判断要重看；四天以后，还有两条在等。](figures/readme/time-map-zh.png)
+
+- **从整体到一样东西。** 点一层，把它摊开。点一个点，走进它自己的网络：左边是它靠着的，右边是靠着它的。右侧一栏列出同样的关系，写明它是什么、为什么是这个样子、记在哪里、谁定的。按 `Esc` 退一步。
+- **直接看一样东西。** 加上判断编号、卡片路径或 `commitment:<id>`，例如 `ros map j-baseline-split`。
+- **时间从哪来。** 决定来自 `ros` 自己的记录。卡片以前的版本来自 Git，而 `personal_vault/` 默认不在 Git 里，除非你让它自成一个仓库（在里面运行 `git init`，以后随手提交）。没有这一步，图上只有你的决定和卡片现在的样子。
+- **哪些不画。** 标为 public 和 internal 的卡片会画出来。sensitive 的要你在自己的终端回答 `y` 才画，看完那一页就删掉；private 的只报个数。这一页不改任何东西，也不从网上加载内容，但上面有你的标题，要像对待卡片一样对待它。
+
+想让总体按主题分片，就在库的 `config/ros.json` 里用 `map_areas` 写明每片的名字和文件夹：`"map_areas": {"跟踪": ["01_knowledge/projects/tracking"], "论文": ["01_knowledge/papers"]}`。也可以请助手打开某样东西讲给你听，做法写在 [`skills/time-map`](../skills/time-map/SKILL.md)。
+
 ### 一条判断以另一条判断为前提
 
 有时一条判断成立，只因为前面一条成立：你选这个基线，是因为先前定了只比较中度遮挡。把前面那条判断写进依据，加前缀 `judgment:`：
@@ -761,7 +780,7 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 
 两种库里都没有命令会调用模型：`run` 只接受 `--executor copy_packet`。`start_researchos.py --mode personal-vault` 补建库里缺的文件夹并做一次体检，加 `--check` 只报告命令行工具能不能用。任务包、候选与会话记录只写进 `--root` 下的 `06_active_context/work_state/`。本仓库的 `.gitignore` 把这个文件夹排除在 Git 之外，`--init` 也会在新库里放一份；更早建的库如果自成 Git 仓库，要自己加上这一行。
 
-`ros` 有 13 个子命令。多数先跑一次边界检查，记在同一份账里；`receipt`、`propose rule`、`admit --rollback` 与 `collect --abandon` 不跑。只有 `admit` 会写你的卡片、承诺清单或规则：
+`ros` 有 14 个子命令。多数先跑一次边界检查，记在同一份账里；`receipt`、`propose rule`、`admit --rollback` 与 `collect --abandon` 不跑。只有 `admit` 会写你的卡片、承诺清单或规则：
 
 | 命令 | 做什么 |
 | --- | --- |
@@ -772,6 +791,7 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 | `decide` | 记下决定；`cancel` 与 `confirm` 只有你在自己的终端回答时才生效，`confirm` 可以一次给多个 id、只问一次；由助手转述的 `defer` 只记为代理转述，这一项照常列出，并打印要你在自己的终端运行的那一行 |
 | `answer` | 记下回答；每个选项都只有你在自己的终端回答时才生效；`satisfied` 与 `cancel` 会关闭这条请求；只有检查依据是研究者判断时才提供 `satisfied`，出厂规则里没有这样的检查 |
 | `state`、`context`、`rules`、`receipt` | 只读 |
+| `map` | 只读你的记录，在 `work_state/` 下画成一页并打开（[图上有什么](#把整体看成一张图)） |
 | `recheck` | 列出依据已变化的判断，按改动的来源分组；留有当时的文本或 Git 历史里有那个版本时，列出自所记版本以来改动的行；每组下面列出判断 id，以及仍成立时重新确认用的那一行（你自己的库是 `admit --reconfirm-source <来源>`，演示库是逐条的 `admit --reconfirm <判断 id>`）；`--card` 写出一张可勾选的卡 |
 | `run` | 写出供复制的任务包，拒绝所有 provider |
 | `collect` | 把任务包的回答收回为候选 |
