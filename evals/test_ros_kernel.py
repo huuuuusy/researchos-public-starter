@@ -1870,6 +1870,30 @@ class RosKernelTest(unittest.TestCase):
         self.assertFalse([row for row in self.ros("today")["completion"]["unfinished"]
                           if self.binding(row["issue_id"]).startswith("field:")])
 
+    def test_an_open_judgments_confirmation_follows_a_later_admission(self) -> None:
+        """A hand edit of the judgments line waits; an admission in a later session changes the line again. The next
+        `today` binds the item to the line as it now stands, so it can be confirmed, and once confirmed a further
+        admission opens nothing."""
+        path = "06_active_context/research-portfolio.md"
+        self.ros("today")
+        self.admit_alpha_candidate("first")
+        self.write(path, (self.tmp / path).read_text(encoding="utf-8").replace("- judgments: j-first", "- judgments: j-first, j-manual"))
+        self.ros("close")
+        fields = lambda: [row["short_id"] for row in self.ros("today")["completion"]["unfinished"]
+                          if self.binding(row["issue_id"]) == "field:alpha#judgments"]
+        self.assertEqual(len(fields()), 1)
+        self.admit_alpha_candidate("second")
+        self.ros("close")
+        waiting = fields()
+        self.assertEqual(len(waiting), 1)
+        self.ros("decide", waiting[0], "confirm", answer="y")
+        self.assertEqual(fields(), [])
+        self.ros("close")
+        self.ros("today")
+        self.admit_alpha_candidate("third")
+        self.ros("close")
+        self.assertEqual(fields(), [], "an admitted change is not a hand edit")
+
     def test_decide_confirms_several_field_changes_after_one_answer(self) -> None:
         self.ros("today")
         text = (self.tmp / "06_active_context/research-portfolio.md").read_text(encoding="utf-8")

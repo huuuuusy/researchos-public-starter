@@ -236,7 +236,8 @@ def _field_changes(ctx: "Context", started: dict, now: dict, session_id: str) ->
     Every judgment-class field with a value has a record pinning that value, so a change made between sessions
     is not lost because the next session started from it: a field with no record is opened, one whose latest
     record pins another value is refreshed (a cancelled one too, for another value only: she said no to this
-    one). `judgments` is left to admissions, which write it."""
+    one). `judgments` is left to admissions, which write it; only a confirmation of it that is still open is
+    refreshed, since an admission moves the line on and the old value could never be confirmed."""
     judged, facts, judgment_fields = [], [], ctx.write_class()["commitment_fields"]
     issues = ctx.boundary().states["issues"]
     for cid, fields in sorted(now["commitments"].items()):
@@ -246,8 +247,10 @@ def _field_changes(ctx: "Context", started: dict, now: dict, session_id: str) ->
             if fields.get(key) != before.get(key):
                 row = {"commitment_id": cid, "field": key, "before": before.get(key, ""), "after": value}
                 (judged if key in judgment_fields else facts).append(row)
-            elif key in judgment_fields and key != "judgments":
+            elif key in judgment_fields:
                 record = issues.get(digest([f"field:{cid}#{key}", PURPOSE_VERSION]))
+                if key == "judgments" and (record is None or record["status"] not in OPEN_STATUSES):
+                    continue
                 if record is None and value or record and record["read_digest"] != _field_digest(cid, key, value):
                     label = "field.unrecorded" if record is None else "field.last_confirmed" if record["status"] == "resolved" else "field.last_recorded"
                     judged.append({"commitment_id": cid, "field": key, "before": t(ctx.lang, label), "after": value})
