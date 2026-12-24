@@ -11,10 +11,11 @@ decision : a lead item in mainline with no next step, or whose ``last_verified``
            ``stale_after_days``; and any item not closed that holds an open judgment item (a changed
            basis, an unconfirmed judgment block or judgment-class field, a set-aside option whose
            watched record changed), whatever its state: setting an item aside does not hide that its
-           judgment needs the researcher. An item whose deadline has come stays in today.
+           judgment needs the researcher. An item whose deadline has come stays in today. A written date that has
+           come (``written_date``) is listed here even when its card or judgment belongs to no item, or to a closed one.
 support  : support items in mainline. They are not listed in today; ``ros today`` folds them into
            one line and ``--all`` expands them.
-Closed items are in neither. Only the ``deadline`` field is an external date. ``target_date`` orders, and a
+Closed items are otherwise in neither. Only the ``deadline`` field is an external date. ``target_date`` orders, and a
 waiting item's full target_date (a public result day) keeps it from going stale before that day.
 """
 
@@ -23,6 +24,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from .judgments import iso_date
 from .messages import t
 from .rules import awaiting_result, relayed_only, verified_age
 
@@ -30,6 +32,7 @@ INVESTED = "mainline"
 DEADLINE_SOON_DAYS = 7  # a deadline this close shows its day count on the Today line
 # Items about a judgment: they surface under decision whatever the item's state.
 JUDGMENT_RULES = ("basis_recheck", "confirm_judgment_change", "field_confirmation", "revisit_when")
+WRITTEN_DATE = "written_date"  # a day somebody wrote to look again: it surfaces under decision wherever it belongs
 
 
 def _visible(state: dict, today: date) -> bool:
@@ -106,13 +109,9 @@ def _items(result, config: dict, today: date, only_commitment: str) -> dict:
     return grouped
 
 
-def _date(commitment, key: str) -> date | None:
-    """A YYYY-MM-DD field of the commitment; anything else (``2026-12``, words) is no date."""
-    value = commitment.get(key)
-    try:
-        return date.fromisoformat(value) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) else None
-    except ValueError:
-        return None
+def _split_dated(items: list) -> tuple:
+    """(items whose written date has come, the others)."""
+    return [row for row in items if row["rule_id"] == WRITTEN_DATE], [row for row in items if row["rule_id"] != WRITTEN_DATE]
 
 
 def priority_rank(commitment) -> int:
@@ -141,11 +140,15 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
         items = grouped.get(cid, [])
         state = commitment.state
         if state == "closed":
+            due, items = _split_dated(items)
+            if due:
+                decision_rows.append({"commitment_id": cid, "commitment_title": commitment.title, "state": state, "reasons": ["date"],
+                                      "items": due, "deadline": "", "target_date": "", "_rank": priority_rank(commitment)})
             if items:
                 elsewhere.append({"commitment_id": cid, "commitment_title": commitment.title, "state": state, "items": items,
                                   "deadline": "", "target_date": "", "_rank": priority_rank(commitment)})
             continue
-        deadline, target = _date(commitment, "deadline"), _date(commitment, "target_date")
+        deadline, target = iso_date(commitment.get("deadline")), iso_date(commitment.get("target_date"))
         responsibility = commitment.get("responsibility").lower()
         lead_mainline = state == INVESTED and responsibility == "lead"
         reasons = []
@@ -155,6 +158,8 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
             reasons.append("stale")
         if any(row["rule_id"] in JUDGMENT_RULES for row in items):
             reasons.append("judgment")
+        if any(row["rule_id"] == WRITTEN_DATE for row in items):
+            reasons.append("date")
         group = {"commitment_id": cid, "commitment_title": commitment.title, "state": state,
                  "responsibility": responsibility, "priority": commitment.get("priority"),
                  "deadline": deadline.isoformat() if deadline else "",
@@ -173,13 +178,19 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
             support_rows.append(group)
         elif items:
             elsewhere.append(group)
+    due, network = _split_dated(grouped.get("", []))
+    for cid in sorted(set(grouped) - set(snapshot.commitments) - {""}):  # named on the card, gone from the portfolio
+        due += _split_dated(grouped[cid])[0]
+    if due:
+        decision_rows.append({"commitment_id": "", "commitment_title": t(config.get("language", "zh-CN"), "today.no_commitment"),
+                              "reasons": ["date"], "items": due, "deadline": "", "target_date": "", "_rank": 10**3})
     order = lambda g: (g["_rank"], g["deadline"] or "9999", g["target_date"] or "9999", g["commitment_id"])
     for rows in (today_rows, decision_rows, support_rows, elsewhere):
         rows.sort(key=order)
         for group in rows:
             group.pop("_rank", None)
     return {"today": today_rows, "decision": decision_rows, "support": support_rows, "needs_review": elsewhere,
-            "network": grouped.get("", []), "total_open": sum(len(rows) for rows in grouped.values())}
+            "network": network, "total_open": sum(len(rows) for rows in grouped.values())}
 
 
 def waiting_on_triggers(result, only_commitment: str = "") -> list:

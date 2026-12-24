@@ -19,12 +19,12 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from researchos_kernel.judgments import Judgment, parse_judgments, strip_judgments, without_judgments
+from researchos_kernel.judgments import Judgment, iso_date, parse_judgments, strip_judgments, without_judgments
 from researchos_kernel.messages import t
 
 # Soul §4: a source without a sensitivity label is an unrecognized level, so it is not delivered as internal.
 UNLABELED = "unlabeled"
-CACHE_SCHEMA = "researchos-ros-snapshot-cache-v5"  # v2 containment and episode fields; v3 closure receipt; v4 unlabeled sensitivity; v5 basis version
+CACHE_SCHEMA = "researchos-ros-snapshot-cache-v6"  # v2 containment and episode fields; v3 closure receipt; v4 unlabeled sensitivity; v5 basis version; v6 status and review date
 ITEM_FIELD = re.compile(r"^- ([a-z0-9_]+):[ \t]*(.*)$", re.MULTILINE)
 RESPONSIBILITIES = ("lead", "support")
 # The fact-class commitment fields (09_templates/data_contracts/researchos-write-class-v1.json, "fact"). A basis on a
@@ -47,6 +47,8 @@ class Node:
     episode_state: str = ""      # frontmatter `episode_state:`; empty means this is not an episode
     interface: bool = False      # frontmatter `interface: true`: citable from another scope
     basis_version: str = ""      # the version a basis pins: admitting a judgment into the card leaves it as it is
+    status: str = ""             # frontmatter `status:`
+    review_date: str = ""        # frontmatter `review_date:`, the day somebody wrote to look at this card again
     closure_receipt: str = ""    # frontmatter `episode_closure_receipt:`; written only by ros admit
 
 
@@ -69,12 +71,8 @@ class Commitment:
 
     def due_date(self) -> date | None:
         for key in ("deadline", "target_date"):
-            value = self.get(key)
-            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-                try:
-                    return date.fromisoformat(value)
-                except ValueError:
-                    continue
+            if due := iso_date(self.get(key)):
+                return due
         return None
 
     def judgment_ids(self) -> list:
@@ -180,6 +178,10 @@ class Snapshot:
                     owner = commitment.id
             return owner
         return ""
+
+    def commitment_for_card(self, ref: str) -> str:
+        """The first commitment a card belongs to (``card_rows``), or ""."""
+        return next(iter(card_rows(self, [ref])[0]["commitments"]), "")
 
     def changed_after(self, source: str, verified: date) -> str:
         """The day ``source`` (a file, or the newest file under a directory) last changed, when that is
@@ -458,6 +460,9 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
                 continue
             scalars, relations, body = split_frontmatter(text)
             found, found_problems = parse_judgments(text, relative)
+            review_date = str(scalars.get("review_date") or "").strip()
+            if review_date and not iso_date(review_date):  # it would remind nobody, and look as if it did
+                found_problems += (f"{relative}: review_date is not a YYYY-MM-DD day: {review_date}",)
             entry = {
                 "stat": key, "file_sha": hashlib.sha256(raw).hexdigest(),
                 "version": sha256_text(_strip_relations(strip_judgments(text))),
@@ -466,6 +471,8 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
                 "sensitivity": str(scalars.get("sensitivity") or UNLABELED).lower(),
                 "declared_scope": str(scalars.get("scope") or "").strip(),
                 "episode_state": str(scalars.get("episode_state") or "").strip().lower(),
+                "status": str(scalars.get("status") or "").strip().lower(),
+                "review_date": review_date,
                 "closure_receipt": str(scalars.get("episode_closure_receipt") or "").strip(),
                 "interface": str(scalars.get("interface") or "").strip().lower() in {"true", "yes"},
                 "relations": relations, "judgments": [j.to_dict() for j in found], "problems": list(found_problems),
@@ -479,6 +486,7 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
             relations=entry["relations"], declared_scope=entry.get("declared_scope", ""),
             episode_state=entry.get("episode_state", ""), interface=bool(entry.get("interface", False)),
             closure_receipt=entry.get("closure_receipt", ""), basis_version=entry["basis_version"],
+            status=entry["status"], review_date=entry["review_date"],
         )
         for data in entry["judgments"]:
             judgment = Judgment.from_dict(data)

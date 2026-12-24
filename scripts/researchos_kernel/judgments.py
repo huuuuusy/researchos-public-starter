@@ -17,8 +17,10 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass, field
+from datetime import date
 
 START = re.compile(r"^>\s*\[!judgment\]\s*([A-Za-z0-9][A-Za-z0-9._-]{0,120})\s*$")
+DAY_LIKE = re.compile(r"20\d\d\s*[-/.年]\s*\d")  # a day somebody meant, however it is written
 KEY_LINE = re.compile(r"^>\s*([^:：]{1,20})[:：]\s*(.*)$")
 REF = re.compile(r"^(?P<ref>[^@\s]+?)(?:@(?P<version>[0-9a-f]{7,64}))?$")
 SPLIT = re.compile(r"\s*(?:·|、|，|；|,|;)\s*")
@@ -40,6 +42,14 @@ LABELS_ZH = (("conclusion", "结论"), ("basis", "依据"), ("conditions", "适�
              ("rejected", "放弃的选项"), ("changes", "改了"), ("revisit", "重看"), ("commitment", "承诺"), ("confirmed", "确认"), ("status", "状态"))
 LABELS_EN = (("conclusion", "Conclusion"), ("basis", "Basis"), ("conditions", "Conditions"),
              ("rejected", "Rejected"), ("changes", "Changes"), ("revisit", "Revisit"), ("commitment", "Commitment"), ("confirmed", "Confirmed"), ("status", "Status"))
+
+
+def iso_date(value: str) -> date | None:
+    """A YYYY-MM-DD day; anything else (``2026-12``, words, a day that does not exist) is no date."""
+    try:
+        return date.fromisoformat(value.strip()) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()) else None
+    except ValueError:
+        return None
 
 
 @dataclass(frozen=True)
@@ -79,6 +89,11 @@ class Judgment:
         return revisit_parts(self.fields.get("revisit", ""))
 
     @property
+    def revisit_date(self) -> date | None:
+        """The day the 重看 field ends with (``<condition> · 2027-03-01``), or None when it names a record."""
+        return iso_date(self.fields.get("revisit", "").rpartition("·")[2])
+
+    @property
     def changes(self) -> tuple:
         """(earlier judgment ids, whole) of ``改了：<id>[、<id>] · 全部|一处 · <what changed and why>``: whole is True
         when this judgment replaces them, False when only part of them changed, None when the line does not read."""
@@ -116,8 +131,10 @@ def parse_basis(value: str, unmatched: list | None = None) -> tuple:
 def revisit_parts(value: str) -> tuple:
     """(condition, record) of ``重看：<condition> · <ref@version>`` (probe C, 12-13): what change would make a
     set-aside option worth another look, and the record where the researcher writes whether it holds.
-    The record is None when the field names none it can follow."""
+    The record is None when the field names none it can follow, as when it ends with a day (``revisit_date``)."""
     condition, _, last = value.rpartition("·")
+    if iso_date(last):
+        return condition.strip() or value.strip(), None
     match = REF.match(last.strip().strip("`"))
     if condition.strip() and match:
         return condition.strip(), BasisRef(match.group("ref"), match.group("version") or "")
@@ -169,6 +186,9 @@ def parse_judgments(text: str, path: str) -> tuple:
             id=judgment_id, path=path, line=index + 1, fields=fields,
             basis=basis, block_hash=block_hash(block), raw="\n".join(block),
         ))
+        ending = fields.get("revisit", "").rpartition("·")[2]
+        if DAY_LIKE.search(ending) and "/" not in ending.partition("20")[0] and not judgments[-1].revisit_date:
+            problems.append(f"{path}:{index + 1}: judgment {judgment_id} revisit does not end in · YYYY-MM-DD, so that day reminds nobody: {ending.strip()}")
         index = cursor
     return tuple(judgments), tuple(problems)
 

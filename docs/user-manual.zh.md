@@ -279,7 +279,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    它会在「待判断」下面列出依赖这张卡的判断，告诉你是哪张卡变了，并给出三个选项。示例库里的输出是这样的；你的判断 id 和编号会不同，下面命令里的 `j-occlusion-scope` 和 `b5d4e33c7c` 都换成你的 `today` 打印的：
 
    ```text
-   待判断（1 项承诺：主责推进中但没有下一步或核实已过期，或有判断事项等你处理）
+   待判断（1 组：主责推进中但没有下一步或核实已过期，有判断事项等你处理，或写明的日子到了）
      ■ 遮挡迁移论文  ［判断待处理］
        · [b5d4e33c7c] 判断「先在遮挡条件下比较 A 和 B，暂不扩大数据集。」的依据变了
            依据已变化：示例遮挡基准（虚构）（01_knowledge/papers/example-benchmark.md）
@@ -645,7 +645,7 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 
 7. **备份。** `personal_vault/` 不在 Git 里，你要自己备份它（复制整个文件夹，或放进你自己的私人备份）：删掉的判断块或卡片没法从本仓库恢复。想给库做版本管理，就另建一个没有公开远程的私人仓库副本，并在那个副本的 `.gitignore` 里删掉 `personal_vault/`。无论哪种做法，都用同样的 `personal_vault/` 布局。
 
-8. **决定「今日」列什么。** `today` 只从承诺清单推出「今日」：所有主责（`lead`）、推进中（`mainline`）的承诺，加上 `deadline`（`YYYY-MM-DD` 日期）已到或已过的未关闭承诺，按 `priority` 排序。推进中的协作（`support`）承诺折成一行，`today --all` 展开；「待判断」收主责承诺里没有 `next_step` 或 `last_verified` 已过期的，以及等你处理的判断。想改变列出的内容，就改承诺清单里的 `state`、`priority`、`next_step` 或 `deadline`；哪件事什么时候做，始终由你定。
+8. **决定「今日」列什么。** `today` 只从承诺清单推出「今日」：所有主责（`lead`）、推进中（`mainline`）的承诺，加上 `deadline`（`YYYY-MM-DD` 日期）已到或已过的未关闭承诺，按 `priority` 排序。推进中的协作（`support`）承诺折成一行，`today --all` 展开；「待判断」收主责承诺里没有 `next_step` 或 `last_verified` 已过期的、等你处理的判断，以及写明的日期已到的卡片和判断。想改变列出的内容，就改承诺清单里的 `state`、`priority`、`next_step` 或 `deadline`；哪件事什么时候做，始终由你定。
 
 ### 你应该看到什么
 
@@ -707,6 +707,8 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 
 `admit` 会像钉住依据一样钉住这一节。这一节变了，`today` 会列出一项，说被搁置的方案也许值得重看。它只是提议，什么都不会自动恢复。仍要搁置，就在自己的终端运行 `ros admit --reconfirm <判断 id>`，它会重新钉住这一节；改了主意，就照附录 B 替换这条判断。这一项还开着时删掉 `重看` 一行，不会悄悄关掉它：`today` 会在「待你回答的问题」下问你，确认不再需要时用 `ros answer <问题 id> cancel --reason "…"` 回答。找不到的小节不提议。
 
+等的是某一天而不是某处变化时，把小节换成日期：`> 重看：数据授权到期 · 2027-03-01`。从那天起，`today` 在「待判断」里列出这条判断。卡片也一样，在文件头写 `review_date: 2027-03-01`。卡片写上以后的日期、标成 `completed` 或归档，这一项就关闭；标成 `reference`、`closed`、`superseded`、`withdrawn` 或 `archived` 的卡片也不提醒。判断在自己的终端用 `ros decide <编号> defer --until <日期>` 推后；如果直接改判断块里的日期，再用 `ros admit --confirm` 确认这次改动。两者都可以用 `ros decide <编号> cancel --reason "…"` 不再提醒这个日期。只有你按 `YYYY-MM-DD` 写下的日期会提醒，多久没更新不会。
+
 ### 一条判断改了先前的一条
 
 新判断改动了你已有的一条时，用 `改了` 一行写清：先前那条的 id，改的是 `全部` 还是 `一处`，哪里变了、为什么。几条 id 之间用顿号隔开。
@@ -763,7 +765,7 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 
 | 命令 | 做什么 |
 | --- | --- |
-| `today` | 开启会话，列出变化与待处理事项。「今日」列出主责推进中的承诺和 `deadline` 已到的承诺，推进中的协作承诺折成一行、`--all` 展开；「待判断」列出没有下一步或核实已过期的主责承诺，以及有判断等你处理的承诺 |
+| `today` | 开启会话，列出变化与待处理事项。「今日」列出主责推进中的承诺和 `deadline` 已到的承诺，推进中的协作承诺折成一行、`--all` 展开；「待判断」列出没有下一步或核实已过期的主责承诺，有判断等你处理的承诺，以及写明的日期已到的卡片和判断 |
 | `close` | 结束会话：这次变了什么、还有什么没处理，以及已接受、已拒绝和尚未决定的候选；范围一行在其中有非零项时显示，或加 `--all` 显示 |
 | `propose judgment`、`episode-close`、`rule` | 登记候选 |
 | `admit` | 接受、重新确认、确认、定为历史或撤销，见上文；库本身是一个 Git 仓库时，加 `--commit` 还会为写入的文件做一次小提交；默认的 `personal_vault/` 放在本仓库里、被 Git 忽略，在那里文件照常写入，`ros` 会说明没有提交 |

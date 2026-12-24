@@ -1,0 +1,48 @@
+{
+  "schema_id": "researchos-task-extension-v2",
+  "id": "written_date",
+  "version": "1.0.0",
+  "family": "time_elapsed",
+  "kind": "maintenance",
+  "evaluates": [
+    "judgments",
+    "nodes"
+  ],
+  "scope_selector": "own_scope",
+  "summary_zh": "写明的日子到了：判断块「重看」一栏末尾的日期，或卡片的 review_date。只按写明的日期提醒，多久没更新不算。",
+  "summary_en": "A written date has come: the date a judgment's Revisit field ends with, or a card's review_date. Only a written date reminds; how long a card has gone without an edit does not.",
+  "trigger": {
+    "when": "written_date_reached",
+    "covers": [
+      "judgment_revisit",
+      "card_review_date"
+    ]
+  },
+  "preserve": [
+    "all_content"
+  ],
+  "expect": {
+    "result": "decision",
+    "write_scope": [
+      "judgment_block:revisit",
+      "judgment_block:confirmed",
+      "card:review_date",
+      "card:status"
+    ]
+  },
+  "pre": {
+    "auto_start_max": "internal"
+  },
+  "executor": "script",
+  "resolver": "human",
+  "check": [
+    "written_date_ahead_or_subject_finished"
+  ],
+  "budget": {
+    "model_runs": 0
+  },
+  "available_in": [
+    "private",
+    "public_starter"
+  ]
+}

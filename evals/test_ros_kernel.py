@@ -507,7 +507,7 @@ class RosKernelTest(unittest.TestCase):
                                  f.consequence, f.only_you, f.due_days, f.judgment_id])
             subjects = sorted({f.binding_key for f in findings.values()} | {"commitment:gamma", "commitment:nobody",
                               "judgment:nobody", "edge:01_knowledge/papers/edge.md|cites|01_knowledge/projects/beta.md"})
-            for rule_id in sorted(set(rules) - {"revisit_when"}):  # added 12-13 (probe C), pinned by its own tests
+            for rule_id in sorted(set(rules) - {"revisit_when", "written_date"}):  # added 12-13 and 12-24, pinned by their own tests
                 for subject in subjects:
                     result, why, code = rule_table.check(snapshot, config, rules[rule_id], subject, state, today)
                     rows.append([today.isoformat(), rule_id, subject, result, why])
@@ -910,6 +910,91 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(rule_table.check(snapshot, self.config(), rule, "judgment:j-park", {}, TODAY)[2], "no_record",
                          "那一节找不到：未知，不算变了")
         self.assertEqual(self.revisits(), [])
+
+    # -- written dates (12-24): one rule for the day a 重看 field ends with and a card's review_date --
+    def dated(self, today: date) -> list:
+        view = self.ros("today", today=today)
+        return [(g["commitment_id"], row) for g in view["decision"] for row in g["items"] if row["rule_id"] == "written_date"]
+
+    def due_card(self, extra: str = "review_date: 2026-10-03\n", path: str = "06_active_context/lease.md") -> str:
+        self.write(path, f"---\ntitle: Data licence\nupdated: 2020-01-01\n{extra}---\n# Data licence\n")
+        return path
+
+    def test_a_dated_revisit_is_proposed_from_that_day_and_not_before(self) -> None:
+        day, before = date(2026, 10, 3), date(2026, 10, 2)
+        self.write("draft.md", "> [!judgment] j-lease\n> 结论：Hold the field study\n> 依据：01_knowledge/projects/alpha.md\n"
+                   "> 放弃的选项：Run it now\n> 重看：the data licence ends · 2026-10-03\n")
+        self.ros("admit", self.ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.CARD)["candidates"][0])
+        block = self.boundary().snapshot.judgments["j-lease"]
+        self.assertEqual((block.revisit, block.revisit_date), (("the data licence ends", None), day), "日期不当成记录去钉")
+        self.assertEqual(self.dated(before), [], "日子没到：什么都不发生")
+        [(owner, row)] = self.dated(day)
+        self.assertEqual((owner, row["judgment_id"]), ("", "j-lease"), "不属于任何承诺也进待判断")
+        self.assertIn("the data licence ends", row["details"][0])
+        issue = row["issue_id"]
+        self.assertEqual([row[1:3] for row in self.causes("written_date")], [("opened", "time")], "到日子是时间造成的")
+        self.assertEqual([r["issue_id"] for _, r in self.dated(date(2026, 10, 9))], [issue], "之后每天都是同一项")
+        self.ros("admit", "--reconfirm", "j-lease", today=day, answer="y")
+        self.assertEqual(len(self.dated(day)), 1, "重确认依据不顺带关掉到期的重看")
+        self.ros("decide", row["short_id"], "defer", "--until", "2026-10-20", today=day, answer="y")
+        self.assertEqual(self.dated(date(2026, 10, 19)), [], "她推到以后：先不列")
+        self.assertEqual(len(self.dated(date(2026, 10, 20))), 1, "到了推后的日子再列")
+        self.ros("decide", row["short_id"], "cancel", "--reason", "settled", today=date(2026, 10, 20), answer="y")
+        self.assertEqual(self.dated(date(2026, 11, 20)), [], "她说不再提醒这个日期：不再打开")
+
+    def test_a_card_reminds_only_on_the_date_written_on_it(self) -> None:
+        day = date(2026, 10, 3)
+        path = self.due_card(extra="")
+        self.assertEqual(self.dated(day), [], "多年没更新，没写日期：不提醒")
+        self.due_card()
+        self.assertEqual(self.dated(date(2026, 10, 2)), [])
+        [(owner, row)] = self.dated(day)
+        self.assertEqual((owner, path in row["summary"], "Data licence" in row["summary"]), ("", True, False), "只给路径，不带出标题")
+        self.assertIn(path, self.run_ros("today", today=day, json_out=False)[1], "默认的 today 就看得到")
+        closing = {"换成以后的日期": lambda: self.due_card("review_date: 2027-01-01\n"),
+                   "标成完成": lambda: self.due_card("review_date: 2026-10-03\nstatus: completed\n"),
+                   "挪去归档": lambda: (self.tmp / path).unlink()}
+        for why, close in closing.items():
+            self.due_card()
+            [(_, row)] = self.dated(day)
+            close()
+            self.assertEqual(self.dated(day), [], why)
+            self.assertEqual(self.boundary(day).states["issues"][row["issue_id"]]["status"], "resolved", why)
+        self.due_card()
+        [(_, row)] = self.dated(day)
+        self.due_card(extra="")
+        state = self.boundary(day).states["issues"][row["issue_id"]]
+        self.assertEqual(state["status"], "open", "只删掉日期不算看过：留着等处理")
+
+    def test_a_due_card_is_listed_under_its_commitment_even_a_closed_one(self) -> None:
+        day = date(2026, 10, 3)
+        self.due_card("review_date: 2026-10-03\ncommitment: beta\n")
+        self.assertEqual([owner for owner, _ in self.dated(day)], ["beta"])
+        path = self.tmp / self.config()["portfolio"]
+        text = path.read_text(encoding="utf-8")
+        at = text.index("- id: beta\n")
+        path.write_text(text[:at] + text[at:].replace("- state: waiting", "- state: closed", 1), encoding="utf-8")
+        self.assertEqual([owner for owner, _ in self.dated(day)], ["beta"], "承诺关了，写明的日子照样提醒")
+
+    def test_a_dated_revisit_without_a_rejected_option_or_a_known_commitment_still_reminds(self) -> None:
+        self.write("06_active_context/note.md", "---\ntitle: Note\n---\n# Note\n\n> [!judgment] j-bare\n> 结论：Hold it\n"
+                   "> 依据：01_knowledge/projects/alpha.md\n> 承诺：renamed-away\n> 重看：2026-10-03\n")
+        self.due_card("review_date: 2026-10-03\ncommitment: renamed-away\n")
+        self.assertEqual([owner for owner, _ in self.dated(date(2026, 10, 3))], ["", ""])
+
+    def test_a_revisit_day_that_cannot_be_read_is_reported(self) -> None:
+        card = "---\ntitle: Note\n---\n# Note\n\n> [!judgment] j-odd\n> 结论：Hold it\n> 依据：01_knowledge/projects/alpha.md\n> 重看：{}\n"
+        for value, odd in (("licence ends · 2026-10-03。", True), ("licence ends · 2026/10/03", True), ("licence ends，2026-10-03", True),
+                           ("licence ends · 2026年10月3日", True), ("licence ends · 2026-10-03", False),
+                           ("protocol final · 06_active_context/plan-2026-10-03.md#Protocol", False)):
+            self.write("06_active_context/note.md", card.format(value))
+            self.assertEqual(any("j-odd revisit" in row for row in self.boundary().problems), odd, value)
+
+    def test_a_review_date_that_cannot_be_read_is_reported(self) -> None:
+        self.due_card("review_date: after feedback\n")
+        problems = self.boundary().problems
+        self.assertTrue(any("lease.md: review_date" in row for row in problems), problems)
+        self.assertEqual(self.dated(date(2030, 1, 1)), [])
 
     def on_commitments(self, *blocks: tuple) -> None:
         """Judgments resting on commitments, each (id, basis line), confirmed at the terminal."""
@@ -4122,7 +4207,7 @@ class RosKernelTest(unittest.TestCase):
         line = next(row for row in text.splitlines() if row.startswith("This session: "))
         self.assertTrue(line.startswith(f"This session: {len(unfinished)} open item(s) to do ({rest} of them not shown "
                                         "today, in Beta Survey; ros today --all lists them), "), line)
-        self.assertIn(f"To decide ({len(view['decision'])} commitment(s): ", text, "the heading counts commitments")
+        self.assertIn(f"To decide ({len(view['decision'])} group(s): ", text, "the heading counts groups")
         self.assertNotIn("not counted in this session", line, "a clause with nothing to report stays out")
         everything = self.run_ros("today", "--all", json_out=False, lang="en")[1]
         self.assertIn("; not counted in this session: 0 open outside it (in other commitments, or on cards added "
@@ -4131,7 +4216,7 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("Not known yet (counted in open items): 0 that more evidence can settle, ", everything)
         zh = self.run_ros("today", json_out=False, lang="zh-CN")[1]
         self.assertIn(f"本次会话：待办 {len(unfinished)} 条（其中 {rest} 条今天没有展开，在Beta Survey里；ros today --all 会列出）", zh)
-        self.assertIn(f"待判断（{len(view['decision'])} 项承诺：", zh)
+        self.assertIn(f"待判断（{len(view['decision'])} 组：", zh)
 
     def test_replacing_a_judgment_by_hand_names_its_field_confirmation_and_settles_the_candidate(self) -> None:
         """Option B after a source change, in the public starter: the judgments line edited by hand is a
@@ -4259,11 +4344,11 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(self.decision_ids(view), {"alpha": "paused"})
         group = view["decision"][0]
         self.assertIn("basis_recheck", [row["rule_id"] for row in group["items"]])
-        self.assertIn("To decide (1 commitment(s): a lead item in mainline with no next step or an overdue verification, "
-                      "or with a judgment item waiting on you)\n  ■ Alpha Paper  [parked, due in 2 day(s), judgment waiting]\n", text)
+        self.assertIn("To decide (1 group(s): a lead item in mainline with no next step or an overdue verification, "
+                      "a judgment item waiting on you, or a written date that has come)\n  ■ Alpha Paper  [parked, due in 2 day(s), judgment waiting]\n", text)
         self.assertIn('The basis of judgment "Do not extend the benchmark" changed', text)
         zh = self.run_ros("today", json_out=False, lang="zh-CN")[1]
-        self.assertIn("待判断（1 项承诺：主责推进中但没有下一步或核实已过期，或有判断事项等你处理）\n"
+        self.assertIn("待判断（1 组：主责推进中但没有下一步或核实已过期，有判断事项等你处理，或写明的日子到了）\n"
                       "  ■ Alpha Paper  ［搁置、截止还有 2 天、判断待处理］\n", zh)
         rest = [row for row in view["completion"]["unfinished"] if row["issue_id"] not in {r["issue_id"] for r in group["items"]}]
         self.assertTrue(rest, "beta (waiting) still has items that today does not expand")

@@ -38,7 +38,7 @@ class RosDemoTest(unittest.TestCase):
         self.assertIn("is not confirmed yet", output)
         first = output.split("━━ 1.")[1].split("━━ 2.")[0]
         self.assertIn("; 2 open.", first, "the judgment and the talk's missing question, as in the README animation")
-        self.assertIn("To decide (1 commitment(s)", first)
+        self.assertIn("To decide (1 group(s)", first)
         self.assertNotIn("judgment-class field", output, "the fixture's own field values are not the reader's to confirm")
         self.assertIn('The basis of judgment "Compare A and B under occlusion first', output)
         self.assertIn("recorded as a confirmation after the fact, not an admission", output)

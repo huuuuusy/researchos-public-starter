@@ -11,6 +11,7 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 ### Added
 
 - `ros state --cards paper|project|person|talk` lists the cards of one kind with the maturity level, importance and version each card states, and the next step of the commitment it belongs to. What a card does not state is shown as not written.
+- A `Revisit` line can end with a date, and a card can carry `review_date`; `ros today` lists either under To decide from that day on, through one rule (`written_date`). How long a card has gone without an edit does not remind.
 - `ros context <card>` names the commitments the card belongs to.
 
 ### Changed

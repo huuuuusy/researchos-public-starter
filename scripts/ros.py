@@ -880,7 +880,8 @@ def _propose_rule(ctx: Context, args) -> int:
     """A rule revision is a candidate like any other (Soul §6, HJ-5b): the revised descriptor plus its
     scope, the sessions it comes from, counterexamples, version, review date, retirement condition and
     rollback target. Nothing here changes a rule; the current rules keep running until admission."""
-    from researchos_kernel.rules import _violations, check_problems, delegation_problems, load_contract, load_registry
+    from researchos_kernel.rules import check_problems, delegation_problems, load_contract, load_registry
+    from researchos_kernel.descriptor_schema import violations
     from researchos_kernel.rule_evolution import RuleEvolutionError, build_rule_candidate
     if not args.file:
         raise SystemExit("propose rule needs --file <revision.json> with a descriptor and a revision record")
@@ -894,7 +895,7 @@ def _propose_rule(ctx: Context, args) -> int:
     contract, problems = load_contract(ctx.root, ROOT)
     if not contract:
         raise SystemExit("no rule contract to validate against: " + "; ".join(problems))
-    found = _violations(descriptor, contract) or check_problems(descriptor)
+    found = violations(descriptor, contract) or check_problems(descriptor)
     if found:
         raise SystemExit("the revised descriptor does not meet the current contract: " + "; ".join(found[:5]))
     reasons = delegation_problems(descriptor, write_class(ctx.root, ROOT))
@@ -949,7 +950,8 @@ def _admit_rule_revision(ctx: Context, args, candidate_id: str) -> int:
     that are running now: the candidate's descriptor is validated by the current contract, it must
     still revise the file it was proposed against, and no check it introduces takes part in its
     own adoption. The new version applies from the next session (Ver_{ε+1})."""
-    from researchos_kernel.rules import _violations, load_contract
+    from researchos_kernel.descriptor_schema import violations
+    from researchos_kernel.rules import load_contract
     from researchos_kernel.rule_evolution import normalize_rule_version
     payload = ctx.ledger.candidates()[candidate_id]["payload"]  # cmd_admit has refused a landed one
     relative, descriptor = payload["target"], payload["descriptor"]
@@ -972,7 +974,7 @@ def _admit_rule_revision(ctx: Context, args, candidate_id: str) -> int:
         if now_sha != payload.get("base_file_sha", ""):
             raise SystemExit(f"the rule changed since this revision was proposed; propose again: {relative}")
         contract, problems = load_contract(ctx.root, ROOT)
-        found = _violations(descriptor, contract) if contract else problems or ["no contract"]
+        found = violations(descriptor, contract) if contract else problems or ["no contract"]
         if found:
             raise SystemExit("the revision does not meet the current contract: " + "; ".join(found[:5]))
         new_text = json.dumps(descriptor, ensure_ascii=False, indent=2) + "\n"

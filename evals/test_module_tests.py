@@ -25,6 +25,7 @@ EXEMPT = {
     "researchos_kernel/atomic_files.py": "covered by test_filesystem_staging.py",
     "researchos_kernel/boundary.py": "covered by test_ros_kernel.py (the kernel's end-to-end suite) and test_scope_axis.py",
     "researchos_kernel/candidate_envelope.py": "covered by test_admission_state.py",
+    "researchos_kernel/descriptor_schema.py": "covered by test_ros_kernel.py (descriptors that break the contract are refused)",
     "researchos_kernel/judgments.py": "covered by test_ros_kernel.py",
     "researchos_kernel/ledger.py": "covered by test_requirement_ledger.py and test_ros_kernel.py",
     "researchos_kernel/messages.py": "covered by test_ros_kernel.py",

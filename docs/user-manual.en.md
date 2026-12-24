@@ -279,7 +279,7 @@ The story below comes from the example: the Example Occlusion Benchmark publishe
    Under "To decide" it lists the judgment that depends on this card, says which card changed and gives three options. In the example vault the output looks like this; your judgment id and item id will differ, so replace `j-occlusion-scope` and `b5d4e33c7c` in the commands below with the ones your `today` prints:
 
    ```text
-   To decide (1 commitment(s): a lead item in mainline with no next step or an overdue verification, or with a judgment item waiting on you)
+   To decide (1 group(s): a lead item in mainline with no next step or an overdue verification, a judgment item waiting on you, or a written date that has come)
      ■ Occlusion Transfer Paper  [judgment waiting]
        · [b5d4e33c7c] The basis of judgment "Compare A and B under occlusion first; do not enlarge the dataset yet." changed
            Basis changed: Example Occlusion Benchmark (fictional) (01_knowledge/papers/example-benchmark.md)
@@ -645,7 +645,7 @@ After about a month the vault holds enough material, and three things are worth 
 
 7. **Back up.** Because `personal_vault/` is not in Git, back it up yourself (copy the folder, or keep it in your own private backup): a deleted judgment block or card cannot be restored from this repository. If you want version control for the vault, keep a private copy of the repository instead, with no public remote, and remove `personal_vault/` from that copy's `.gitignore`. The `personal_vault/` layout is the same either way.
 
-8. **Decide what Today shows.** `today` derives Today from the commitment list alone: every `lead` commitment in `mainline`, plus any open commitment whose `deadline` (a `YYYY-MM-DD` date) is today or past, ordered by `priority`. `support` commitments in `mainline` fold into one line that `today --all` expands, and "To decide" collects lead commitments with no `next_step` or an overdue `last_verified`, plus judgments waiting on you. To change what shows up, edit `state`, `priority`, `next_step` or `deadline` in the commitment list; what gets done when is always your decision.
+8. **Decide what Today shows.** `today` derives Today from the commitment list alone: every `lead` commitment in `mainline`, plus any open commitment whose `deadline` (a `YYYY-MM-DD` date) is today or past, ordered by `priority`. `support` commitments in `mainline` fold into one line that `today --all` expands, and "To decide" collects lead commitments with no `next_step` or an overdue `last_verified`, judgments waiting on you, and cards or judgments whose written date has come. To change what shows up, edit `state`, `priority`, `next_step` or `deadline` in the commitment list; what gets done when is always your decision.
 
 ### What you should see
 
@@ -707,6 +707,8 @@ When you set an option aside, you can say what would make it worth another look 
 
 `admit` pins that section as it pins a basis. When the section changes, `today` lists one item saying the set-aside option may be worth another look. It only proposes: nothing resumes by itself. If you still want it set aside, run `ros admit --reconfirm <judgment id>` in your own terminal, which pins the section again; if you change your mind, replace the judgment as in Appendix B. Deleting the `Revisit` line while its item is open does not close the item quietly: `today` asks about it under "Questions for you", and you answer `cancel` with `ros answer <question id> cancel --reason "…"` once you no longer need it. A section that cannot be found proposes nothing.
 
+When you are waiting for a day rather than for a change, write the day instead of the section: `> Revisit: the data licence ends · 2027-03-01`. `today` lists the judgment under "To decide" from that day on. A card takes the same kind of reminder from `review_date: 2027-03-01` in its header. A card's item closes when you write a later date, or mark the card `completed` or archive it; a card marked `reference`, `closed`, `superseded`, `withdrawn` or `archived` does not remind either. For a judgment, `ros decide <id> defer --until <date>` in your own terminal puts it off; if you edit the date in the block instead, confirm the edit with `ros admit --confirm`. For both, `ros decide <id> cancel --reason "…"` drops that date. Only a date you wrote, as `YYYY-MM-DD`, reminds you. How long a card has gone without an edit does not.
+
 ### A judgment that changes an earlier one
 
 When a new judgment changes one you already hold, say so on a `Changes` line: the earlier judgment's id, whether `all` or only `part` of it changed, and what changed and why. Separate several ids with commas.
@@ -763,7 +765,7 @@ In both, no command calls a model: `run` accepts only `--executor copy_packet`. 
 
 | Command | What it does |
 | --- | --- |
-| `today` | Opens a session and lists changes and open requests. Today lists lead commitments in `mainline` and any whose `deadline` has come; support commitments fold into one line that `--all` expands. To decide lists lead commitments with no next step or an overdue verification and those with a judgment waiting on you |
+| `today` | Opens a session and lists changes and open requests. Today lists lead commitments in `mainline` and any whose `deadline` has come; support commitments fold into one line that `--all` expands. To decide lists lead commitments with no next step or an overdue verification those with a judgment waiting on you, and written dates that have come |
 | `close` | Ends the session: what changed, what is still open, and the candidates accepted, declined or still undecided; the scope line is printed when something in it is not zero, or with `--all` |
 | `propose judgment`, `episode-close`, `rule` | Registers a candidate |
 | `admit` | Accepts, reconfirms, confirms, keeps as history or undoes, as described above; `--commit` also makes one small Git commit of the written file, when the vault is its own Git repository; the default `personal_vault/` inside this repository is ignored by Git, so there the file is written and `ros` says it was not committed |

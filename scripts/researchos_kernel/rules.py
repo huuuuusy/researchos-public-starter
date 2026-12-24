@@ -9,12 +9,12 @@ A rule only emits *findings*; the boundary turns findings into requirements.
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from .judgments import _basis_rows, relayed_only
+from .descriptor_schema import violations
+from .judgments import _basis_rows, iso_date, relayed_only
 from .ledger import digest
 from .messages import t
 
@@ -32,6 +32,8 @@ def time_triggered(rule: dict) -> bool:
 
 # Consequence by dependency distance to an active commitment (plan v4 §5, filter layer).
 TOUCHES_JUDGMENT, TOUCHES_NEXT_STEP, TOUCHES_BASIS, UNRELATED = 1.0, 0.7, 0.3, 0.0
+# A card in one of these states is over: a review date it still carries reminds nobody.
+FINISHED = frozenset({"archived", "closed", "completed", "reference", "superseded", "withdrawn"})
 
 
 @dataclass
@@ -84,60 +86,6 @@ def load_contract(root: Path, fallback_root: Path | None = None) -> tuple:
     return contract, []
 
 
-def _violations(value, schema: dict, where: str = "") -> list:
-    """The subset of JSON Schema the v2 contract declares. One owner for the descriptor shape."""
-    at = f" at {where}" if where else ""
-    if "const" in schema and value != schema["const"]:
-        return [f"{where or 'value'} must be {schema['const']!r}"]
-    if "enum" in schema and value not in schema["enum"]:
-        return [f"{where or 'value'} must be one of {sorted(schema['enum'])}"]
-    kind = schema.get("type")
-    if kind == "object":
-        if not isinstance(value, dict):
-            return [f"expected an object{at}"]
-        found = []
-        properties = schema.get("properties", {})
-        for key in schema.get("required", []):
-            if key not in value:
-                found.append(f"missing {key}{at}")
-        if schema.get("additionalProperties") is False:
-            for key in value:
-                if key not in properties:
-                    found.append(f"unknown field {key}{at}")
-        for key, item in value.items():
-            if key in properties:
-                found.extend(_violations(item, properties[key], f"{where}.{key}" if where else key))
-        return found
-    if kind == "array":
-        if not isinstance(value, list):
-            return [f"expected a list{at}"]
-        found = []
-        if len(value) < int(schema.get("minItems", 0)):
-            found.append(f"{where or 'value'} needs at least {schema['minItems']} item(s)")
-        if schema.get("uniqueItems") and len(value) != len({json.dumps(item, sort_keys=True) for item in value}):
-            found.append(f"{where or 'value'} must not repeat a value")
-        for index, item in enumerate(value):
-            found.extend(_violations(item, schema.get("items", {}), f"{where}[{index}]"))
-        return found
-    if kind == "string":
-        if not isinstance(value, str):
-            return [f"expected a string{at}"]
-        if len(value) < int(schema.get("minLength", 0)):
-            return [f"{where or 'value'} must not be empty"]
-        if "pattern" in schema and not re.match(schema["pattern"], value):
-            return [f"{where or 'value'} must match {schema['pattern']}"]
-        return []
-    if kind == "integer":
-        if isinstance(value, bool) or not isinstance(value, int):
-            return [f"expected an integer{at}"]
-        if "minimum" in schema and value < schema["minimum"]:
-            return [f"{where or 'value'} must be at least {schema['minimum']}"]
-        return []
-    if kind == "boolean" and not isinstance(value, bool):
-        return [f"expected a boolean{at}"]
-    return []
-
-
 def load_registry(root: Path, fallback_root: Path | None = None) -> tuple:
     """Return (descriptors_by_id, problems) for every declared descriptor, scope-independent.
 
@@ -154,7 +102,7 @@ def load_registry(root: Path, fallback_root: Path | None = None) -> tuple:
         except (OSError, json.JSONDecodeError) as error:
             problems.append(f"{path.name}: unreadable ({error})")
             continue
-        found = _violations(data, contract) or check_problems(data)
+        found = violations(data, contract) or check_problems(data)
         if found:
             problems.extend(f"{path.name}: {row}" for row in found)
             continue
@@ -455,13 +403,8 @@ def verified_age(commitment, today: date) -> tuple | None:
 def awaiting_result(commitment, today: date) -> bool:
     """A waiting item with a full YYYY-MM-DD target_date (a public result day) does not go stale before that
     day; from that day on the usual stale_after_days rule applies (v1.8)."""
-    target = commitment.get("target_date")
-    if commitment.state != "waiting" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", target):
-        return False
-    try:
-        return today < date.fromisoformat(target)
-    except ValueError:
-        return False
+    target = iso_date(commitment.get("target_date"))
+    return commitment.state == "waiting" and target is not None and today < target
 
 
 def _check_status(snapshot, config, rule, key, ledger_state, today):
@@ -593,6 +536,53 @@ def revisit_when(snapshot, config, rule, ledger_state, today: date) -> list:
     return findings
 
 
+def _check_written_date(snapshot, config, rule, key, ledger_state, today):
+    kind, _, rest = key.partition(":")
+    if kind == "judgment":
+        judgment = snapshot.judgments.get(rest)
+        if not judgment:
+            return UNKNOWN, "subject_absent", "subject_absent"
+        if judgment.historical:
+            return MET, "judgment kept as history: no revisit condition is watched", ""
+        if not judgment.fields.get("revisit"):
+            return UNKNOWN, "revisit_withdrawn", "revisit_withdrawn"
+        written = judgment.revisit_date
+    else:
+        node = snapshot.nodes.get(key)
+        if not node or node.status in FINISHED:  # a card moved elsewhere raises its own item at its new path
+            return MET, "the card is finished or no longer among the cards that are read", ""
+        written = iso_date(node.review_date)
+    if not written:
+        return UNKNOWN, "no readable written date", "no_date"
+    return (MET, f"the written date {written} is ahead", "") if written > today else \
+        (UNMET, f"the written date {written} has come", "")
+
+
+def written_date(snapshot, config, rule, ledger_state, today: date) -> list:
+    """Remind once when a date somebody wrote has come: the date a judgment's 重看 field ends with, or a card's
+    ``review_date``. How long a card has gone without an edit is no reason to remind."""
+    findings, lang = [], _lang(config)
+    for key in sorted(domain(snapshot, rule)):
+        if _check_written_date(snapshot, config, rule, key, ledger_state, today)[0] != UNMET:
+            continue
+        node, judgment = snapshot.nodes.get(key), None if key in snapshot.nodes else snapshot.judgments[key[9:]]
+        defer = (t(lang, "written.opt.later"), _defer(lang))
+        drop = (t(lang, "deadline.opt.status_quo"), f"ros decide {t(lang, 'ph.requirement')} cancel --reason {t(lang, 'ph.reason')}")
+        findings.append(Finding(
+            rule_id=rule["id"], rule_version=rule["version"], binding_key=key,
+            summary=t(lang, "written.card", path=key, date=node.review_date) if node else
+            t(lang, "written.judgment", title=judgment.conclusion or judgment.id, date=judgment.revisit_date),
+            read_set={"written": node.review_date if node else judgment.fields["revisit"]},  # a decision holds until this changes
+            commitment_id=snapshot.commitment_for_card(key) if node else snapshot.commitment_for_judgment(judgment),
+            consequence=TOUCHES_BASIS, judgment_id="" if node else judgment.id,
+            details=[] if node else [t(lang, "written.condition", condition=judgment.revisit[0]),
+                                     *([t(lang, "revisit.rejected", rejected=judgment.fields["rejected"])] if judgment.fields.get("rejected") else [])],
+            options=_options((t(lang, "written.opt.card"), t(lang, "written.opt.card.action", path=key)), drop) if node else
+            _options((t(lang, "revisit.opt.revise"), f"ros propose judgment --file {t(lang, 'ph.draft')} --target {t(lang, 'ph.target')}"), defer, drop),
+        ))
+    return findings
+
+
 def _check_confirmed(snapshot, config, rule, key, ledger_state, today):
     kind, _, rest = key.partition(":")
     judgment = snapshot.judgments.get(rest) if kind == "judgment" else None
@@ -671,6 +661,8 @@ def domain(snapshot, rule: dict) -> set:
 
 def subject_version(snapshot, key: str) -> str:
     """The version of a requirement's subject that a met check is evidence about ("" if gone)."""
+    if key in snapshot.nodes:
+        return snapshot.nodes[key].version
     kind, _, rest = key.partition(":")
     if kind == "judgment":
         judgment = snapshot.judgments.get(rest)
@@ -692,6 +684,7 @@ def subject_version(snapshot, key: str) -> str:
 EVALUATORS = {
     "basis_version_changed": (basis_recheck, _check_basis, "basis_versions_current"),
     "revisit_record_changed": (revisit_when, _check_revisit, "revisit_record_unchanged"),
+    "written_date_reached": (written_date, _check_written_date, "written_date_ahead_or_subject_finished"),
     "last_verified_older_than_stale_after_days": (status_verify, _check_status, "last_verified_within_stale_after_days"),
     "due_date_within_days": (deadline_warning, _check_deadline, "due_date_outside_window_or_commitment_inactive"),
     "judgment_block_without_admission_receipt": (confirm_judgment_change, _check_confirmed, "judgment_block_hash_admitted"),
