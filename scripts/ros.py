@@ -7,7 +7,8 @@
     ros propose episode-close --target <episode.md> --reason R
     ros propose rule --file <revision.json> [--reason R]   a rule revision, admitted only at the terminal
     ros admit <candidate> | --confirm <j> | --reconfirm <j> | --history <j> | --reconfirm-source <sources> | --card <file>
-    ros recheck [--card <file>]  changed bases grouped by source, with what changed; --card writes a card to tick
+    ros recheck [--all | --card <file>]  changed bases by source, active research first; --card writes a card to tick
+    ros recheck <card>#<sheet>  the settings the sides of a comparison ran with: what differs and is not on the sheet
         (recheck --card, admit --card and admit --reconfirm-source are refused under runtime_scope public_starter)
     ros admit --rollback <transaction>  undo one admitted write
     ros receipt <closure receipt id>  look up one episode closure receipt
@@ -1458,6 +1459,9 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
 
 
 def cmd_recheck(ctx: Context, args) -> int:
+    if args.sheet:
+        from researchos_adapters.comparison import compare_sides
+        return emit(args, *compare_sides(ctx.root, build_snapshot(ctx.root, ctx.config)[0], args.sheet, ctx.lang))
     result = ctx.boundary()
     kept_new = keep_texts(ctx.ledger, result.snapshot, result.snapshot.judgments.values())
     if args.card:
@@ -1467,7 +1471,8 @@ def cmd_recheck(ctx: Context, args) -> int:
             raise SystemExit(f"{card} exists and is not a re-check card; name another path")
         atomic_write_text(card, recheck_card(ctx.root, result, ctx.ledger, ctx.lang, ctx.today.isoformat()))
         return emit(args, {"card": str(card), "kept_new": kept_new}, str(card))
-    data, text = recheck_view(ctx.root, result, ctx.ledger, ctx.lang, copy_only=ctx.runtime_scope == "public_starter")
+    data, text = recheck_view(ctx.root, result, ctx.ledger, ctx.lang, ctx.config, copy_only=ctx.runtime_scope == "public_starter",
+                              everything=args.all)
     return emit(args, dict(data, kept_new=kept_new), text)
 
 
@@ -2150,8 +2155,10 @@ def main(argv=None) -> int:
     p = command("map")
     p.add_argument("target", nargs="?", default="", help="a judgment id, a card or commitment:<id>; without it, the overview")
     p.add_argument("--no-open", action="store_true", help="write the page without opening the browser")
-    command("recheck").add_argument("--card", nargs="?", const="auto", default="",
-                                    help="write a Markdown review card to tick (default: the runtime directory)")
+    p = command("recheck").add_mutually_exclusive_group()
+    p.add_argument("sheet", nargs="?", default="", help="<card>#<comparison sheet>: compare the settings its two sides ran with")
+    p.add_argument("--card", nargs="?", const="auto", default="", help="write a Markdown review card to tick (default: the runtime directory)")
+    p.add_argument("--all", action="store_true", help="also list judgments that belong to no active research")
     p = command("rules")
     p.add_argument("--check", action="store_true")
     p = command("receipt")

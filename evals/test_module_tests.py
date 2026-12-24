@@ -35,6 +35,7 @@ EXEMPT = {
     "researchos_kernel/triage.py": "covered by test_ros_kernel.py (`ros today` triage)",
     "researchos_adapters/change_view.py": "covered by test_ros_kernel.py (`ros today` change details, `ros recheck`, reconfirm by source)",
     "researchos_adapters/command_runner.py": "covered by test_command_runner_security.py",
+    "researchos_adapters/comparison.py": "covered by test_ros_kernel.py (`ros recheck <card>#<sheet>`)",
     "researchos_adapters/context_pack.py": "covered by test_ros_kernel.py (`ros context` and `ros run`)",
     "researchos_adapters/dispatch.py": "covered by test_provider_registry.py and test_ros_kernel.py (`ros run`)",
     "researchos_adapters/markdown_repo.py": "covered by test_ros_kernel.py and test_scope_axis.py",

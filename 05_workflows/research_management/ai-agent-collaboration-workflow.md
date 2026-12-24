@@ -70,6 +70,8 @@ Before running an experiment, or setting several results side by side, add a sec
 - **If two things change,** split the sheet in two, or group the runs and compare only within a group.
 - **What has been seen.** If related results were seen before the standard was set or changed, note this under the table.
 - **How to cite it.** A judgment that rests on the comparison names this section in its basis, with spaces removed, for example `01_knowledge/projects/tracking.md#Comparison:memorymodule`. If the standard changes later, `today` lists the judgment again.
+- **The two sides.** Each run saves the settings it really used as one JSON file, next to its results. Under the table, write "Sides: A `…`; B `…`", and name the settings in backticks in the line "What alone changes".
+- **Compare them.** When results come back, first run `python3 scripts/ros.py recheck <card>#<sheet>`. The assistant looks into any difference the sheet does not mention and adds it to the sheet; only the one it cannot explain goes to the researcher.
 
 When results come back, the first sentence says whether they support, partly support or do not support the prediction; then come the numbers, with their denominators. Write why it happened as several possible explanations, with the test that would tell them apart.
 

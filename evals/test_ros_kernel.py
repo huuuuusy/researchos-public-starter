@@ -1091,6 +1091,91 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual(self.ros("recheck")["judgments"], 0, "撤掉复核的判断只作历史，不再列出")
         self.assertEqual(self.ros("today")["basis_groups"], {"groups": 0, "judgments": 0})
 
+    # comparison sheets: what the two sides really ran with
+    def sheet(self, sides: str, changes: str = "`method`", english: bool = False) -> str:
+        row, line, name = ("What alone changes", "Sides: ", "Comparison: lost targets") if english else ("只换什么", "两边：", "对照单：跟丢次数")
+        self.write("01_knowledge/projects/track.md", f"---\ntitle: Track\n---\n# Track\n\n## {name}\n\n| 行 | 写什么 |\n| --- | --- |\n"
+                   f"| {row} | {changes} |\n\n" + (f"{line}{sides}\n" if sides else "") + "\n## Later\n\n两边：A `no.json`；B `no.json`\n")
+        return f"01_knowledge/projects/track.md#{name}"
+
+    def runs(self, **settings) -> None:
+        for name, value in settings.items():
+            self.write(f"runs/{name}.json", json.dumps({"method": name[0], "data": {"split": "v2"}, "batch": 8, "lr": 0.1, **value}))
+
+    def test_a_comparison_reports_the_batch_size_nobody_wrote_down(self) -> None:
+        self.runs(a={}, b={"batch": 4}, a2={}, b2={"batch": 4})
+        found = self.ros("recheck", self.sheet("A `runs/a.json`；B `runs/b.json`"))
+        self.assertEqual((found["named"], found["unnamed"], found["mixed"]), (["method"], ["batch"], []))
+        self.assertEqual(found["differences"]["batch"], [["8"], ["4"]])
+        # the real case: one result in two runs, the first images at 8 and the rest at 4
+        self.runs(b={}, b2={"method": "b", "batch": 4})
+        ref = self.sheet("A `runs/a.json`；B `runs/b.json` `runs/b2.json`")
+        self.assertEqual(self.ros("recheck", ref)["mixed"], ["batch"])
+        text = self.run_ros("recheck", ref, json_out=False, lang="zh-CN")[1]
+        self.assertIn("同一边的几次运行不一样：batch (8／8+4)", text)
+        named = self.ros("recheck", self.sheet("A `runs/a.json`；B `runs/b.json` `runs/b2.json`", "`method`，`batch`"))
+        self.assertEqual(named["mixed"], ["batch"], "有一段和另一边跑得一样，写在单子上也不算")
+        self.runs(b={"slice": "0:172"}, b2={"method": "b", "slice": "172:341"})
+        sides = "A `runs/a.json`；B `runs/b.json` `runs/b2.json`"
+        self.assertEqual(self.ros("recheck", self.sheet(sides))["mixed"], ["slice"])
+        self.assertEqual(self.ros("recheck", self.sheet(sides, "`method`；分两段跑 `slice`"))["mixed"], [], "写明分段跑，就不再报")
+
+    def test_a_fair_comparison_reports_nothing_beyond_the_sheet(self) -> None:
+        self.runs(a={}, b={"lr": 0.10}, c={}, a1={"seed": 1}, a2={"seed": 2}, b1={"seed": 1}, b2={"seed": 2})
+        found = self.ros("recheck", self.sheet("A `runs/a.json`；B `runs/b.json`；C `runs/c.json`"))
+        self.assertEqual([found[k] for k in ("named", "unnamed", "mixed", "unchanged", "moved")], [["method"], [], [], [], []])
+        self.assertEqual(found["differences"]["method"], [['"a"'], ['"b"'], ['"c"']], "多个取值逐个列出")
+        seeds = self.ros("recheck", self.sheet("A `runs/a1.json` `runs/a2.json`；B `runs/b1.json` `runs/b2.json`", "`method`；种子 `seed`"))
+        self.assertEqual((seeds["named"], seeds["mixed"]), (["method", "seed"], []), "两边用同一组种子，写了就不再报")
+
+    def test_a_comparison_whose_settings_cannot_be_read_is_not_a_pass(self) -> None:
+        self.runs(a={}, b={})
+        self.write("runs/list.json", "[1]")
+        for sides in ("A `runs/a.json`；B `runs/gone.json`", "A `runs/a.json`；B `runs/list.json`", "A `runs/a.json`", ""):
+            found = self.ros("recheck", self.sheet(sides))
+            self.assertEqual(found["status"], "not_comparable", sides)
+            self.assertIn("比不了", self.run_ros("recheck", self.sheet(sides), json_out=False, lang="zh-CN")[1])
+        self.assertIn("track.md#nothing", self.refusal("recheck", "01_knowledge/projects/track.md#nothing"))
+        self.assertIn("commitment:alpha", self.refusal("recheck", "commitment:alpha"))
+
+    def test_a_comparison_says_when_the_change_did_not_happen_or_a_file_moved_on(self) -> None:
+        self.runs(a={"method": "same"}, b={"method": "same", "data": {"split": "v3"}})
+        ref = self.sheet("A `runs/a.json`; B `runs/b.json`", english=True)
+        code, text, _ = self.run_ros("recheck", ref, json_out=False, lang="en")
+        self.assertIn("The sheet says it changes, the settings show no difference: method", text)
+        self.assertIn('Not on the sheet: data.split ("v2" / "v3")', text)
+        pinned = text.split("Sides: ")[1].strip()
+        ref = self.sheet(pinned, "`method`, `data`", english=True)
+        self.assertNotIn("replace that line", self.run_ros("recheck", ref, json_out=False, lang="en")[1])
+        self.assertEqual((self.ros("recheck", ref)["moved"], self.ros("recheck", ref)["unnamed"]), ([], []))
+        self.runs(b={})
+        self.assertEqual(len(self.ros("recheck", ref)["moved"]), 1)
+        self.assertIn("replace that line", self.run_ros("recheck", ref, json_out=False, lang="en")[1])
+
+    def test_recheck_lists_active_research_first_and_folds_the_rest(self) -> None:
+        def judge(name: str, basis: str, owner: str = "") -> None:
+            pin = self.boundary().snapshot.resolve(basis)[1][:8]
+            self.write(f"01_knowledge/papers/{name}.md", f"---\ntitle: {name}\n---\n# {name}\n\n> [!judgment] {name}\n> 结论：Keep {name}\n"
+                       f"> 依据：{basis}@{pin}\n" + (f"> 承诺：{owner}\n" if owner else "") + "> 确认：2026-09-19\n")
+            self.ros("admit", "--confirm", name, answer="y")
+        for name in ("own", "view"):
+            self.write(f"01_knowledge/projects/{name}.md", f"---\ntitle: {name}\n---\n# {name}\nv1\n")
+        judge("j-view", "01_knowledge/projects/view.md")
+        judge("j-paused", "01_knowledge/projects/view.md", "gamma")
+        for name in ("own", "view"):
+            self.write(f"01_knowledge/projects/{name}.md", f"---\ntitle: {name}\n---\n# {name}\nv2\n")
+        alone = self.ros("recheck")
+        self.assertEqual((alone["not_listed"], len(alone["groups"])), ([], 1), "没有在推进的可排前面时，不收起")
+        judge("j-rests", "01_knowledge/projects/alpha.md")
+        judge("j-own", "01_knowledge/projects/own.md", "alpha")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nv2\n")
+        self.write("01_knowledge/projects/own.md", "---\ntitle: own\n---\n# own\nv3\nand\nmany\nmore\nlines\n")
+        view = self.ros("recheck")
+        self.assertEqual([g["judgments"][0]["id"] for g in view["groups"]], ["j-own", "j-rests"])
+        self.assertEqual((view["not_listed"], view["judgments"]), (["j-paused", "j-view"], 4), "总数不变，一条都没关")
+        self.assertIn("ros recheck --all", self.run_ros("recheck", json_out=False)[1])
+        self.assertEqual((len(self.ros("recheck", "--all")["groups"]), self.ros("recheck", "--all")["not_listed"]), (3, []))
+
     def test_reconfirm_by_source_leaves_judgments_with_another_changed_basis(self) -> None:
         self.confirmed_judgment("j-one", "01_knowledge/projects/alpha.md")
         self.confirmed_judgment("j-two", "01_knowledge/projects/alpha.md · 01_knowledge/projects/beta.md")
@@ -5062,7 +5147,7 @@ class R10LosslessParsingTest(RosKernelTest):
         nodes = self.map_data()[1]["nodes"]
         self.assertEqual(nodes["judgment:j-next"]["m"], {"judgment:j-map": "changed"})
         drawn = {ref[9:] for ref, node in nodes.items() if node.get("m") or node.get("y")}
-        self.assertEqual(drawn, {each["id"] for group in self.ros("recheck")["groups"] for each in group["judgments"]})
+        self.assertEqual(drawn, {each["id"] for group in self.ros("recheck", "--all")["groups"] for each in group["judgments"]})
 
     def test_recheck_finds_an_old_version_in_git_and_lists_the_smallest_change_first(self) -> None:
         def git(*argv):
@@ -5081,7 +5166,7 @@ class R10LosslessParsingTest(RosKernelTest):
             git("commit", "-qam", str(number))
         alpha = self.tmp / "01_knowledge/projects/alpha.md"
         alpha.write_text(alpha.read_text(encoding="utf-8") + "v2\n", encoding="utf-8")
-        self.assertEqual([(group["source"], group["diff_from"], len(group["changed_lines"])) for group in self.ros("recheck")["groups"]],
+        self.assertEqual([(group["source"], group["diff_from"], len(group["changed_lines"])) for group in self.ros("recheck", "--all")["groups"]],
                          [("01_knowledge/projects/alpha.md", "git", 1), ("01_knowledge/projects/delta.md", "git", 3)])
 
     def test_the_map_reads_the_past_from_git_and_follows_a_renamed_card(self) -> None:

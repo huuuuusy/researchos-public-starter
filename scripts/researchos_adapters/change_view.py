@@ -21,7 +21,7 @@ from pathlib import Path
 from researchos_kernel.judgments import strip_judgments, without_judgments
 from researchos_kernel.ledger import OPEN_STATUSES, digest
 from researchos_kernel.messages import MESSAGES, language, t, unknowns_line
-from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status, open_premises, relayed_only
+from researchos_kernel.rules import PURPOSE_VERSION, _active, _basis_rows, basis_groups, judgment_status, open_premises, relayed_only
 from researchos_kernel.triage import DEADLINE_SOON_DAYS
 
 from .markdown_repo import _strip_relations, commitment_basis_text, parse_portfolio, section_text, sha256_text
@@ -205,7 +205,16 @@ def _trimmed(text: str) -> list:
     return [line.rstrip() for line in text.rstrip().splitlines()]
 
 
-def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tuple:
+def _set_aside(snapshot, config: dict, judgment) -> int:
+    """0: belongs to active research; 1: names none, but rests on active research; 2: neither, listed on request."""
+    active = {c.id for c in snapshot.commitments.values() if _active(config, c)}
+    if (owner := snapshot.commitment_for_judgment(judgment)) in snapshot.commitments:
+        return 0 if owner in active else 2
+    refs = {ref.partition("#")[0] for _, ref, _, _ in _basis_rows(snapshot, judgment) if ref}
+    return 1 if refs & {name for cid in active for name in (f"commitment:{cid}", snapshot.commitments[cid].get("source_path"))} else 2
+
+
+def recheck_view(root, result, ledger, lang: str, config: dict, copy_only: bool = False, everything: bool = False) -> tuple:
     """(data, text) for `ros recheck`: each changed source, what changed since a pin, the judgments on it.
     The copy-only public starter reconfirms one judgment at a time, so its hints name `--reconfirm <id>`."""
     snapshot, kept, groups = result.snapshot, ledger.basis_texts(), open_groups(result, ledger)
@@ -217,7 +226,10 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
     total, sep = counts(result, ledger), ", " if lang == "en" else "、"
     waiting = _waiting(snapshot)
     lines, data = [t(lang, "recheck.header", n=total["judgments"], groups=total["groups"]), ""], []
-    for ref, rows, subgroups in changed_sources(root, snapshot, groups, kept):
+    place = {j.id: _set_aside(snapshot, config, j) for rows in groups.values() for j, _ in rows}
+    aside = [] if everything or min(place.values()) == 2 else sorted(jid for jid, rank in place.items() if rank == 2)
+    groups = {ref: kept_rows for ref, rows in groups.items() if (kept_rows := [row for row in rows if row[0].id not in aside])}
+    for ref, rows, subgroups in sorted(changed_sources(root, snapshot, groups, kept), key=lambda each: min(place[j.id] for j, _ in each[1])):
         title = snapshot.title_of(ref if ref.startswith("commitment:") else ref.partition("#")[0])
         lines.append(t(lang, "recheck.group", title=title, ref=ref, n=len(rows)))
         for sub in subgroups:
@@ -248,7 +260,8 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
                                     "judgments": [j.id for j, _ in sub["rows"]]} for sub in subgroups],
                      "judgments": [{"id": j.id, "other_changed_sources": [o for o in stale if o != ref],
                                     "waiting": waiting.get(j.id, [])} for j, stale in rows]})
-    return {"groups": data, "judgments": total["judgments"], "unresolved": lost}, "\n".join(lines + footer).rstrip()
+    footer = [t(lang, "recheck.collapsed", n=len(aside))] * bool(aside) + footer
+    return {"groups": data, "judgments": total["judgments"], "not_listed": aside, "unresolved": lost}, "\n".join(lines + footer).rstrip()
 
 
 def _waiting(snapshot) -> dict:
