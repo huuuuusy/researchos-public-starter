@@ -42,7 +42,7 @@ ros today: Today and To decide, derived from the research portfolio
 | Data | Fictional and public-safe | Real material under the git-ignored `personal_vault/` | Real local research material |
 | Portfolio and task routing | Yes | Yes | Yes |
 | Immediate result | Copyable execution brief only | Copyable execution brief only | Inline local answer or artifact |
-| Review action | Candidate handoff only; no durable execution | Copy or controlled execution | Copy or controlled execution |
+| Review action | Candidate handoff only; no durable execution | Copy only; you or an assistant paste it in | Copy or controlled execution |
 | Local runner and execution settings | No local runner; registered maintenance actions only | No local runner; `ros run` writes a copy packet | Available with workspace-write controls |
 | Sibling private-system federation | Not included: no discovery, calls or shared runtime state | Not included | Private deployment only, under local authority |
 | Durable write-back | No | No; `ros` stays copy-only | Written once the researcher accepts through `ros admit`; an acceptance relayed by an assistant is also written, and the card marks it as not confirmed until the researcher confirms it |

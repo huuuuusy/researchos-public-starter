@@ -91,12 +91,12 @@ ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶
 - `scripts/`、`config/` 和 `evals/` 分别是命令行工具、运行配置和测试。
 - `examples/scheduler-demo/` 和 `08_exports/public_starter/` 是虚构演示和首次上手说明。
 - `00_identity/` 到 `06_active_context/` 是一个库的各层（身份、知识、决策、认知、人物、工作流、当前状态）。这里放的是各层说明和可以公开的方法笔记；你自己的 `personal_vault/` 用同样的布局。
-- `skills/` 是助手可以照着做的四项通用技能：独立审读、跨模型交接、技能复盘、交叉协作。
+- `skills/` 是助手可以照着做的四项通用技能：独立审读、跨模型交接、技能复盘、交叉协作；它们和其余技能怎样分工，见[技能](docs/skills.zh.md)。
 - `07_archive/` 存可以公开的历史，`09_templates/` 存卡片模板和数据格式，`corpus/` 保持为空（原始材料从不提交），`distilled/` 存简短的方法摘要。
 
 ## 接下来读什么
 
-[文档索引](docs/README.zh.md)按新手需要的顺序列出各份指南。[AGENTS.md](docs/reference/AGENTS.zh.md) 是写给助手看的，规定它在这个仓库里怎么做事。技术报告（[中文源稿](docs/technical-report.zh.md) · [中文 PDF](docs/technical-report.zh.pdf) · [English PDF](docs/technical-report.en.pdf)）描述的是可下载的 V1.9 和作者的私有原型，两者不同处分别写明；它包含正文第 1–8 节与附录 A–B，[补充说明 1–7](docs/technical-report-supplement.zh.md) 单独提供；报告未经同行评审，其中的主张不是本仓库的能力清单。
+[文档索引](docs/README.zh.md)按新手需要的顺序列出各份指南。[AGENTS.md](docs/reference/AGENTS.zh.md) 是写给助手看的，规定它在这个仓库里怎么做事。技术报告（[中文源稿](docs/technical-report.zh.md) · [中文 PDF](docs/technical-report.zh.pdf) · [English PDF](docs/technical-report.en.pdf)）描述的是可下载的 V1.9 和作者的私有原型，两者不同处分别写明；它包含正文第 1–9 节与附录 A–B，[补充说明 1–7](docs/technical-report-supplement.zh.md) 单独提供；报告未经同行评审，其中的主张不是本仓库的能力清单。
 
 ## 状态
 

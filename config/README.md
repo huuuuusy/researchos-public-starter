@@ -4,7 +4,7 @@
 
 # Configuration
 
-Stores credential-free runtime configuration. This repository is `copy_only` with `execution_scope: none`: it starts neither the local Codex nor the Claude Code CLI and enables no real API calls. The prototype in the technical report and personal-vault mode may separately configure controlled local execution without committing secrets.
+Stores credential-free runtime configuration. This repository is `copy_only` with `execution_scope: none`: it starts neither the local Codex nor the Claude Code CLI and enables no real API calls. The same holds for a personal vault; controlled local execution belongs only to the prototype in the technical report. Never commit secrets.
 
 ## Case Materials Switch
 

@@ -48,7 +48,7 @@ The output has six numbered steps, each starting with `━━`, and ends with a 
         C Keep as is for now → ros decide b5d4e33c7c defer --until <date>
 ```
 
-In step 5 the researcher asks to reconfirm, which this repository shows as a planned change without admitting it; at the close in step 6 the recheck is still listed as pending. You can stop this step once you can identify the source change, the candidate or plan, the open work and the next action. "No admission receipt yet", "not an admission" and "copy fallback" in the output are expected, not errors; the word list below says what they mean.
+In step 5 the researcher asks to reconfirm, which this repository shows as a planned change without admitting it; at the close in step 6 the recheck is still listed as pending. You can stop this step once you can identify the source change, the candidate or plan, the open work and the next action. "No admission receipt yet", "not an admission" and "copy fallback" in the output are expected, not errors; the word list below says what they mean. The demo reconfirms the judgment unchanged; for narrowing one, see [Narrowing a judgment in the demo vault](#narrowing-a-judgment-in-the-demo-vault) in Step 3.
 
 ### If it looks different
 
@@ -58,28 +58,29 @@ In step 5 the researcher asks to reconfirm, which this repository shows as a pla
 
 ### Words you will meet
 
-The demo output and these guides use a few words in a narrow sense. For a first run, the line next to each word is all you need, and the output phrases listed here are normal, not errors. The [technical report](technical-report.en.md) uses the same words and defines them precisely.
+The demo output and these guides use a few words in a narrow sense. For a first run, the line next to each word is all you need, and the output phrases listed here are normal, not errors. The main text of the [technical report](technical-report.en.md) uses plainer names for some of them, given in the second column; the precise definitions are in its Appendix A.1 and [Supplementary Note 5](technical-report-supplement.en.md).
 
-| Word | What it means here |
-| --- | --- |
-| commitment | A project's one current next step or next judgment. It, not the whole project, is what `today` lists. |
-| commitment list | The file `06_active_context/research-portfolio.md`: one block per project, holding its current commitment. |
-| card | A Markdown file with frontmatter about one project, paper, person or other source. Commitments and judgments point to cards as their evidence. |
-| research state | The question, the evidence, the accepted judgments with their scope, the open conditions and the next step. `ros state` prints them as Q, E, J, B and N. |
-| candidate | A model's output or a draft that has not been accepted yet. |
-| admission, admit | The researcher accepting a candidate into research state. This repository only shows the planned change; it never admits. |
-| judgment block | The `> [!judgment]` Markdown block that records one accepted judgment with its basis. |
-| item | A registered piece of maintenance work, such as rechecking a judgment after its source changed. |
-| waiting on your answer, deferred | Work waiting on your answer waits for the researcher's answer to one question. Deferred work waits for a trigger, such as a date. |
-| receipt | The record of what was done and checked. |
-| complete, complete_with_held, human_stopped, budget_stopped | The four outcomes `close` reports, in this order: everything was dealt with; only things waiting on your answer or deferred are left; you ended the session with things still unfinished; the session's budget ran out. Ending with unfinished work is normal and is not an error. |
-| decision boundary | Each time you run a `ros` command, the system looks at what has changed since the previous command and decides what to bring to your attention; that moment is a decision boundary. The output calls it "the last ros command". |
-| copy fallback, copy-only | `ros` only prints the change it would make, such as the change `admit` prints, and you or your assistant apply it to the file; it runs and writes nothing itself. |
-| "No admission receipt yet" | The judgment was written straight into the file without going through an admission, so `today` asks you to confirm it. |
-| "Confirmed … after the fact", "not an admission", "not admitted" | The judgment was already in the file and you said yes to it afterwards: `today` stops asking you to confirm it, but this is not an admission and nothing was admitted. |
-| `personal_vault/` | The git-ignored folder in your clone for your own material. |
-| vault | The folder of cards and the commitment list that `--root` points to: `personal_vault/` is your own vault, and `examples/scheduler-demo/` is the fictional demo vault. Technical documents also call a vault a research graph, and the demo vault the fixture. |
-| public, internal, sensitive, private | A card's `sensitivity` label, which decides whether `ros context` packs the card for the assistant: public and internal cards are packed; a sensitive card is packed only after you confirm in your own terminal, and not when the assistant runs the command for you; private and unlabeled cards are never packed. |
+| Word in the commands and guides | In the report | What it means here |
+| --- | --- | --- |
+| commitment | registered research | A project's one current next step or next judgment. It, not the whole project, is what `today` lists. |
+| commitment list | — | The file `06_active_context/research-portfolio.md`: one block per project, holding its current commitment. |
+| card | same | A Markdown file with frontmatter about one project, paper, person or other source. Commitments and judgments point to cards as their evidence. |
+| research state | same | The question, the evidence, the accepted judgments with their scope, the open conditions and the next step. `ros state` prints them as Q, E, J, B and N. |
+| candidate | proposal | A model's output or a draft that has not been accepted yet. |
+| admission, admit | acceptance | The researcher accepting a candidate into research state. This repository only shows the planned change; it never admits. |
+| judgment block | same | The `> [!judgment]` Markdown block that records one accepted judgment with its basis. |
+| item | same | A registered piece of maintenance work, such as rechecking a judgment after its source changed. |
+| waiting on your answer, deferred | same | Work waiting on your answer waits for the researcher's answer to one question. Deferred work waits for a trigger, such as a date. |
+| receipt | same | The record of what was done and checked. |
+| ledger | same | The records `ros` keeps in the vault's `06_active_context/work_state/`: candidates, confirmations, items and sessions. |
+| complete, complete_with_held, human_stopped, budget_stopped | same | The four outcomes `close` reports, in this order: everything was dealt with; only things waiting on your answer or deferred are left; you ended the session with things still unfinished; the session's budget ran out. Ending with unfinished work is normal and is not an error. |
+| decision boundary | state boundary | Each time you run a `ros` command, the system looks at what has changed since the previous command and decides what to bring to your attention; that moment is a decision boundary. The output calls it "the last ros command". |
+| copy fallback, copy-only | only prints the change | `ros` only prints the change it would make, such as the change `admit` prints, and you or your assistant apply it to the file; it runs and writes nothing itself. |
+| "No admission receipt yet" | no record of acceptance | The judgment was written straight into the file without going through an admission, so `today` asks you to confirm it. |
+| "Confirmed … after the fact", "not an admission", "not admitted" | confirmed after the fact | The judgment was already in the file and you said yes to it afterwards: `today` stops asking you to confirm it, but this is not an admission and nothing was admitted. |
+| `personal_vault/` | — | The git-ignored folder in your clone for your own material. |
+| vault | — | The folder of cards and the commitment list that `--root` points to: `personal_vault/` is your own vault, and `examples/scheduler-demo/` is the fictional demo vault. Technical documents also call a vault a research graph, and the demo vault the fixture. |
+| public, internal, sensitive, private | — | A card's `sensitivity` label, which decides whether `ros context` packs the card for the assistant: public and internal cards are packed; a sensitive card is packed only after you confirm in your own terminal, and not when the assistant runs the command for you; private and unlabeled cards are never packed. |
 
 ### What you can do now
 
@@ -87,14 +88,14 @@ You can say what ReSearchOS takes care of: when a source changes, the judgments 
 
 ## 2. Step 2: Build your own vault
 
-Step 1 showed a fictional example. This step replaces it with your own: one commitment, the cards it rests on, and one judgment that names its basis. It takes about half an hour to an hour and fits in a day.
+Step 1 showed a fictional example. This step replaces it with your own: one commitment, the cards it rests on, and one judgment that names its basis. It takes about half an hour to an hour.
 
 Your own material lives in `personal_vault/`, a folder inside the repository you downloaded. Git ignores it, so nothing in it is committed, and both `ros` and the vault check read it. Because it is not in Git, you back it up yourself: a deleted judgment block or card cannot be restored from this repository. [Step 5](#5-step-5-working-style-maturity-and-the-vault-check) shows how. Still, never push a clone that contains real material to a public remote.
 
 ### What you will use in this step
 
 - An assistant that can run commands on your computer, such as Claude Code or Codex, or your own terminal. Both routes produce the same vault.
-- Your publication list, three to five papers or other sources that matter most to your current work, and one project you are working on.
+- One project you are working on, and the one or two papers or other sources your view of it rests on.
 - One line you do not cross: nothing on the "What to keep away from the assistant" list in [Appendix C](#what-to-keep-away-from-the-assistant) goes into this folder or to the assistant.
 
 ### Do it
@@ -284,13 +285,13 @@ The story below comes from the example: the Example Occlusion Benchmark publishe
 
 3. **Choose one.** Read the change to the paper again, then the judgment. Whether it still holds is your call; the system cannot tell. If you are unsure, you can ask your assistant to read the paper card and the judgment together and say what it thinks, but the decision is yours.
 
-   - **A, it still holds.** Run the line it gives:
+   - **A, it still holds.** Before choosing it, say what changed and why that leaves this conclusion untouched; if you cannot, choose B. Reconfirming unchanged only refreshes the versions in the basis and the confirmation date, and the record will not show whether you thought it through again. Run the line it gives:
 
      ```bash
      python3 scripts/ros.py --root personal_vault admit --reconfirm j-occlusion-scope
      ```
 
-     It first prints a diff for you to check: only the versions in the basis and the confirmation date change, and the conclusion stays word for word. This repository does not edit files for you: below the diff it prints the whole updated judgment block and says which lines of the file it replaces. Paste that text into `research-portfolio.md` in place of the old block; you can do it or ask your assistant to. Then run this line in your own terminal and answer `y`:
+     It first prints a diff for you to check; the conclusion stays word for word. This repository does not edit files for you: below the diff it prints the whole updated judgment block and says which lines of the file it replaces. Paste that text into `research-portfolio.md` in place of the old block; you can do it or ask your assistant to. Then run this line in your own terminal and answer `y`:
 
      ```bash
      python3 scripts/ros.py --root personal_vault admit --confirm j-occlusion-scope
@@ -298,7 +299,7 @@ The story below comes from the example: the Example Occlusion Benchmark publishe
 
      This step is yours to do at the terminal. Whether the judgment holds is your decision; when an assistant runs the command for you, it is only recorded as asserted, and the recheck stays open.
 
-   - **B, it must change.** For example, after the revision you think the comparison should start with moderate occlusion only. Follow the steps in [Appendix B, "Replacing a judgment"](#appendix-b-replacing-a-judgment-and-confirming-commitment-fields-you-changed): write a new judgment, register, apply and confirm it, then withdraw the old one. You can write the new judgment yourself or ask an assistant to draft it, as described under "Asking an assistant to draft: context, run, collect" below.
+   - **B, it must change.** For example, after the revision you think the comparison should start with moderate occlusion only. To practise first, see [Narrowing a judgment in the demo vault](#narrowing-a-judgment-in-the-demo-vault) below; in your own vault, follow the steps in [Appendix B, "Replacing a judgment"](#appendix-b-replacing-a-judgment-and-confirming-commitment-fields-you-changed): write a new judgment, register, apply and confirm it, then withdraw the old one. You can write the new judgment yourself or ask an assistant to draft it, as described under "Asking an assistant to draft: context, run, collect" below.
 
    - **C, decide later.** For example, you want to wait until the protocol text is final:
 
@@ -394,6 +395,54 @@ You run the three commands above yourself. When you want an assistant to read th
    In your own vault, to keep the candidate, apply the change and confirm it as in item 6 of Step 2; when it replaces an old judgment, withdraw the old one as described in Appendix B.
 
 Run on today's date, `today` on the demo vault also lists the demo vault's existing judgment as "not confirmed yet" and a few reminders that come from the date; "If it looks different" above gives the reason. The records a walk-through leaves are in the git-ignored `examples/scheduler-demo/06_active_context/work_state/` and do not affect tracked files.
+
+### Narrowing a judgment in the demo vault
+
+The demo in Step 1 reconfirms the judgment unchanged. After a correction, often only part of a conclusion still stands; then choose B and write a narrower judgment. This example runs on a copy of the demo vault and touches neither your vault nor the repository's files.
+
+Copy the demo vault, record the correction in the paper card and run `today`:
+
+```bash
+cp -R examples/scheduler-demo ~/ros-narrow
+printf '\nVersion 2 of the protocol: the heavy-occlusion split was relabelled and its old labels are withdrawn; light and moderate are unchanged.\n' >> ~/ros-narrow/01_knowledge/papers/example-benchmark.md
+python3 scripts/ros.py --root ~/ros-narrow today
+```
+
+"To decide" now holds this item; the "not confirmed yet" items and date reminders listed with it have nothing to do with this example:
+
+```text
+    · [b5d4e33c7c] The basis of judgment "Compare A and B under occlusion first; do not enlarge the dataset yet." changed
+        Basis changed: Example Occlusion Benchmark (fictional) (01_knowledge/papers/example-benchmark.md)
+        A Still holds after re-checking: pin the new versions and reconfirm → ros admit --reconfirm j-occlusion-scope
+        B Judgment needs revising: write a new judgment block → ros propose judgment --file <draft> --target <card or commitment:id>
+        C Keep as is for now → ros decide b5d4e33c7c defer --until <date>
+```
+
+The change touches only heavy occlusion, so the conclusion narrows to light and moderate. Write the new judgment as a draft, say on a `Changes` line which judgment it replaces and why, and register it:
+
+```bash
+cat > ~/ros-narrow/draft.md <<'EOF'
+> [!judgment] j-occlusion-scope-v2
+> Conclusion: Compare A and B under light and moderate occlusion first; do not enlarge the dataset yet.
+> Basis: 01_knowledge/projects/occlusion-tracking.md · 01_knowledge/papers/example-benchmark.md
+> Conditions: No new external data this quarter; heavy occlusion waits until the new labels have been checked
+> Changes: j-occlusion-scope · all · the heavy-occlusion split was relabelled, so it leaves the comparison for now
+EOF
+python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/draft.md --target commitment:occlusion-paper
+```
+
+```text
+Registered 1 candidate(s):
+  ros admit c-d43d1cc6
+```
+
+Run `python3 scripts/ros.py --root ~/ros-narrow admit <candidate id>`: it prints the new judgment block and the `judgments` line to paste into `research-portfolio.md`, and writes nothing. Paste them, then run `admit --confirm j-occlusion-scope-v2` in your own terminal: it shows the old conclusion, "Compare A and B under occlusion first; do not enlarge the dataset yet.", with the new judgment before it asks you to confirm. The next `today` says that the old one has been replaced:
+
+```text
+1 judgment(s) said to be replaced whole and still read as current (j-occlusion-scope, replaced by j-occlusion-scope-v2): to keep one only as history, run ros admit --history <earlier judgment id> in your own terminal, e.g. ros admit --history j-occlusion-scope
+```
+
+Run the `admit --history j-occlusion-scope` it names, paste and confirm in the same way, and the old judgment stays on the card as history and is no longer rechecked. The two judgments then show what changed in the source and how far the conclusion was narrowed. Delete `~/ros-narrow` when you are done.
 
 ### What you can do now
 
@@ -690,7 +739,7 @@ Every `ros …` that the CLI prints stands for `python3 scripts/ros.py --root <f
 Under the shipped `runtime_scope: public_starter`:
 
 - Every `ros` command writes its packets, candidates and session records only under the git-ignored `06_active_context/work_state/` of the `--root`. No command writes a durable source.
-- `run` accepts only `--executor copy_packet` and refuses every provider. Personal-vault mode does not change this.
+- `run` accepts only `--executor copy_packet` and refuses every provider, in a personal vault too: no command in this repository calls a model for you. `start_researchos.py --mode personal-vault` only creates missing vault folders and runs the vault check; with `--check` it only reports whether a CLI is usable and dispatches nothing.
 - `admit <candidate>`, `admit --reconfirm` and `admit --history` show the planned difference through copy fallback without asking first, followed by the text to paste into the file and where it goes, so nothing is admitted into the durable sources.
 - `admit --confirm` records an after-the-fact confirmation in the git-ignored local ledger only when you answer at your own terminal. Relayed by an agent, it is recorded as asserted and the confirmation request stays open. Either way it writes no source and is not an admission.
 - `close` lists the candidates returned or proposed since the session started that are still undecided. Here they stay undecided, because `admit` neither admits nor records a refusal; one you applied by hand and whose judgment you confirmed is listed apart, as needing nothing more.
@@ -715,7 +764,7 @@ All 13 subcommands exist in this repository. Most commands first run one boundar
 
 ### Commitment fields and their values
 
-The commitment list is a declared-scope ledger of lead or support responsibility, commitment state, priority, freshness, owner and role, one next step and the authority source. A commitment is a project's one current next step or next judgment; it, not the whole project, is what `today` lists, and it keeps one bounded state and one next safe action whichever client is used to view or continue it. The smallest form of a commitment is in [Step 2](#2-step-2-build-your-own-vault); its fields accept these values:
+The commitment list records, within a declared scope, lead or support responsibility, commitment state, priority, freshness, owner and role, one next step and the authority source. A commitment is a project's one current next step or next judgment; it, not the whole project, is what `today` lists, and it keeps one bounded state and one next safe action whichever client is used to view or continue it. The smallest form of a commitment is in [Step 2](#2-step-2-build-your-own-vault); its fields accept these values:
 
 | Field | Values |
 | --- | --- |
@@ -851,7 +900,7 @@ This fictional comparison reuses the [worked session in Section 4.1 of the repor
 
 *A build system rebuilds on its own; research state waits for the researcher. When the paper's second benchmark set (set 2) is corrected, the evidence the judgment J draws from set 1 is kept, the evidence from set 2 must be rechecked, the re-appearance condition stays open, and another session's proposal, which the paper does not support, is refused. Only the researcher's admission writes.*
 
-The demo you can actually run in Steps 1 and 3 uses a different fictional demo vault; it does not perform the report's admission and does not narrow a judgment to a part. Neither example shows that ReSearchOS does better than writing a one-page handoff note by hand each time.
+The demo you can actually run in Steps 1 and 3 uses a different fictional demo vault; it does not perform the report's admission, and in the narrowing example of Step 3 it is you who write how far the judgment narrows, not the system. Neither example shows that ReSearchOS does better than writing a one-page handoff note by hand each time.
 
 ## Appendix E: For maintainers
 
@@ -883,4 +932,4 @@ This repository registers two local providers, `codex` and `claude_code`, and bo
 
 In words: the local runner is disabled; registered maintenance actions only, such as rebuilding the demo data, can run, and no real API is called.
 
-Do not turn the public starter into an execution host. To use one of the two local CLI providers, first switch to personal-vault mode (the private runtime belongs to the prototype in the report and is not supported here), keep its configuration untracked, run the provider checks and enable it there; the CLI keeps its own login outside the repository. The checks are `python3 scripts/validate_runtime_config.py` and `python3 scripts/start_researchos.py --mode personal-vault --check --provider codex`, which reports whether that CLI is installed.
+Do not turn the public starter into an execution host. This repository only checks the two local CLI providers and never starts them, in a personal vault too; dispatching work to them belongs to the prototype in the report. To have one do the work, paste the task packet into it or open the repository folder with it; the CLI keeps its own login outside the repository. The checks are `python3 scripts/validate_runtime_config.py` and `python3 scripts/start_researchos.py --mode personal-vault --check --provider codex`, which reports whether that CLI is installed.

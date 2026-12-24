@@ -5,7 +5,7 @@ author_email: "shiyu.hu@ntu.edu.sg"
 author_affiliation: "新加坡南洋理工大学物理与数学科学学院"
 updated: 2026-12-23
 sensitivity: public
-landscape_checked: 2026-12-18
+landscape_checked: 2026-12-24
 include_in_pdf: false
 ---
 
@@ -303,8 +303,8 @@ Denario、OmniScientist、EvoScientist 与 MemOS 已组合多项职责，见下�
 | 撤稿服务与动态综述 | 综述及其纳入的研究 | 标出撤稿的研究，由作者评估影响 | 一整篇综述 |
 | 主张台账（溯源层、定量主张台账 [Provable discourse](https://arxiv.org/abs/2603.10450)、ClaimLedger） | 与证据绑定的主张，有的带依赖与生命周期 | 数据变化时把主张标为过期，或按阈值标为有争议、暂停；ClaimLedger 由验证器报告过期绑定 | 一整条主张；接纳与提交经受治理的路径 |
 | 构建系统与科学工作流 | 结果及其输入 | 重建因变化而失效的部分 | 没有；人不在循环里 |
-| Agent 记忆（RAG、A-MEM、Mem0、MemOS、Graphiti、PACMI [PACMI](https://arxiv.org/abs/2610.05732)） | 检索并压缩的上下文 | 由 Agent 决定覆盖、重排或使之失效 | 至多是系统设置的待核实标记 |
-| AI 科学家系统（AI Scientist、Agent Laboratory、Co-Scientist、Kosmos、Denario） | 假设、实验与产物 | 没有报告对来源变化的反应 | 不保留未决项 |
+| Agent 记忆（RAG、A-MEM、Mem0、MemOS、Graphiti、PACMI [PACMI](https://arxiv.org/abs/2610.05732)） | 检索并压缩的上下文 | 由记忆系统决定覆盖、重排或使之失效 | 至多是系统设置的待核实标记 |
+| AI 科学家系统（AI Scientist、Agent Laboratory、Co-Scientist、Kosmos、Denario、EviGraph、HEP） | 假设、实验与产物，EviGraph 另有证据图 | 所列系统没有报告对来源变化的反应；EviGraph 由系统检查证据链并重新生成下游 | 不保留未决项 |
 | ReSearchOS（原型） | 判断块及其来源的版本 | 下一条运行检查的命令时登记一项待复核事项；经接受的写入有记录；绕过准入写下的判断不拦截，只登记待确认 | 针对整条判断的待复核事项，直到版本重新一致、判断删去或标为历史，或研究者取消 |
 | ReSearchOS（设计） | 带范围和来源版本的判断 | 研究者修订受影响的主张，未受变化影响的依据保留 | 未决的条件，以及等待研究者的事项 |
 
@@ -316,7 +316,7 @@ Denario、OmniScientist、EvoScientist 与 MemOS 已组合多项职责，见下�
 
 **Agent 记忆。** GitHub Copilot Memory [Copilot Memory](https://github.blog/ai-and-ml/github-copilot/building-an-agentic-memory-system-for-github-copilot/) 在使用一条记忆之前，先对照当前分支核对它所引用的代码位置；发现矛盾时，系统鼓励 Agent 存入更正后的记忆，同样不询问任何人。GovMem [GovMem](https://arxiv.org/abs/2607.02579) 也没有描述记忆写入后的复核。
 
-**AI 科学家系统。** Agent Laboratory [Agent Laboratory](https://aclanthology.org/2025.findings-emnlp.320/) 在每个阶段接受研究者的反馈；Kosmos [Kosmos](https://arxiv.org/abs/2511.02824) 在最长十二小时的一次运行内，为报告中的每条陈述标出代码或文献出处。这些系统，连同构建系统与 Agent 记忆，都不记录经过准入、带有范围、并在来源变化后重新打开的判断。
+**AI 科学家系统。** Agent Laboratory [Agent Laboratory](https://aclanthology.org/2025.findings-emnlp.320/) 在每个阶段接受研究者的反馈；Kosmos [Kosmos](https://arxiv.org/abs/2511.02824) 在最长十二小时的一次运行内，为报告中的每条陈述标出代码或文献出处；HEP [HEP](https://arxiv.org/abs/2607.09195) 把假设的提出、检验和修正记成可以审计的操作。这些系统，连同构建系统与 Agent 记忆，都不记录经过准入、带有范围、并在来源变化后重新打开的判断。
 
 **科研知识图谱与实验跟踪器。** 这两类系统更新的是论文的记录，而不是建立在记录之上的判断的证据。科研知识图谱 [Open Research Knowledge Graph](https://doi.org/10.1145/3360901.3364435) 会把论文及其比较作为一等对象，并为存储的数据保留版本与溯源；本报告的判断协议在此之上加入范围、检查与权威，用来决定建立在这项比较之上的判断是否仍然成立。实验跟踪器与溯源存储保留运行与谱系，它们回答的是执行过什么，而不是判断是否仍然成立。
 

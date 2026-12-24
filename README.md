@@ -91,12 +91,12 @@ It is not a hosted service, it does not do research for you, and it is not a com
 - `scripts/`, `config/` and `evals/` are the command-line tools, runtime configuration and tests.
 - `examples/scheduler-demo/` and `08_exports/public_starter/` hold the fictional demos and the first-run guide.
 - `00_identity/` to `06_active_context/` are the layers of a vault (identity, knowledge, decisions, cognition, people, workflows, current state). Here they hold layer notes and method notes that are safe to publish; your own `personal_vault/` uses the same layout.
-- `skills/` holds four general skills an assistant can follow: blind review, model handoff, skill retrospective and cross-discipline collaboration.
+- `skills/` holds four general skills an assistant can follow: blind review, model handoff, skill retrospective and cross-discipline collaboration; [Skills](docs/skills.en.md) shows how they fit with the rest.
 - `07_archive/` keeps history that is safe to publish, `09_templates/` the card templates and data formats, `corpus/` stays empty because raw material is never committed, and `distilled/` holds short method summaries.
 
 ## Where to read next
 
-The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the downloadable V1.9 and the author's private prototype, and says where the two differ. It has Sections 1–8 and Appendices A–B, with [Supplementary Notes 1–7](docs/technical-report-supplement.en.md) supplied separately; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
+The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the downloadable V1.9 and the author's private prototype, and says where the two differ. It has Sections 1–9 and Appendices A–B, with [Supplementary Notes 1–7](docs/technical-report-supplement.en.md) supplied separately; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
 
 ## Status
 

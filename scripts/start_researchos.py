@@ -28,7 +28,7 @@ def _print_status(title: str, rows: list[tuple[str, object]]) -> None:
 def check_runtime(provider: str, public_starter: bool = True) -> int:
     if public_starter or provider not in PROVIDERS:
         status = provider_status(provider, public_starter=public_starter)
-    else:  # a personal vault really dispatches, so report whether the CLI is installed and logged in
+    else:  # nothing is dispatched for a personal vault either; only report whether the CLI is installed and logged in
         status = provider_adapter_status(provider, root=REPO_ROOT, command_runner=CommandRunner(REPO_ROOT),
                                          runtime_scope="personal_vault")
     copy_only = public_starter and status.get("error_type") == "public_starter_copy_only"

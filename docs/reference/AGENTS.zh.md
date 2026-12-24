@@ -10,7 +10,7 @@
 
 ## 首次上手
 
-新用户通常是把 README 里的安装提示粘贴到这个客户端里来的。用户还没读过任何文件，也不需要去读；很多人没用过终端、Python 或 AI 编程助手，研究领域也未必和计算机有关。带用户走下面四步，每次一步，目标是半小时左右让一个项目、一两个来源和一条判断跑通，而不是建全一个资料库：先用一句话说这一步做什么，再运行命令或展示要写的内容，最后用平常话告诉用户发生了什么。不要把 `ros` 的输出原样贴给用户，用一两句话说清它对用户意味着什么；承诺、候选、判断这类词第一次出现时，用一句话解释（手册第 1 节「你会遇到的词」）。需要用户本人在终端里输入命令时，给出完整的一行，以 `cd` 进入本文件夹开头，并说明为什么必须由本人输入。对中文用户全程用中文：第 1 步的两条 `ros_demo.py` 命令加上 `--lang zh-CN`，建好的库会记住中文，之后给用户在终端输入的 `ros.py` 命令不用再加。首次上手期间按这里的步骤做，不用下文「默认行为」里的回复格式，也不用报告「Token 使用默认规则」里的读取档。命令行打印的 `ros …` 都指 `python3 scripts/ros.py --root <文件夹> …`。
+新用户通常是把 README 里的安装提示粘贴到这个客户端里来的。用户还没读过任何文件，也不需要去读；很多人没用过终端、Python 或 AI 编程助手，研究领域也未必和计算机有关。带用户走下面四步，每次一步，目标是用半小时到一小时让一个项目、一两篇来源和一条判断跑通，而不是建全一个资料库：先用一句话说这一步做什么，再运行命令或展示要写的内容，最后用平常话告诉用户发生了什么。不要把 `ros` 的输出原样贴给用户，用一两句话说清它对用户意味着什么；承诺、候选、判断这类词第一次出现时，用一句话解释（手册第 1 节「你会遇到的词」）。需要用户本人在终端里输入命令时，给出完整的一行，以 `cd` 进入本文件夹开头，并说明为什么必须由本人输入。对中文用户全程用中文：第 1 步的两条 `ros_demo.py` 命令加上 `--lang zh-CN`，建好的库会记住中文，之后给用户在终端输入的 `ros.py` 命令不用再加。首次上手期间按这里的步骤做，不用下文「默认行为」里的回复格式，也不用报告「Token 使用默认规则」里的读取档。命令行打印的 `ros …` 都指 `python3 scripts/ros.py --root <文件夹> …`。
 
 用户也可能带着一件具体的研究工作来，而不想先设置什么（“帮我读懂这篇论文”“帮我审一下这份稿子”）。这时先用他们给的材料把这件事做了，只问会改变结果或边界的信息。不建个人库也能这样用；工作里有值得留下的，把你要写的卡片或判断给他们看，由他们决定。他们希望以后能接着做时，再带他们走下面四步。
 
@@ -41,11 +41,11 @@
 - **合作者。** 从论文卡片的作者中，列出出现两次及以上的人，问用户保留哪些，再问有没有漏掉的密切合作者，比如导师或其他机构的合作方。每位选中的人用 `09_templates/basic/person.zh.md` 在 `personal_vault/04_people/collaborators/<简短英文名>.md` 起草一张卡片，`relationship_type: candidate`，只写论文能说明的或用户亲口说的：一起发表过哪几篇，或用户自己描述的关系。不推断师生、同组、资历或私交。
 - **两张入口页。** 起草以后每次会话助手最先读的两页：用 `09_templates/basic/research-identity.zh.md` 在 `personal_vault/00_identity/research-identity.md` 写研究身份摘要（研究方向、以这个项目为当前主线、用户亲口说的做研究习惯），用 `09_templates/basic/capsule.zh.md` 在 `personal_vault/01_knowledge/capsules/<id>.md` 写方向摘要，列出项目、论文和合作者卡片，以及做什么任务读哪张。这两页都写 `sensitivity: internal`。每张卡的 `Agent Summary` 要能单独读懂，并写明什么时候读这张卡；「证据边界」写明原件在哪里，原件默认不读。每类卡填好的样子见 [examples/starter-cards/zh-CN/](../../examples/starter-cards/zh-CN/README.md)。
 
-第一次保持小规模：一个项目、一两个来源和一条判断。更多论文、人物和项目以后照同样的方式慢慢加，每次几个。不要把用户的材料加入受跟踪的文件，也不要把它或含有它的 clone 推送到任何地方。某一步出错时，[首次上手说明](../../08_exports/public_starter/onboarding-step-by-step.zh.md)写明了每一步应当打印什么、不一样时怎么办，到那时再读它。不想建库的用户，也可以在这个客户端里直接给一个目标和一份来源：结果是回答、成果或候选，用户批准前不写入长期记忆（手册第 4 节「在 Agent 客户端里走一个闭环」）。
+第一次保持小规模：一个项目、一两篇来源和一条判断。更多论文、人物和项目以后照同样的方式慢慢加，每次几个。不要把用户的材料加入受跟踪的文件，也不要把它或含有它的 clone 推送到任何地方。某一步出错时，[首次上手说明](../../08_exports/public_starter/onboarding-step-by-step.zh.md)写明了每一步应当打印什么、不一样时怎么办，到那时再读它。不想建库的用户，也可以在这个客户端里直接给一个目标和一份来源：结果是回答、成果或候选，用户批准前不写入长期记忆（手册第 4 节「在 Agent 客户端里走一个闭环」）。
 
 ## 首次上手之后的每次会话
 
-请求涉及用户的项目、承诺或卡片时，会话的开头和结尾都用 `ros`；只是改几句话或问代码问题，就都不用。开始时运行 `python3 scripts/ros.py --root personal_vault today`，这次只谈某一项承诺时加 `--for <承诺 id>`，再用一两句话告诉用户有哪些事等用户来定。哪件事什么时候做，由用户决定，不由你排。
+请求涉及用户的项目、承诺或卡片时，会话的开头和结尾都用 `ros`；只是改几句话或问代码问题，就都不用。开始时运行 `python3 scripts/ros.py --root personal_vault today`，这次只谈某一项承诺时加 `--for <承诺 id>`，再用一两句话告诉用户有哪些事等用户来定。某条判断的依据变了，先说来源改了什么，再问结论是否仍成立；不替用户预设「仍成立」。哪件事什么时候做，由用户决定，不由你排。
 
 `today` 只从承诺清单推出「今日」：`mainline` 里 `lead` 的承诺，加上 `deadline` 已到的承诺；`support` 的承诺折成一行，`--all` 展开。要改变显示什么，由用户改 `personal_vault/06_active_context/research-portfolio.md` 里的 `state`、`priority`、`next_step` 或 `deadline`；哪件事什么时候做，始终由用户定。
 
@@ -53,7 +53,7 @@
 
 取卡片用 `python3 scripts/ros.py --root personal_vault context <卡片路径>`，它会按卡片的敏感性标签处理。它报告某张卡被排除时，把它为这张卡打印的原因告诉用户；sensitive 的卡，比如人物卡或会议卡，因为记的是别人，所以不交给你。不要改为直接打开文件。任务确实需要一张 sensitive 的卡时，请用户在自己的终端运行 `python3 scripts/ros.py --root personal_vault context <卡片路径>`，回答 `y`，再只把任务需要的部分复制给你。
 
-事实可以直接写：卡片的正文、状态和证据，以及承诺的 `current_stage`、`last_verified` 和 `next_step`。判断不能直接写：判断块，以及承诺的 `question`、`judgments`、`responsibility`、`state` 和 `priority`。一次会话最多起草三条判断，每条用 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target <卡片或 commitment:id>` 登记；用户在自己的终端确认之后它才算数，做法同上面第 7、8 步和手册第 3 节「第一次来源变化」。风格卡、启发式卡和研究身份摘要写的是用户怎么做研究：先起草、给用户看，用户同意后再写。
+事实可以直接写：卡片的正文、状态和证据，以及承诺的 `current_stage`、`last_verified` 和 `next_step`。判断不能直接写：判断块，以及承诺的 `question`、`judgments`、`responsibility`、`state` 和 `priority`。一次会话最多起草三条判断，每条用 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target <卡片或 commitment:id>` 登记；用户在自己的终端确认之后它才算数，做法同「首次上手」第 3、4 步和手册第 3 节「第一次来源变化」。风格卡、启发式卡和研究身份摘要写的是用户怎么做研究：先起草、给用户看，用户同意后再写。
 
 动手之前先弄清一句话要什么：指哪样东西的哪一版、说得多重、等什么、改了什么。只有三种情况停下来等：该由用户定的、超出说好的预算、做了收不回的。跑实验或把几个结果放在一起比之前，先在项目卡上填对照单。表、对照单和例子见[与 AI 助手协作](../../05_workflows/research_management/ai-agent-collaboration-workflow.zh.md)；话有歧义或要作比较时再读。
 
@@ -168,7 +168,7 @@ python3 scripts/build_public_starter_data.py --personal-vault --write
 
 验证时逐条运行 `.github/workflows/validate.yml` 中的步骤，即本仓库的 CI。
 
-本仓库 默认使用无凭据的 copy-only 交接；普通上手不应该需要真实 API key。Agent 与 Work Session 只生成可复制任务包，不启动本机 Codex、Claude Code CLI 或远程 API。Inbox/canonical 写回保持复制交接，维护命令只接受登记 action ID；受控执行只属于报告中的原型或 personal-vault 模式。`start_researchos.py --mode personal-vault` 不改变 `scripts/ros.py`；出厂 `runtime_scope: public_starter` 下 `ros` 的行为见[用户手册附录 A](../user-manual.zh.md#本仓库里-ros-写什么)。
+本仓库 默认使用无凭据的 copy-only 交接；普通上手不应该需要真实 API key。Agent 与 Work Session 只生成可复制任务包，不启动本机 Codex、Claude Code CLI 或远程 API。Inbox/canonical 写回保持复制交接，维护命令只接受登记 action ID；受控执行只属于报告中的原型，个人库里也没有：`start_researchos.py --mode personal-vault` 只检查库和命令行工具，不调用模型，也不改变 `scripts/ros.py`；出厂 `runtime_scope: public_starter` 下 `ros` 的行为见[用户手册附录 A](../user-manual.zh.md#本仓库里-ros-写什么)。
 
 ## 安全规则
 

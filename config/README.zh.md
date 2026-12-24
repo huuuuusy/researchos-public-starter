@@ -4,7 +4,7 @@
 
 # 配置
 
-保存无凭据 runtime 配置。本仓库固定为 `copy_only` 与 `execution_scope: none`：既不启动本机 Codex 或 Claude Code CLI，也不启用真实 API。报告中的原型或 personal-vault 模式可另外配置受控本地执行，但不得把密钥提交进仓库。
+保存无凭据 runtime 配置。本仓库固定为 `copy_only` 与 `execution_scope: none`：既不启动本机 Codex 或 Claude Code CLI，也不启用真实 API。个人库里也一样；受控本地执行只属于报告中的原型。不得把密钥提交进仓库。
 
 ## 示例 Case 开关
 
