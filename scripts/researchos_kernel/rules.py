@@ -219,8 +219,10 @@ def load_rules(root: Path, runtime_scope: str, fallback_root: Path | None = None
     """Return (rules_by_id, problems): the descriptors this scope may schedule. A rule that asks to
     be resolved by a script but is not delegable is still scheduled, resolved by a human (HJ-7)."""
     descriptors, problems = load_registry(root, fallback_root)
+    # A personal vault runs the public edition's rules; a descriptor may also name personal_vault alone.
+    scopes = {runtime_scope, "public_starter"} if runtime_scope == "personal_vault" else {runtime_scope}
     rules = {rule_id: data for rule_id, data in descriptors.items()
-             if runtime_scope in data["available_in"] and data.get("enabled", True)}
+             if scopes.intersection(data["available_in"]) and data.get("enabled", True)}
     classes = write_class(root, fallback_root)
     for rule_id, data in sorted(rules.items()):
         reasons = delegation_problems(data, classes)

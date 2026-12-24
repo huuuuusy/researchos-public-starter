@@ -14,7 +14,7 @@ close. The tracked demo files are never modified.
 
 ``--init <folder>`` copies the demo vault into a folder that has no commitment list yet, leaving out what a
 walk-through on the fixture leaves behind (its ros records and the sample answer) and the fictional
-judgment, and prints the next steps.
+judgment, and prints the next steps. In that folder ros writes a change once it is accepted.
 """
 
 from __future__ import annotations
@@ -85,6 +85,8 @@ NARRATION = {
             "path its source_path names, starting from 09_templates/basic/project.md; examples/starter-cards/en/ "
             "shows every kind of card filled in.",
             "  3. Run: python3 scripts/ros.py --root {folder} today",
+            "In this folder `ros admit` writes what you accept into your own files, and a write can be undone until that file changes again; "
+            "it never calls a model.",
         ],
     },
     "zh-CN": {
@@ -115,6 +117,7 @@ NARRATION = {
             "  2. 把 {folder}/01_knowledge/ 下的两张虚构卡片换成你自己的一张，放在 source_path 指向的位置，"
             "可以从 09_templates/basic/project.zh.md 开始；每类卡填好的样子见 examples/starter-cards/zh-CN/。",
             "  3. 运行：python3 scripts/ros.py --root {folder} today",
+            "在这个文件夹里，`ros admit` 会把你接受的内容写进你自己的文件，写错了可以撤销（那个文件再被改动之前）；它从不调用模型。",
         ],
     },
 }
@@ -193,11 +196,14 @@ def init(folder: str, say: dict, lang: str = "en") -> int:
     config = target / "config" / "ros.json"
     settings = json.loads(config.read_text(encoding="utf-8"))
     settings["language"] = lang
+    settings["runtime_scope"] = "personal_vault"  # ros writes what is accepted here; the demo itself stays copy-only
     # The first run adds profile, collaborator, decision and heuristic cards, outside the demo's two roots.
     settings["graph_roots"] = ["00_identity", "01_knowledge", "02_decisions", "03_cognition", "04_people",
                                "06_active_context"]
     config.write_text(json.dumps(settings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     portfolio.write_text(text, encoding="utf-8")
+    if not (target / ".gitignore").exists():  # for a vault that becomes its own Git repository
+        (target / ".gitignore").write_text("06_active_context/work_state/\n", encoding="utf-8")
     record_demo_fields(target)
     shown = target.as_posix().rstrip("/")
     print("\n".join(say["init.done"]).format(folder=shown))

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import difflib
 import re
+import shlex
 import subprocess
 
 from researchos_kernel.judgments import strip_judgments, without_judgments
@@ -20,6 +21,19 @@ from researchos_kernel.messages import t, unknowns_line
 from researchos_kernel.rules import PURPOSE_VERSION, _basis_rows, basis_groups, judgment_status, open_premises, relayed_only
 
 from .markdown_repo import _strip_relations, commitment_basis_text, parse_portfolio, section_text, sha256_text
+
+
+def planned_diff(root, relative: str, new_text: str) -> tuple:
+    """(the file as it is now, the unified diff to ``new_text``)."""
+    before = (root / relative).read_text(encoding="utf-8") if (root / relative).is_file() else ""
+    return before, "".join(difflib.unified_diff(before.splitlines(keepends=True), new_text.splitlines(keepends=True),
+                                                fromfile=f"a/{relative}", tofile=f"b/{relative}"))
+
+
+def undo_lines(lang: str, writes: list) -> str:
+    """The receipt of each write of one answer, last first: two writes to one file are undone in that order."""
+    rows = [t(lang, "admit.receipt_of", id=ident, transaction=transaction) for ident, transaction in reversed(writes) if transaction]
+    return "\n" + "\n".join([t(lang, "admit.receipts"), *rows]) if rows else ""
 
 
 def keep_texts(ledger, snapshot, judgments) -> int:
@@ -186,7 +200,7 @@ def recheck_card(root, result, ledger, lang: str, today: str) -> str:
     source has moved on since is not run. A judgment whose own pinned text differs from the current text by
     whitespace only is pre-ticked to reconfirm; one whose block was never confirmed reads "confirm and reconfirm"."""
     snapshot, kept, groups = result.snapshot, ledger.basis_texts(), open_groups(result, ledger)
-    lines = [t(lang, "card.title", date=today), "", t(lang, "card.howto"), ""]
+    lines = [t(lang, "card.title", date=today), "", t(lang, "card.howto", root=shlex.quote(str(root))), ""]
     colon, sep = (": ", ", ") if lang == "en" else ("：", "、")
     accepted = {jid: result.states["admitted_judgments"].get(jid, set()) | result.states.get("confirmed_judgments", {}).get(jid, set())
                 for jid in snapshot.judgments}
@@ -239,17 +253,18 @@ def card_items(text: str) -> list:
 def reconfirm_by_source(result, ledger, named: str, except_ids: str, reconfirm, lang: str) -> tuple:
     """Reconfirm, through ``reconfirm(judgment_id)``, each judgment whose changed sources are all among
     ``named`` (comma-separated): the researcher has looked at each of them and says the judgments hold.
-    A refusal of one (edited since, unwritable) leaves it as it was. Returns (data, text)."""
+    A refusal of one (edited since, unwritable) leaves it as it was; ``reconfirm`` returns its write's transaction
+    id. Returns (data, text)."""
     snapshot = result.snapshot
     sources = {snapshot.resolve(part)[0] or part for part in re.split(r"\s*[,，]\s*", named) if part}
     groups = open_groups(result, ledger)
     rows = {judgment.id: stale for source in sources for judgment, stale in groups.get(source, [])}
     excluded = {part for part in re.split(r"[\s,，、]+", except_ids or "") if part}
     todo = sorted(jid for jid, stale in rows.items() if set(stale) <= sources and jid not in excluded)
-    done, skipped = [], sorted(jid for jid in rows if jid not in todo)
+    done, writes, skipped = [], [], sorted(jid for jid in rows if jid not in todo)
     for judgment_id in todo:
         try:
-            reconfirm(judgment_id)
+            writes.append((judgment_id, reconfirm(judgment_id)))
             done.append(judgment_id)
         except SystemExit:
             skipped.append(judgment_id)
@@ -258,7 +273,7 @@ def reconfirm_by_source(result, ledger, named: str, except_ids: str, reconfirm, 
             else t(lang, "admit.source_none", ref=ref))
     if skipped:
         text += "\n" + t(lang, "admit.source_skipped", ids=", ".join(skipped))
-    return {"source": ref, "reconfirmed": done, "skipped": skipped}, text
+    return {"source": ref, "reconfirmed": done, "skipped": skipped, "transactions": dict(writes)}, text + undo_lines(lang, writes)
 
 
 def change_rows(changed: dict, snapshot) -> list:
@@ -344,7 +359,7 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
         lines.append("  " + t(L, "none"))
     for row in data["judgment_changes"]:
         if row.get("admitted"):
-            hint = t(L, "close.admitted") + (t(L, "close.relayed") if row.get("relayed") else "")
+            hint = t(L, "close.admitted") + (t(L, "close.relayed_confirmed" if row.get("confirmed_post_hoc") else "close.relayed") if row.get("relayed") else "")
         elif row.get("confirmed_post_hoc"):
             hint = t(L, "close.confirmed_post_hoc")
         elif row["change"] == "removed":

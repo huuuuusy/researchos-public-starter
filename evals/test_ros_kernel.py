@@ -1715,20 +1715,111 @@ class RosKernelTest(unittest.TestCase):
     def test_missing_or_unknown_runtime_scope_runs_as_the_copy_only_public_starter(self) -> None:
         pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
         portfolio = self.tmp / "06_active_context/research-portfolio.md"
-        for scope in (None, "Private", "personal_vault"):
+        for scope in (None, "Private", "Personal_Vault", "personal-vault"):
             with self.subTest(scope=scope):
                 config = self.config()
                 config.pop("runtime_scope", None)
                 if scope is not None:
                     config["runtime_scope"] = scope
                 self.write("config/ros.json", json.dumps(config))
-                self.write("draft.md", self.RUN_DRAFT.format(id=f"scope-{scope or 'none'}".lower().replace("_", "-"), pin=pin))
+                self.write("draft.md", self.RUN_DRAFT.format(id=f"scope-{len(self.ledger().candidates())}", pin=pin))
                 candidate = self.ros("propose", "judgment", "--file", str(self.tmp / "draft.md"),
                                      "--target", "commitment:alpha")["candidates"][0]
                 before = portfolio.read_bytes()
                 planned = self.ros("admit", candidate, answer="n")  # no question is asked: the diff is shown
                 self.assertFalse(planned["promoted"])
                 self.assertEqual(before, portfolio.read_bytes())
+
+    def test_a_personal_vault_writes_what_is_accepted_and_never_calls_a_model(self) -> None:
+        """A vault of one's own admits like the private installation and dispatches like the public starter."""
+        self.edit_config(runtime_scope="personal_vault", providers={"codex": {"dispatchable": True}, "claude_code": {"dispatchable": True}})
+        card = self.tmp / self.CARD
+        before = card.read_bytes()
+        self.assertTrue(self.ros("admit", self.propose_beta(), answer="n")["declined"])
+        self.assertEqual(before, card.read_bytes(), "a no at the terminal writes nothing")
+        landed = self.ros("admit", self.propose_beta(), answer="y")
+        self.assertIn(b"[!judgment] j-beta-next", card.read_bytes())
+        self.assertEqual(self.admit_decisions()[-1]["payload"]["permission_state"], "researcher_decision")
+        self.ros("admit", "--rollback", landed["transaction_id"], answer="y")
+        self.assertEqual(before, card.read_bytes(), "a write is undone whole")
+        relayed = self.ros("admit", self.propose_beta())
+        self.assertTrue(relayed["transaction_id"])
+        self.assertIn("[!judgment] j-beta-next", card.read_text(encoding="utf-8"))
+        self.assertTrue(self.ros("today")["relayed_unconfirmed"], "a relayed yes is written and still waits for the researcher")
+        for provider in ("codex", "claude_code"):
+            self.assertIsNone(dispatchable(ros.Context(self.tmp, TODAY, ""), provider), "declaring it does not turn it on")
+            self.assertIn("copy_packet", self.refusal("run", "judgment", "--target", "commitment:alpha", "--executor", f"provider:{provider}"))
+
+    def test_a_personal_vault_reviews_a_changed_source_like_the_private_installation(self) -> None:
+        self.confirmed_judgment("j-pv", "01_knowledge/projects/alpha.md")
+        self.confirmed_judgment("j-pv2", "01_knowledge/projects/alpha.md")
+        self.edit_config(runtime_scope="personal_vault")
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+        self.assertIn("basis_recheck", self.open_rules(self.boundary()), "the public edition's rules run in a personal vault")
+        self.assertIn("--reconfirm-source", self.run_ros("recheck", json_out=False, lang="en")[1])
+        card = self.tmp / "card.md"
+        self.run_ros("recheck", "--card", str(card), lang="en")
+        card.write_text(card.read_text(encoding="utf-8").replace("- [ ]", "- [x]"), encoding="utf-8")
+        self.run_ros("admit", "--card", str(card), answer="y", lang="en")
+        self.assertEqual(self.ros("recheck")["judgments"], 0, "one answer covers the ticked judgments")
+        self.assertTrue(self.ros("admit", "--history", "j-pv", answer="y"))
+
+    def test_every_write_of_one_answer_shows_its_receipt(self) -> None:
+        """A card and a reconfirmation by source give the undo command of each write, last first."""
+        self.confirmed_judgment("j-pv", "01_knowledge/projects/alpha.md")
+        self.confirmed_judgment("j-pv2", "01_knowledge/projects/alpha.md")
+        self.edit_config(runtime_scope="personal_vault")
+        source = "01_knowledge/projects/alpha.md"
+        self.write(source, "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
+        self.boundary()
+        relayed = self.run_ros("admit", "--reconfirm-source", source, json_out=False, lang="en", expect=1)[1]
+        self.assertIn("Nothing was written", relayed)
+        self.assertNotIn("No judgment under", relayed)
+        before = {p: p.read_bytes() for p in self.tmp.rglob("*.md")}
+        text = self.run_ros("admit", "--reconfirm-source", source, answer="y\ny\n", json_out=False, lang="en")[1]
+        undo = re.findall(r"--rollback (\S+)", text)
+        self.assertEqual(2, len(undo), text)
+        for transaction in undo:  # in the order shown
+            self.ros("admit", "--rollback", transaction, answer="y")
+        self.assertEqual(before, {p: p.read_bytes() for p in before})
+        card = self.tmp / "card.md"
+        self.run_ros("recheck", "--card", str(card), lang="en")
+        shown = card.read_text(encoding="utf-8")
+        self.assertIn(f"--root {self.tmp.resolve()} admit --card", shown)
+        card.write_text(shown.replace("- [ ]", "- [x]"), encoding="utf-8")
+        text = self.run_ros("admit", "--card", str(card), answer="y", json_out=False, lang="en")[1]
+        self.assertEqual(2, len(re.findall(r"--rollback (\S+)", text)), text)
+
+    def test_a_write_that_cannot_be_committed_still_gives_its_receipt(self) -> None:
+        self.edit_config(runtime_scope="personal_vault")
+        landed = self.ros("admit", self.propose_beta(), "--commit", answer="y")  # the vault is no Git repository
+        self.assertEqual("", landed["commit"])
+        self.assertTrue(landed["transaction_id"])
+        self.assertIn("[!judgment] j-beta-next", (self.tmp / self.CARD).read_text(encoding="utf-8"))
+
+    def test_close_says_a_relayed_judgment_was_confirmed_since(self) -> None:
+        self.ros("today")
+        self.ros("admit", self.propose_beta())
+        self.ros("admit", "--confirm", "j-beta-next", answer="y")
+        text = self.run_ros("close", json_out=False, lang="en")[1]
+        self.assertIn("then confirmed by you", text)
+        self.assertNotIn("not your answer at the terminal", text)
+
+    def test_a_config_that_is_not_json_is_named(self) -> None:
+        self.ros("today")
+        self.write("config/ros.json", '{"language": "en",\n')
+        self.assertIn("is not valid JSON (line", self.refusal("today"))
+
+    def test_a_vault_that_borrows_its_rules_takes_no_single_rule_file(self) -> None:
+        """One rule file in the vault would hide every rule it borrows from the installation."""
+        rules = self.tmp / "config/extensions/rules"
+        self.edit_config(runtime_scope="personal_vault")
+        session = self.ros("today")["session_id"]
+        candidate = self.ros("propose", "rule", "--file", self.revision_file(
+            dict(self.status_descriptor(), version="1.1.0"), session))["candidates"][0]
+        shutil.rmtree(rules)
+        self.assertIn("config/extensions/rules", self.refusal("admit", candidate, answer="y"))
+        self.assertFalse(rules.exists())
 
     def test_answering_cancel_or_satisfied_closes_a_requirement_only_at_the_terminal(self) -> None:
         issue = self.undecidable()

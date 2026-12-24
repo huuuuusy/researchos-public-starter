@@ -52,7 +52,7 @@ By default, an enhancement task reads only the selected canonical card, up to fi
 | --- | --- | --- |
 | Cards and relations | Fictional only | User-controlled local material |
 | Enhancement preview | Available | Available |
-| Execution | Copyable task packet only; this repository only offers a copy fallback and admits nothing into the durable sources | Copyable task packet only; `ros` stays copy-only |
+| Execution | Copyable task packet only; this repository only offers a copy fallback and admits nothing into the durable sources | Copyable task packet only; `ros admit` writes what you accept |
 | Durable change | Disabled | Candidate first; user confirmation required |
 | External download | Disabled | Only from a user-provided source and explicit confirmation |
 

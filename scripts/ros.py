@@ -8,7 +8,7 @@
     ros propose rule --file <revision.json> [--reason R]   a rule revision, admitted only at the terminal
     ros admit <candidate> | --confirm <j> | --reconfirm <j> | --history <j> | --reconfirm-source <sources> | --card <file>
     ros recheck [--card <file>]  changed bases grouped by source, with what changed; --card writes a card to tick
-        (recheck --card, admit --card and admit --reconfirm-source need runtime_scope private)
+        (recheck --card, admit --card and admit --reconfirm-source are refused under runtime_scope public_starter)
     ros admit --rollback <transaction>  undo one admitted write
     ros receipt <closure receipt id>  look up one episode closure receipt
     ros answer <question> satisfied|unsatisfied|narrow|cancel --reason R|defer --until D|--trigger E
@@ -45,9 +45,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
-                                             MERGED_FIELDS, card_items, card_marker, change_rows as _change_rows, earlier_text, keep_texts, premise_text, recheck_card, render_close, reconfirm_by_source, recheck_view,
+                                             MERGED_FIELDS, card_items, card_marker, change_rows as _change_rows, earlier_text, keep_texts, planned_diff, premise_text, recheck_card, render_close, reconfirm_by_source, recheck_view, undo_lines,
                                              render_changes as _render_changes)
 from researchos_adapters.context_pack import build_context_pack, excluded_notes, pack_notes, terminal_channel  # noqa: E402
+from researchos_adapters.command_runner import commit_file  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
 from researchos_adapters.writeback import (WritebackError, closed_episode, episode_state_of,  # noqa: E402
                                           landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm)
@@ -80,9 +81,9 @@ class Context:
         self.config = load_config(root)
         self.lang = language(lang or self.config.get("language", "zh-CN"))
         self.config["language"] = self.lang
-        # Fail closed (Soul §5): only a config that says "private" gets admission and dispatch; a missing,
-        # misspelled or other scope runs as the copy-only public starter.
-        self.runtime_scope = "private" if self.config.get("runtime_scope") == "private" else "public_starter"
+        # Fail closed (Soul §5): "private" admits and dispatches, "personal_vault" admits and never calls a model;
+        # a missing, misspelled or other scope runs as the copy-only public starter.
+        self.runtime_scope = next((s for s in ("private", "personal_vault") if s == self.config.get("runtime_scope")), "public_starter")
         self.ledger = ledger_for(root, self.config)
         self.runtime_dir = root / self.config["runtime_dir"]
         self._result = None
@@ -897,7 +898,6 @@ def _new_candidate(candidate_type: str, summary: str, source_refs: list, writeba
 
 def _rule_file(ctx: Context, rule_id: str) -> str:
     """The descriptor file that declares ``rule_id``, or the path a new one would take."""
-    from researchos_kernel.rules import RULES_RELATIVE
     directory = ctx.root / RULES_RELATIVE
     for path in sorted(directory.glob("*.json")) if directory.is_dir() else []:
         try:
@@ -919,7 +919,7 @@ def _propose_rule(ctx: Context, args) -> int:
     """A rule revision is a candidate like any other (Soul §6, HJ-5b): the revised descriptor plus its
     scope, the sessions it comes from, counterexamples, version, review date, retirement condition and
     rollback target. Nothing here changes a rule; the current rules keep running until admission."""
-    from researchos_kernel.rules import _violations, check_problems, load_contract, load_registry
+    from researchos_kernel.rules import _violations, check_problems, delegation_problems, load_contract, load_registry
     from researchos_kernel.rule_evolution import RuleEvolutionError, build_rule_candidate
     if not args.file:
         raise SystemExit("propose rule needs --file <revision.json> with a descriptor and a revision record")
@@ -936,7 +936,6 @@ def _propose_rule(ctx: Context, args) -> int:
     found = _violations(descriptor, contract) or check_problems(descriptor)
     if found:
         raise SystemExit("the revised descriptor does not meet the current contract: " + "; ".join(found[:5]))
-    from researchos_kernel.rules import delegation_problems
     reasons = delegation_problems(descriptor, write_class(ctx.root, ROOT))
     if reasons:
         raise SystemExit("resolver=script is only for bounded, reversible fact maintenance: " + "; ".join(reasons))
@@ -994,8 +993,11 @@ def _admit_rule_revision(ctx: Context, args, candidate_id: str) -> int:
     payload = ctx.ledger.candidates()[candidate_id]["payload"]  # cmd_admit has refused a landed one
     relative, descriptor = payload["target"], payload["descriptor"]
     if ctx.runtime_scope != "public_starter":
+        if not (ctx.root / RULES_RELATIVE).is_dir():  # one file here would hide every rule the vault borrows
+            raise SystemExit(t(ctx.lang, "admit.rule_borrowed", path=RULES_RELATIVE))
         # A rule reshapes every later completion judgment: only the researcher's own answer on this
         # machine's terminal admits it. An agent may propose a revision, never admit one.
+        sys.stderr.write(planned_diff(ctx.root, relative, json.dumps(descriptor, ensure_ascii=False, indent=2) + "\n")[1])
         channel = _decision_channel(ctx.lang, "rule_revision", descriptor["id"], declinable=True)
         if channel[1] == "terminal_declined":
             return _decline_candidate(ctx, args, candidate_id, "rule_revision", descriptor["id"], channel)
@@ -1194,9 +1196,10 @@ def cmd_receipt(ctx: Context, args) -> int:
 
 
 def _commit(ctx: Context, path: str, message: str) -> str:
-    subprocess.run(["git", "add", "--", path], cwd=ctx.root, check=True)
-    subprocess.run(["git", "commit", "-q", "-m", message, "--", path], cwd=ctx.root, check=True)
-    return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ctx.root, capture_output=True, text=True).stdout.strip()
+    commit, problem = commit_file(ctx.root, path, message)
+    if problem:  # the write has landed: say so here; the reply still gives its receipt
+        print(t(ctx.lang, "admit.not_committed", path=path, reason=problem), file=sys.stderr)
+    return commit
 
 
 def _write_through_staging(ctx: Context, relative: str, new_text: str, *, run_id: str,
@@ -1223,9 +1226,7 @@ def _copy_fallback(ctx: Context, args, how: str, relative: str, new_text: str, j
     or recorded. A judgment's text to paste follows the diff. Returns None where promotion is allowed."""
     if ctx.runtime_scope != "public_starter":
         return None
-    import difflib
-    before = (ctx.root / relative).read_text(encoding="utf-8") if (ctx.root / relative).is_file() else ""
-    diff = "".join(difflib.unified_diff(before.splitlines(keepends=True), new_text.splitlines(keepends=True), fromfile=f"a/{relative}", tofile=f"b/{relative}"))
+    before, diff = planned_diff(ctx.root, relative, new_text)
     reason = "public_starter: copy fallback only; nothing was written to or admitted into the durable sources"
     field = t(ctx.lang, "admit.copy_field", commitment=field_of, issue=digest([f"field:{field_of}#judgments", PURPOSE_VERSION])[:10]) if field_of else ""
     steps, pasted = paste_plan(ctx.lang, relative, before, new_text, judgment_id) if judgment_id else ([], "")
@@ -1289,7 +1290,7 @@ def _land(ctx: Context, decision: dict, relative: str, new_text: str, before_sha
     except FilesystemStagingError as error:
         if not error.receipt:  # stopped before any file was touched
             _attempt(ctx, decision, "refused", [], reason=str(error))
-            raise SystemExit(f"write refused by the staging owner: {error}")
+            raise SystemExit(f"write refused by the staging owner: {error}" + t(ctx.lang, "admit.file_moved") * ("preimage_conflict" in error.code))
         transaction = error.receipt.get("transaction_id", "")
         _attempt(ctx, decision, "failed", [], reason=str(error), transaction_id=transaction)
         raise SystemExit(f"{what} failed ({error}); transaction {transaction} " + (
@@ -1323,7 +1324,7 @@ def _pending_candidate(ctx: Context, candidate_id: str) -> dict:
         raise SystemExit(f"candidate not found: {candidate_id}")
     done = landed_or_undone(stored.get("payload", {}))
     if done:
-        raise SystemExit(f"candidate already admitted ({done}): {candidate_id}")
+        raise SystemExit(f"candidate already admitted ({done}): {candidate_id}" + "; propose it again to write it" * (done == "rolled_back"))
     if (stored["payload"].get("admission_state") or {}).get("decision_state") == "rejected":
         raise SystemExit(f"candidate declined by the researcher (decision {stored['payload'].get('declined_by', '')}); "
                          f"propose again to admit it: {candidate_id}")
@@ -1497,22 +1498,22 @@ def cmd_recheck(ctx: Context, args) -> int:
             raise SystemExit(f"{card} exists and is not a re-check card; name another path")
         atomic_write_text(card, recheck_card(ctx.root, result, ctx.ledger, ctx.lang, ctx.today.isoformat()))
         return emit(args, {"card": str(card), "kept_new": kept_new}, str(card))
-    data, text = recheck_view(ctx.root, result, ctx.ledger, ctx.lang, copy_only=ctx.runtime_scope != "private")
+    data, text = recheck_view(ctx.root, result, ctx.ledger, ctx.lang, copy_only=ctx.runtime_scope == "public_starter")
     return emit(args, dict(data, kept_new=kept_new), text)
 
 
 def _admit_by_source(ctx: Context, args) -> int:
     relayed = []
 
-    def one(judgment_id: str) -> None:
-        with redirect_stdout(io.StringIO()):
+    def one(judgment_id: str) -> str:
+        with redirect_stdout(io.StringIO()) as out:
             code = cmd_admit(ctx, argparse.Namespace(**{**vars(args), "reconfirm_source": "", "reconfirm": judgment_id, "json": True}))
         if code:  # a relay reached it: recorded as a proposal, nothing reconfirmed
             relayed.append(judgment_id)
             raise SystemExit(code)
+        return json.loads(out.getvalue())["transaction_id"]
     data, text = reconfirm_by_source(ctx.boundary(), ctx.ledger, args.reconfirm_source, args.except_ids, one, ctx.lang)
-    if relayed:
-        text += "\n" + t(ctx.lang, "admit.source_needs_terminal")
+    text = t(ctx.lang, "admit.source_needs_terminal", ids=", ".join(relayed)) if relayed else text  # the channel, not the sources
     return emit(args, data, text) if data["reconfirmed"] else emit(args, data, text) + 1
 
 
@@ -1541,7 +1542,7 @@ def _admit_card(ctx: Context, args) -> int:
                 print(_block_to_write(ctx, _pending_candidate(ctx, ident), snapshot), file=sys.stderr)
             except (SystemExit, KeyError) as error:  # a rule revision or a refusal: said here, and again when it runs
                 print(f"     {error}", file=sys.stderr)
-    done, base = [], {**vars(args), "card": "", "candidate": None, "confirm": None, "reconfirm": None, "history": None}
+    done, writes, base = [], [], {**vars(args), "json": True, "card": "", "candidate": None, "confirm": None, "reconfirm": None, "history": None}
     if runnable:
         channel = _decision_channel(ctx.lang, f"card:{len(runnable)}", str(len(runnable)))
         if channel[0] != "researcher_decision":
@@ -1559,17 +1560,18 @@ def _admit_card(ctx: Context, args) -> int:
                 ([("confirm", ident)] if action == "confirm_reconfirm" else []) + [("reconfirm", ident)]
             try:
                 for number, (key, value) in enumerate(steps):
-                    with redirect_stdout(io.StringIO()):
+                    with redirect_stdout(io.StringIO()) as out:
                         code = cmd_admit(ctx, argparse.Namespace(**{**base, key: value}))
                     if isinstance(code, int) and code:  # a refusal or a copy fallback wrote nothing for this step
                         raise SystemExit(f"{key} exited {code}" + ("; confirmed, not reconfirmed" if number else ""))
+                    writes.append((ident, json.loads(out.getvalue()).get("transaction_id", "")))
                 done.append(ident)
             except SystemExit as error:
                 failed.append(f"{ident}（{str(error)[:80]}）")
     finally:
         _CARD_CONFIRMED = ""
     text = t(ctx.lang, "card.done", n=len(done)) + ("\n" + t(ctx.lang, "card.failed", rows=("; " if ctx.lang == "en" else "；").join(failed)) if failed else "")
-    return emit(args, {"done": done, "failed": failed}, text)
+    return emit(args, {"done": done, "failed": failed, "transactions": writes}, text + undo_lines(ctx.lang, writes))
 
 
 def cmd_admit(ctx: Context, args) -> int:
@@ -1646,9 +1648,8 @@ def cmd_admit(ctx: Context, args) -> int:
             with ctx.ledger.lock():
                 _record_decision(ctx, how, judgment_id, channel, operation="retain_if_consistent",
                                  action="confirm_not_applied")
-            emit(args, {"judgment_id": judgment_id, "applied": False, "permission_state": channel[0]},
-                 t(ctx.lang, "admit.history_needs_terminal" if args.history else "admit.confirm_needs_terminal" if args.confirm
-                   else "admit.reconfirm_needs_terminal", id=judgment_id))
+            asked = "history" if args.history else "confirm" if args.confirm else "reconfirm"
+            emit(args, {"judgment_id": judgment_id, "applied": False, "permission_state": channel[0]}, t(ctx.lang, f"admit.{asked}_needs_terminal", id=judgment_id))
             return 1
         post_hoc = how in POST_HOC
         with ctx.ledger.lock():
@@ -1676,13 +1677,12 @@ def cmd_admit(ctx: Context, args) -> int:
     refreshed = ctx.refresh()  # local boundary: chained effects are recorded in the same round
     keep_texts(ctx.ledger, refreshed.snapshot, [j for j in [refreshed.snapshot.judgments.get(judgment_id)] if j])
     relayed = channel[0] != "researcher_decision"  # this decision's own channel, not a set derived afterwards
-    text = t(ctx.lang, "admit.history" if how.startswith("mark_history") else "admit.confirmed" if how in POST_HOC else "admit.relayed" if relayed else "admit.done",
+    text = t(ctx.lang, "admit.history" if how.startswith("mark_history") else "admit.confirmed_relay" if args.confirm and receipt else "admit.confirmed" if how in POST_HOC else "admit.relayed" if relayed else "admit.done",
              id=judgment_id, path=landed["path"], line=landed["line"]) + \
         (t(ctx.lang, "admit.commit", commit=commit) if commit else "")
     text += t(ctx.lang, "admit.receipt", transaction=receipt.get("transaction_id", "")) if receipt else ""
     return emit(args, {"judgment_id": judgment_id, **landed, "commit": commit, "relayed": relayed,
-                       "receipt_id": receipt.get("receipt_id", ""),
-                       "transaction_id": receipt.get("transaction_id", ""),
+                       "receipt_id": receipt.get("receipt_id", ""), "transaction_id": receipt.get("transaction_id", ""),
                        "admission_state": admission}, text)
 
 
@@ -1700,9 +1700,9 @@ def _admitted_at_terminal(ctx: Context, transaction_id: str) -> bool:
 
 def _cmd_rollback(ctx: Context, args) -> int:
     """Undo one admitted write through the same owner that made it."""
-    if ctx.runtime_scope != "private":
+    if ctx.runtime_scope == "public_starter":
         # The copy-only starter writes no source, so it may not undo one either, even if an earlier
-        # private run left a rollback receipt under the same root.
+        # writing run left a rollback receipt under the same root.
         raise SystemExit("the public starter is copy-only: it writes no source and rolls none back")
     stored = ctx.root / "06_active_context/work_state/.artifact-rollbacks" / args.rollback / "receipt.json"
     if not stored.is_file():
@@ -1723,7 +1723,7 @@ def _cmd_rollback(ctx: Context, args) -> int:
     except FilesystemStagingError as error:
         with ctx.ledger.lock():
             _attempt(ctx, decision, "refused", [], reason=str(error))
-        raise SystemExit(f"rollback refused: {error}")
+        raise SystemExit(f"rollback refused: {error}" + t(ctx.lang, "admit.rollback_moved") * (error.code == "filesystem_rollback_conflict"))
     with ctx.ledger.lock():
         attempt = _attempt(ctx, decision, "applied", [args.rollback], transaction_id=args.rollback)
         # The candidate keeps its history: its mutation axis moves to rolled_back, nothing is
@@ -1943,7 +1943,7 @@ def cmd_run(ctx: Context, args) -> int:
     if kind not in {"provider", "copy_packet"}:
         raise SystemExit("the session Agent runs `ros context` and `ros propose` itself; `ros run` is for "
                          "provider:<id> or copy_packet")
-    if kind == "provider" and ctx.runtime_scope == "public_starter":
+    if kind == "provider" and ctx.runtime_scope != "private":
         raise SystemExit(t(ctx.lang, "run.copy_only"))
     session = _session_for(ctx, args.target, args.session)  # run_requires_session
     if exhausted(*_session_account(ctx, session)):
@@ -2187,7 +2187,7 @@ def main(argv=None) -> int:
         print(t(lang, "root.missing", root=root) + hint, file=sys.stderr)
         return 2
     ctx = Context(root, args.today or date.today(), args.lang)
-    if ctx.runtime_scope != "private" and (getattr(args, "card", "") or getattr(args, "reconfirm_source", "")):
+    if ctx.runtime_scope == "public_starter" and (getattr(args, "card", "") or getattr(args, "reconfirm_source", "")):
         raise SystemExit("the public starter is copy-only: reconfirm each judgment with ros admit --reconfirm <id>")
     handler = {"today": cmd_today, "close": cmd_close, "propose": cmd_propose, "admit": cmd_admit,
                "decide": cmd_decide, "state": cmd_state, "context": cmd_context, "rules": cmd_rules,

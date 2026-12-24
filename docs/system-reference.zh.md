@@ -42,10 +42,10 @@ ros today：今日与待判断，只由研究组合推出
 | 数据 | 虚构、公开安全 | git 忽略的 `personal_vault/` 下的真实材料 | 真实的本地研究材料 |
 | 项目组合和任务路由 | 有 | 有 | 有 |
 | 即时结果 | 只生成可复制任务包 | 只生成可复制任务包 | 本地回答或成果 |
-| 待复核动作 | 只交接候选，不执行持久写回 | 只复制，由你或助手贴入 | 复制或受控执行 |
+| 待复核动作 | 只交接候选，不执行持久写回 | 用 `ros admit` 接受、重新确认或拒绝 | 同左，另有受控执行 |
 | 本地 runner 和执行设置 | 不启动本机 runner；仅登记维护动作 | 不启动本机 runner；`ros run` 写出复制任务包 | 支持 workspace-write 的受控执行 |
 | 私人系统联动 | 不包含：不发现、不调用、不共享运行态 | 不包含 | 只属于私人部署，并服从本地 authority |
-| 长期写回 | 无 | 无；`ros` 仍只复制 | 研究者用 `ros admit` 接受后写入；由助手转述的接受也会写入，但卡片上标明尚未确认，直到研究者确认 |
+| 长期写回（库里 `config/ros.json` 的 `runtime_scope`） | 无（`public_starter`） | 研究者用 `ros admit` 接受后写入；由助手转述的接受也会写入，但卡片上标明尚未确认，直到研究者确认（`personal_vault`） | 同左（`private`） |
 | 公开导出 | demo 安全内容 | 必须单独经过 safe-export 复查 | 必须单独经过 safe-export 复查 |
 
 personal-vault 模式下，你的卡片和 `ros` 的会话记录都在 `personal_vault/` 下；Agent 可以把本仓库当作只读参照。Agent 路线不依赖 Codex：Claude Code、Codex 或其他文件感知 CLI 都可以执行。
@@ -57,7 +57,7 @@ personal-vault 模式下，你的卡片和 `ros` 的会话记录都在 `personal
 | `Skill/Agent` | 日常 Agent 协助阅读、整理、草拟、验证和写回建议。 | Agent 协议、上下文预算、标准提示词和当前语言 Markdown。 |
 | `ros today` | 今日与待判断，只由研究组合推出。 | 今日列出主责推进中的事项，以及截止日已到的事项；支持类事项折成一行，`--all` 展开。待判断收主责推进中但没有下一步或核实已过期的事项，以及等你确认的判断。想改变显示什么，就改研究组合里的字段（`state`、`priority`、`next_step`、`deadline`）。 |
 | `ros context`、`ros state` | 一项承诺或一张卡片，连同来源和未决边界。 | 只读；上下文包记录交给了哪个会话。 |
-| `ros propose`、`ros admit`、`ros close` | 候选、研究者的决定和会话收尾。 | 本仓库只复制：`admit` 打印要贴入的改动，不写卡片。 |
+| `ros propose`、`ros admit`、`ros close` | 候选、研究者的决定和会话收尾。 | 个人库里 `admit` 写入接受的改动，并打印可以撤销的回执；演示库只复制，只打印改动。 |
 | `ros run`、`ros collect` | 交给另一个助手。 | 复制任务包；它的回答只作为候选回来。 |
 
 Claude Code、Codex 或其他文件感知 Agent 是主要执行面，Markdown 仍是 authority。网页 Dashboard 和它的本地服务器已在 v1.7 删除，注意力安排（`ros attend`）随之退役；研究组合之外没有第二份排期。生成的 JSON 文件只是投影，验证脚本检查配置、模型提供方注册表、生成的启动数据和公开发布边界。
@@ -66,7 +66,7 @@ Claude Code、Codex 或其他文件感知 Agent 是主要执行面，Markdown �
 
 ## 共享治理边界
 
-本节解释共享协议与当前内核行为。公开发布仍是使用虚构数据、采用 `copy_only` 交接的只复制版本；描述协议不代表开放私有写入服务。
+本节解释共享协议与当前内核行为。本仓库和演示库仍使用虚构数据、采用 `copy_only` 交接，只复制不写入；个人库只写入已接受的改动，描述协议不代表开放私有服务。
 
 **Needs Review 接收范围。** 包括结果、成果、候选、验证失败、回滚，以及任务关闭前必须明确的交接边界；也接收证据无法裁定的有界问题和 break-glass 确认要求。有界问题向研究者提供有限答案。break-glass 确认只关闭该要求，不把修改追认为事前授权。普通通知、全部任务、材料浏览、扩展/provider 状态、原始运行日志、排序、改期和可逆短期状态，不因其存在就进入 Review。
 
@@ -292,7 +292,7 @@ runner JSONL 超过 5 MB 后压缩为最近 80 个 run 的合并状态，移除 
 | `08_exports/public_starter/` | 一条统一接入案例和卡片成熟度示例。 | 真实姓名、机构、未公开论文、本地路径。 |
 | `09_templates/` | Markdown skill 格式、frontmatter、卡片、提示词和验证模板。 | 已填入敏感真实内容的模板。 |
 | `09_templates/data_contracts/` | 案例、验证、关系、能力和扩展字段约定。 | 真实运行数据或密钥。 |
-| `config/` | 无凭据的运行配置（`ros.json` 设为 `runtime_scope: public_starter`：本仓库 只走复制回退，不向长期来源准入）、报告中的原型所用的 provider 字段和案例开关。 | `.env`、API 密钥、私人端点。 |
+| `config/` | 无凭据的运行配置（`ros.json` 设为 `runtime_scope: public_starter`，本仓库只走复制回退；用 `ros_demo.py --init` 建的库设为 `personal_vault`，会写入库主接受的内容）、报告中的原型所用的 provider 字段和案例开关。 | `.env`、API 密钥、私人端点。 |
 | `config/extensions/` + `scripts/manage_extensions.py` | 本地、可逆的任务扩展 descriptor 与生命周期。 | 远程安装或 canonical 写回权。 |
 | `corpus/` | 原始材料边界的空目录说明。 | PDF、邮件、聊天记录、网页抓取。 |
 | `distilled/` | 公开安全的短摘要和可迁移原则。 | 私人长期记忆的压缩包。 |

@@ -4,7 +4,7 @@
 
 # Configuration
 
-Stores credential-free runtime configuration. This repository is `copy_only` with `execution_scope: none`: it starts neither the local Codex nor the Claude Code CLI and enables no real API calls. The same holds for a personal vault; controlled local execution belongs only to the prototype in the technical report. Never commit secrets.
+Stores credential-free runtime configuration. This repository is `copy_only` with `execution_scope: none`: it starts neither the local Codex nor the Claude Code CLI and enables no real API calls. The same holds for a personal vault; controlled local execution belongs only to the prototype in the technical report. In `ros.json`, `runtime_scope` decides whether `ros admit` writes: `public_starter` here and in the demo vaults prints the change, and `personal_vault`, which `ros_demo.py --init` sets, writes what the owner accepts. Never commit secrets.
 
 ## Case Materials Switch
 

@@ -4,7 +4,7 @@
 
 # 配置
 
-保存无凭据 runtime 配置。本仓库固定为 `copy_only` 与 `execution_scope: none`：既不启动本机 Codex 或 Claude Code CLI，也不启用真实 API。个人库里也一样；受控本地执行只属于报告中的原型。不得把密钥提交进仓库。
+保存无凭据 runtime 配置。本仓库固定为 `copy_only` 与 `execution_scope: none`：既不启动本机 Codex 或 Claude Code CLI，也不启用真实 API。个人库里也一样；受控本地执行只属于报告中的原型。`ros.json` 的 `runtime_scope` 决定 `ros admit` 写不写入：本仓库和演示库用 `public_starter`，只打印改动；`ros_demo.py --init` 建的库用 `personal_vault`，写入库主接受的内容。不得把密钥提交进仓库。
 
 ## 示例 Case 开关
 

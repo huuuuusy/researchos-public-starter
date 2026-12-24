@@ -22,7 +22,7 @@
 - [ ] 运行 `python3 scripts/ros_demo.py` 与 `python3 scripts/ros_demo.py --lang zh-CN`，核对输出与 README 和首次上手说明一致。
 - [ ] 单独核对现有 Agent/CLI 中的任务/结果边界、显式写回候选、连续性回执和本人确认；核对仍适用的真人交互验收与无障碍要求，未完成项保持开放。旧浏览器任务不能冒充当前项目事实。
 - [ ] 确认本仓库的默认运行态为 `copy_only`，不探测本机 Codex，拒绝所有提交给 `codex` 或 `claude_code` provider 的 runner 请求，且不会启动线程或命令；另行确认 personal-vault 模式也不派发任务，`--check` 只报告命令行工具能不能用。
-- [ ] 从全新复制的文件夹启动，分别验证一条命令的 demo 路径和一个小型 personal-vault fixture。
+- [ ] 从全新复制的文件夹启动，分别验证一条命令的 demo 路径和一个小型 personal-vault fixture：在用 `--init` 建的库里，`ros admit` 回答 `y` 会写入，回答 `n` 什么都不写，`--rollback` 能撤销这次写入；演示库保持不变。
 
 打发布 tag 之前：
 

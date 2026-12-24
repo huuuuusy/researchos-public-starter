@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +35,14 @@ class PublicSafetyTest(unittest.TestCase):
         marker_hashes = frozenset({hashlib.sha256(marker.encode("utf-8")).hexdigest()})
         failures = MODULE.scan_text(f"Example copied from {marker}", marker_hashes)
         self.assertIn("private semantic marker", failures)
+
+    def test_the_published_vaults_stay_copy_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "examples" / "demo" / "config" / "ros.json"
+            config.parent.mkdir(parents=True)
+            for scope, refused in (("public_starter", False), ("personal_vault", True)):
+                config.write_text(json.dumps({"runtime_scope": scope}), encoding="utf-8")
+                self.assertEqual(refused, any("runtime_scope" in row for row in MODULE.validate(Path(tmp))), scope)
 
     def test_no_private_name_list_is_published(self) -> None:
         self.assertEqual(MODULE.PRIVATE_SEMANTIC_MARKER_HASHES, frozenset())

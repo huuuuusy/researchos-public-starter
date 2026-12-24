@@ -52,7 +52,7 @@ def provider_for(config: dict, runtime_scope: str, provider_id: str):
     spec = PROVIDERS.get(provider_id)
     declared = (config.get("providers") or {}).get(provider_id)
     if spec is None or not isinstance(declared, dict) or declared.get("dispatchable") is not True \
-            or runtime_scope == "public_starter":
+            or runtime_scope != "private":
         return None
     misplaced = sorted(set(declared) - DISPATCH_KEYS)
     if misplaced:

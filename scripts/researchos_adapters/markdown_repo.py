@@ -523,4 +523,7 @@ def commitment_block_span(text: str, commitment_id: str) -> tuple:
 
 def load_config(root: Path) -> dict:
     path = root / "config" / "ros.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"{path} is not valid JSON (line {error.lineno}): {error.msg}")

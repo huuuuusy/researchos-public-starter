@@ -67,7 +67,7 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
 | 卡片（card） | 相同 | 一份带 frontmatter 的 Markdown 文件，记一个项目、一篇论文、一个人或其他来源。承诺和判断都以卡片为依据。 |
 | 研究状态 | 相同 | 问题、证据、已接受的判断及其范围、仍未决的条件，以及下一步。`ros state` 把它们印成 Q、E、J、B、N。 |
 | 候选（candidate） | 提议 | 还没有被接受的模型产出或草稿。 |
-| 准入（admission / admit） | 接受 | 研究者把候选接受进研究状态。本仓库只显示计划中的改动，从不准入。 |
+| 准入（admission / admit） | 接受 | 研究者把候选接受进研究状态。在你自己的库里，`ros admit` 随后把它写进文件；在演示库里只显示计划中的改动。 |
 | 判断块 | 相同 | 记录一条已接受判断及其依据的 `> [!judgment]` Markdown 块。 |
 | 事项（item） | 相同 | 一件登记在册的维护工作，例如来源变化后复核某条判断。技术文档里有时叫它「要求」。 |
 | 待答与延期 | 相同 | 待答的工作在等研究者回答一个问题；延期的工作在等一个触发条件，比如某个日期。 |
@@ -75,8 +75,8 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
 | 账本（ledger） | 台账 | `ros` 在库的 `06_active_context/work_state/` 里留下的记录：候选、确认、事项和会话。 |
 | complete、complete_with_held、human_stopped、budget_stopped | 相同 | `close` 报告的四种结果，依次是：事情都处理完了；只剩在等你回答或已经延期的事；还有事没处理完，你先收了尾；这次会话的预算用完了。带着没处理完的事收尾很正常，不是报错。 |
 | 决策边界 | 状态边界 | 每运行一条 `ros` 命令，系统就看一遍从上一条命令到现在有什么变了，再决定该提醒你什么；这个时刻叫决策边界。输出里叫「上一次 ros 命令」。 |
-| 复制回退、只复制 | 只打印改动 | `ros` 只把要做的改动打印出来（例如 `admit` 打印的那段改动），由你或助手照着改进文件；它自己不运行、也不写入任何东西。 |
-| 「还没有准入回执」 | 没有接受记录 | 这条判断是直接写进文件的，没有经过准入这一步，所以 `today` 请你确认它。 |
+| 复制回退、只复制 | 只打印改动 | 演示库的做法：`ros` 打印要做的改动，文件保持原样。你自己的库会写入你接受的内容。 |
+| 「还没有准入回执」 | 没有接受记录 | 这条判断是手工直接写进文件的，没有经过准入这一步，所以 `today` 请你确认它。 |
 | 「已事后确认」「不算准入」「未经准入」 | 事后确认 | 判断已经在文件里了，你事后点了头：`today` 不再请你确认它，但这不算准入，也没有准入任何东西。 |
 | `personal_vault/` | — | 下载下来的仓库里一个 Git 会忽略的文件夹，放你自己的材料。 |
 | 库（vault） | — | `--root` 指向的那个装着卡片和承诺清单的文件夹：`personal_vault/` 是你自己的库，`examples/scheduler-demo/` 是虚构的演示库。技术文档里库也叫研究图（research graph），演示库也叫夹具（fixture）。 |
@@ -190,17 +190,19 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
    python3 scripts/ros.py --root personal_vault admit c-69115257
    ```
 
-   `admit` 不写入任何东西。它先打印一段 diff，供你核对它会对 `research-portfolio.md` 做的改动：在承诺下加一行 `judgments`，再加上判断块，依据的版本已经填好。diff 下面是「要贴的文本」：完整的判断块和 `judgments` 一行，每一段都写明贴在文件第几行之后。把这几段文本照它说的位置贴进文件并保存，自己贴或请助手贴都可以。然后在你自己的终端里运行下面这行，回答 `y`：
+   `admit` 先原样显示这条判断写进 `research-portfolio.md` 之后的样子，依据的版本已经填好，然后问你一次。在你自己的终端里回答 `y`：
 
-   ```bash
-   python3 scripts/ros.py --root personal_vault admit --confirm j-baseline-split
+   ```text
+   准入 j-baseline-split？ [y/N] y
+   已准入 j-baseline-split → 06_active_context/research-portfolio.md:26
+     回执 canonical-…；撤销：ros admit --rollback canonical-…
    ```
 
-   最后确认新加的 `judgments` 一行，再收尾。它是判断类字段，要单独确认；贴好文本之后运行一次 `today` 或 `close`，都会打印带编号的命令，在你自己的终端里运行它，回答 `y`（编号用打印出来的那个）：
+   它写入判断块和承诺下的 `judgments` 一行，并打印撤销这次写入的命令。回答 `n`，就记下你的拒绝，文件保持原样。
+
+   最后收尾：
 
    ```bash
-   python3 scripts/ros.py --root personal_vault today
-   python3 scripts/ros.py --root personal_vault decide 188045ccc1 confirm
    python3 scripts/ros.py --root personal_vault close
    ```
 
@@ -216,14 +218,17 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
     （没有要复核的事项）下一步：在新划分上重跑基线
 ```
 
-它在这里，是因为它是一项主责（`lead`）、推进中（`mainline`）的承诺；「今日」怎样决定见第 5 步。在同一个会话里把判断贴进文件之后再运行 `today`，这项承诺会移到「待判断」下，多出两条：新判断「尚未确认」，以及 `judgments` 字段「还没有确认」；如果你先确认了判断再运行 `today`，就只剩 `judgments` 字段这一条。`judgments` 这一条之所以出现，是因为这次会话里 `today` 先读过这项承诺；如果像[首次上手说明](../08_exports/public_starter/onboarding-step-by-step.zh.md)那样在 `close` 之后才贴，下一次 `today` 会从贴好的文件开始一个新会话，只列出那条判断，`close` 也不会打印 `decide` 那一行。确认判断时，终端里的回答是这样的：
+它在这里，是因为它是一项主责（`lead`）、推进中（`mainline`）的承诺；「今日」怎样决定见第 5 步。接受判断之后，`today` 仍写「没有要复核的事项」，`close` 把这条判断列为「本次会话已准入」，并报告 `结果：完成（complete）；收尾时待办 0，待答或延期 0`。
 
-```text
-事后确认判断 j-baseline-split？ [y/N] y
-已确认 j-baseline-split（06_active_context/research-portfolio.md:26）。它是直接写进文件的，没有事先授权，所以记为事后确认，不算准入
+如果是你在对话里同意之后由助手运行的 `admit`，判断同样会写入，但卡片上写明它是转述的、待你本人确认，`today` 也会一直留一行提醒。在你自己的终端运行下面这行，回答 `y`，它就记为你本人的确认：
+
+```bash
+python3 scripts/ros.py --root personal_vault admit --confirm j-baseline-split
 ```
 
-「事后确认，不算准入」是本仓库对所有手工贴进去的改动的记法，不是你做错了什么；第 3 步会讲它的来由。两项都确认之后，再运行 `today` 和 `close`，`close` 报告 `结果：完成（complete）；收尾时待办 0，待答或延期 0`。
+```text
+已确认 j-baseline-split（06_active_context/research-portfolio.md:26）。它原先由助手转述写入，现在卡片上记的是你本人的确认
+```
 
 ### 如果看到的不一样
 
@@ -231,8 +236,8 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
 - **`today` 出现「承诺清单问题」。** 每一行都写明是哪个字段、可以取哪些值，例如 `state「active」不是可用值（mainline, waiting, queued, conditional, closed, paused）`；卡片不在你写的路径上时，写的是 `source_path … 在这个文件夹里不存在`。照着改承诺清单即可，这项承诺不会悄悄从检查中消失。`python3 scripts/ros.py --root personal_vault rules --check` 报告同样的问题，一切就位时报告 `问题 0 条`。
 - **虚构承诺还在。** 它们还出现在「今日」或「待判断」下，说明两段虚构承诺还留在文件里。如果只出现在「待你回答的问题」下，写着「这条事项所指的判断已不在了」，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。只在还没确认过任何判断时这样做；这个文件夹以后还存着你的确认记录。
 - **多出几条「判断类字段……还没有确认」。** `today` 读过这项承诺之后，你又改了它的 `state`、`priority`、`question` 或 `responsibility`，比如为了改正承诺清单问题。`today` 跑过之后才加进清单的新承诺也一样，这四个字段各要确认一次。这几处都在 `close` 之后确认，做法见[附录 B](#手工改了承诺字段之后)。
-- **确认了 `judgments` 一行，`today` 还列着它。** 这一条要在收尾之后确认才关得上：先运行 `close`，再运行 `close` 打印的那行 `decide … confirm`。
-- **助手说它不能替你确认。** 确认判断和判断类字段，只有你本人在终端里回答才生效；由助手代为运行，只记为代理转述，这条确认请求仍然开着。
+- **`admit` 只打印了改动，没有写入。** 这个库还是只打印的设置：它建于 V1.9 之前，或是手工从演示库复制的。打开它的 `config/ros.json`，把 `runtime_scope` 改成 `"personal_vault"`，再运行一次。卡片和记录都不受影响。
+- **助手说它不能替你确认。** `admit --confirm`、`admit --reconfirm` 和 `decide … confirm` 只有你在自己的终端回答时才生效；由助手转述的只记为代理转述，这一条仍然开着。
 
 [首次上手说明](../08_exports/public_starter/onboarding-step-by-step.zh.md)把这几步再走一遍，写明每一步应该看到的输出；字段以本手册[附录 A](#承诺的字段与取值)为准。使用自己的库不需要关闭示例数据。
 
@@ -291,15 +296,11 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
      python3 scripts/ros.py --root personal_vault admit --reconfirm j-occlusion-scope
      ```
 
-     它先打印一段 diff 供你核对，结论一个字不动。本仓库不替你改文件：diff 下面印着改好的完整判断块，并写明它替换文件的第几行到第几行。把这段文本贴进 `research-portfolio.md`，整块换掉旧的判断块，自己贴或请助手贴都可以。然后在你自己的终端里运行下面这行，回答 `y`：
+     在你自己的终端里回答 `y`，它就把依据换成新版本，并记下这次确认的日期；结论一个字不动。回复里有回执，以及撤销这次写入的命令。
 
-     ```bash
-     python3 scripts/ros.py --root personal_vault admit --confirm j-occlusion-scope
-     ```
+     这一步要你本人在终端里做。判断成不成立是你的决定，助手代你运行，只会记为「代理转述」，什么都不写，这条复核也会一直开着。
 
-     这一步要你本人在终端里做。判断成不成立是你的决定，助手代你运行，只会记为「代理转述」，这条复核也会一直开着。
-
-   - **B，需要修改。** 比如改版后你觉得应该先只看中度遮挡。想先练一遍，见下面的[在演示库上收窄一条判断](#在演示库上收窄一条判断)；在自己的库里，照[附录 B「替换一条判断」](#附录-b替换一条判断以及改过承诺字段之后的确认)的步骤做：写一条新的判断，登记、应用、确认，再撤掉旧的那条。新判断可以自己写，也可以请助手起草，见下面的「请助手起草：context、run、collect」。
+   - **B，需要修改。** 比如改版后你觉得应该先只看中度遮挡。想先练一遍，见下面的[在演示库上收窄一条判断](#在演示库上收窄一条判断)；在自己的库里，照[附录 B「替换一条判断」](#附录-b替换一条判断以及改过承诺字段之后的确认)的步骤做：写一条新的判断，注明它改了哪一条，接受它，再把旧的留作历史。新判断可以自己写，也可以请助手起草，见下面的「请助手起草：context、run、collect」。
 
    - **C，以后再定。** 比如你想等协议文本定稿再说：
 
@@ -307,7 +308,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
      python3 scripts/ros.py --root personal_vault decide b5d4e33c7c defer --until 2027-06-30
      ```
 
-     它会问一句，你回答 `y`，之后这条复核不再列出，过了那一天再出现在 `today` 里。这一步也要你本人在终端里做：由助手代为运行时它不提问，只打印「未生效」并记为代理转述，这条复核在 `today` 和 `close` 里照常列出、仍算待办，同时给出要你在自己的终端里运行的那一行。
+     它会问一句，你回答 `y`，之后「待判断」里不再列出这条复核（`today` 末行的条数仍算上它），过了那一天再出现在 `today` 里。这一步也要你本人在终端里做：由助手代为运行时它不提问，只打印「未生效」并记为代理转述，这条复核在 `today` 和 `close` 里照常列出、仍算待办，同时给出要你在自己的终端里运行的那一行。
 
 4. **运行 `close` 收尾。**
 
@@ -317,9 +318,9 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 ### 你应该看到什么
 
-选了 A 并确认之后，再运行一次 `today`，这项承诺下面写的是「没有要复核的事项」，接着是它的下一步。`close` 的「本次的判断类改动」里会记一行：这条判断已修改，状态是「已事后确认（未经事前授权，不算准入）」。
+选了 A 之后，再运行一次 `today`，这项承诺下面写的是「没有要复核的事项」，接着是它的下一步。`close` 的「本次的判断类改动」里会记一行：这条判断已修改，「本次会话已准入」。
 
-「事后确认，不算准入」是正常的，不是你做错了什么。本仓库只把改动打印出来，由你或助手贴进文件，所以它记为「先写入、后确认」。技术报告里的原型多一步：研究者确认之后由系统自己写入，那才叫准入。
+如果你不用 `admit`，自己把判断写进文件，`today` 会请你确认，记录里写的是「事后确认，不算准入」。这不是报错，只是说明文字先进了文件、确认在后。
 
 选了 C 的，`close` 会把这条复核单独列出来，标着「延期到」哪一天；在那之前，`today` 里这项承诺下面不再出现它，它依据的卡片在这期间又改了，也不会提前回来。
 
@@ -328,7 +329,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 ### 如果看到的不一样
 
 - **判断没有回来。** 先看判断块的「依据」一行有没有写这张论文卡的路径。依据只写了承诺 `commitment:<id>`、没写卡片，系统就不知道它靠的是这张卡。
-- **`admit --confirm` 说这一版已经确认过**（already confirmed or admitted）。多半是打印出的那段文本还没贴进文件，文件里还是你之前确认过的旧版本。打开 `research-portfolio.md`，确认依据一行末尾的版本号已经换成新的，再运行一次。
+- **`admit` 说写入被拒绝**（`write refused by the staging owner`）。它把文字给你看过之后，文件又变了，比如在另一个窗口里被改过。什么都没有写入，再运行一次即可。
 - **多出了「久未核实」或「在核实后有更新」。** 这两处来自日期，不是来自你改的卡。承诺的 `last_verified` 过了 `stale_after_days` 天，`today` 会把它标为久未核实：核对之后把 `last_verified` 改成今天即可，这是事实类改动。新 clone 上第一次运行 `today`，还可能看到某份来源「在核实后有更新」，因为判断依据是文件的修改时间，而 clone 刚把它设成了当天，晚于承诺的 `last_verified`。`ros_demo.py` 固定了日期，所以第 1 步的演示里没有这两条。
 - **`today` 什么都没列出。** 检查 `--root personal_vault` 是否写在子命令之前。不带 `--root` 时，`ros` 把本仓库本身当作库来读，其中没有承诺。
 - **`close` 说今天没有开着的会话。** 收过尾的会话不能再收一次：先运行 `today` 开一个新会话，再运行 `close`。
@@ -336,7 +337,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 ### 它是怎样知道的
 
-判断的「依据」一行，在每张卡片路径后面记了一个版本号，比如 `example-benchmark.md@e2d7be3d`（实际的版本号是 64 位哈希，手册里写的是缩写）。这个版本号由卡片的内容算出来，卡片的内容一改，版本号就跟着变。`today` 每次都把依据里记的版本和卡片现在的版本对一遍，对不上，就把这条判断交还给你。所以卡片要写准确：论文改了什么，就在卡上写什么。卡上写得越清楚，你复核时越省事。好几条判断一起回来时，`ros recheck` 按改动的卡片把它们分组，并列出自所记版本以来改了哪几行（前提是 ReSearchOS 留了当时的文本，或库的 Git 历史里有那个版本）。
+判断的「依据」一行，在每张卡片路径后面记了一个版本号，比如 `example-benchmark.md@e2d7be3d`（完整的版本号是 64 位哈希，卡片里可能写全，也可能只写开头 8 位，都有效）。这个版本号由卡片的内容算出来，卡片的内容一改，版本号就跟着变。`today` 每次都把依据里记的版本和卡片现在的版本对一遍，对不上，就把这条判断交还给你。所以卡片要写准确：论文改了什么，就在卡上写什么。卡上写得越清楚，你复核时越省事。好几条判断一起回来时，`ros recheck` 按改动的卡片把它们分组，并列出自所记版本以来改了哪几行（前提是 ReSearchOS 留了当时的文本，或库的 Git 历史里有那个版本）。
 
 也因为这样，判断的依据要写它所依赖的卡片，不要写它所在的承诺：承诺的版本包含它的日期和下一步，依据写了承诺，每次更新这些内容，判断都会回来等复核。判断只依赖一张常改的卡片里的某一节时，草稿里的依据写成 `卡片.md#节标题`：`admit` 像对整张卡片一样替它填上这一节的版本号，卡片别处改了，这条判断不再回来。已有的判断要这样改，照附录 B 写新的判断块。
 
@@ -385,14 +386,14 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    python3 scripts/ros.py --root examples/scheduler-demo-zh close
    ```
 
-   `admit` 打印它会对 `06_active_context/research-portfolio.md` 做的改动，但不写入。在演示库上到这里就可以停，不要把改动贴进受跟踪的演示文件；这时 `close` 结束会话，并把这个候选列为尚未决定：
+   `admit` 打印它会对 `06_active_context/research-portfolio.md` 做的改动，但不写入。演示库的文件始终不变，到这里就可以停；这时 `close` 结束会话，并把这个候选列为尚未决定：
 
    ```text
    本次会话开始以来回收或登记、尚未准入也未拒绝的候选（未写入）：
      · 候选 c-d6f6cfd9：commitment:occlusion-paper
    ```
 
-   在你自己的库里，要留下这个候选，就照第 2 步第 6 小步那样应用改动并确认；如果它是用来替换旧判断的，再照附录 B 撤掉旧的那条。
+   在你自己的库里，`admit` 会问你并写入这个候选，和第 2 步第 6 小步一样；如果它是用来替换旧判断的，再照附录 B 把旧的那条留作历史。
 
 按当天日期在演示库上运行，`today` 还会列出演示库里原有的判断「尚未确认」和几条来自日期的提醒，原因见上面「如果看到的不一样」。走查留下的记录在 Git 忽略的 `examples/scheduler-demo-zh/06_active_context/work_state/` 里，不影响受跟踪的文件。
 
@@ -400,10 +401,11 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 第 1 步的演示走的是原样确认。来源更正以后，结论常常只有一部分还站得住，这时选 B，写一条收窄的判断。下面在演示库的一份副本上走一遍，不动你的库，也不动仓库里的文件。
 
-先复制演示库，把来源的更正写进论文卡，再运行 `today`：
+先复制演示库，允许这份副本写入（第二行改的就是让演示库只打印的那一项设置），把来源的更正写进论文卡，再运行 `today`：
 
 ```bash
 cp -R examples/scheduler-demo-zh ~/ros-narrow
+perl -pi -e 's/public_starter/personal_vault/' ~/ros-narrow/config/ros.json
 printf '\n协议第 2 版：重度遮挡子集重新标注了，旧标签作废；轻度和中度没有变。\n' >> ~/ros-narrow/01_knowledge/papers/example-benchmark.md
 python3 scripts/ros.py --root ~/ros-narrow today
 ```
@@ -436,13 +438,13 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
   ros admit c-9036361a
 ```
 
-运行 `python3 scripts/ros.py --root ~/ros-narrow admit <候选编号>`，它打印要贴进 `research-portfolio.md` 的新判断块和 `judgments` 一行，不写入。照着贴好，在你自己的终端运行 `admit --confirm j-occlusion-scope-v2`：它先把旧结论「先在遮挡条件下比较 A 和 B，暂不扩大数据集。」和新判断一起显示，再问你确认。下一次 `today` 会提示旧的那条已被取代：
+在你自己的终端运行 `python3 scripts/ros.py --root ~/ros-narrow admit <候选编号>`。它显示新判断写进文件后的样子，下面附上被它改动的旧结论「先在遮挡条件下比较 A 和 B，暂不扩大数据集。」，你回答 `y` 就写入。下一次 `today` 会提示旧的那条已被取代：
 
 ```text
 已写明被全部取代、还标着现行的判断 1 条（j-occlusion-scope 被 j-occlusion-scope-v2 取代）：要转成历史，在终端运行 ros admit --history <旧判断 id>，例如 ros admit --history j-occlusion-scope
 ```
 
-运行其中的 `admit --history j-occlusion-scope`，同样贴入、确认，旧判断就作为历史留在卡上，不再要求复核。来源改了哪里、结论收窄到哪里，以后从这两条判断就能看出来。看完把 `~/ros-narrow` 删掉即可。
+运行其中的 `admit --history j-occlusion-scope`，回答 `y`，旧判断就作为历史留在卡上，不再要求复核。来源改了哪里、结论收窄到哪里，以后从这两条判断就能看出来。看完把 `~/ros-narrow` 删掉即可。
 
 ### 现在你能做到
 
@@ -692,7 +694,7 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 > 依据：judgment:j-occlusion-moderate · 01_knowledge/papers/example-benchmark.md
 ```
 
-`admit` 打印的文本会把前面那条判断钉在它判断块的版本上，和钉住一张卡一样。之后，后一条判断只在前一条已被准入或确认、且前一条自己的依据仍是当前版本时成立。前一条在等复核、而后一条的其他依据没变时，`today` 和 `ros recheck` 把后一条列在同一项下面，不另开一项；前一条从未被准入时，后一条单独成一项。两条各自都要重新确认：重新确认前一条，不会顺带确认后一条。
+`admit` 会把前面那条判断钉在它判断块的版本上，和钉住一张卡一样。之后，后一条判断只在前一条已被准入或确认、且前一条自己的依据仍是当前版本时成立。前一条在等复核、而后一条的其他依据没变时，`today` 和 `ros recheck` 把后一条列在同一项下面，不另开一项；前一条从未被准入时，后一条单独成一项。两条各自都要重新确认：重新确认前一条，不会顺带确认后一条。
 
 ### 把一个方案先搁置
 
@@ -703,7 +705,7 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 > 重看：定稿协议加入重度遮挡序列 · 01_knowledge/papers/example-benchmark.md#Protocol
 ```
 
-`admit` 打印的文本会像钉住依据一样钉住这一节。这一节变了，`today` 会列出一项，说被搁置的方案也许值得重看。它只是提议，什么都不会自动恢复。仍要搁置，就运行 `ros admit --reconfirm <判断 id>`：本仓库里它打印出重新钉住这一节的判断，你贴入后再用 `ros admit --confirm <判断 id>` 确认；改了主意，就照附录 B 替换这条判断。这一项还开着时删掉 `重看` 一行，不会悄悄关掉它：`today` 会在「待你回答的问题」下问你，确认不再需要时用 `ros answer <问题 id> cancel --reason "…"` 回答。找不到的小节不提议。
+`admit` 会像钉住依据一样钉住这一节。这一节变了，`today` 会列出一项，说被搁置的方案也许值得重看。它只是提议，什么都不会自动恢复。仍要搁置，就在自己的终端运行 `ros admit --reconfirm <判断 id>`，它会重新钉住这一节；改了主意，就照附录 B 替换这条判断。这一项还开着时删掉 `重看` 一行，不会悄悄关掉它：`today` 会在「待你回答的问题」下问你，确认不再需要时用 `ros answer <问题 id> cancel --reason "…"` 回答。找不到的小节不提议。
 
 ### 一条判断改了先前的一条
 
@@ -736,31 +738,41 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 
 ### 本仓库里 `ros` 写什么
 
-在出厂的 `runtime_scope: public_starter` 下：
+库里 `config/ros.json` 的 `runtime_scope` 一行，决定 `ros` 能不能写这个库的文件：
 
-- 每条 `ros` 命令只在 `--root` 下 git 忽略的 `06_active_context/work_state/` 里写出任务包、候选与会话记录。没有命令写长期来源。
-- `run` 只接受 `--executor copy_packet`，拒绝所有 provider，个人库里也一样：本仓库的命令不替你调用模型。`start_researchos.py --mode personal-vault` 只补建库里缺的文件夹并做一次体检；加 `--check` 只报告命令行工具能不能用，不派发任务。
-- `admit <candidate>`、`admit --reconfirm` 和 `admit --history` 不先询问，直接通过复制回退显示拟议差异，并在其后打印可以直接贴进文件的文本和位置，因此不向长期来源准入任何东西。
-- `admit --confirm` 只有你在自己的终端回答时，才会在 git 忽略的本地账里记一笔事后确认；由 Agent 转述时只记为转述（asserted），确认请求仍未关闭。两种情况都不写来源，也不算准入。
-- `close` 列出会话开始以来回收或登记、尚未决定的候选。这里它们始终尚未决定，因为 `admit` 既不准入，也不记录拒绝；你手工应用、又确认了其判断的候选单独列出，不用再处理。
-- `recheck --card`、`admit --card` 与 `admit --reconfirm-source` 在原型里用一次回答记下多条判断；这里它们给出说明后停止：请用 `admit --reconfirm <判断 id>` 逐条重新确认。
+| `runtime_scope` | 用在哪里 | `ros admit` 做什么 |
+| --- | --- | --- |
+| `personal_vault` | V1.9 起用 `ros_demo.py --init` 建的库 | 把你接受的内容写进文件 |
+| `public_starter` | 本仓库和它的演示库 | 只打印改动，文件保持原样 |
 
-准入与派发的代码随本仓提供，但默认关闭。只有 `config/ros.json` 显式写明 `runtime_scope: "private"` 才会开启；缺这个键、拼错或写成其他值，都按只复制模式运行。`runtime_scope: "private"` 是技术报告里原型的设置，原型开启准入与派发运行；本仓库不支持这个设置。从演示库复制出来的库保留它的 `config/ros.json`，所以同样按只复制运行。
+缺这个键、拼错或写成其他值，都算 `public_starter`。所以 V1.9 之前建的库，或手工从演示库复制的库，在你改这一行之前仍然只打印；库里别的内容都不用动。代码里的第三个值 `private` 属于技术报告里的原型，它还可以启动模型；本仓库不支持。
 
-13 个子命令在本仓库里都有。多数命令先跑一次边界检查，记在同一份 git 忽略的账里；`receipt`、`propose rule`、`admit --rollback` 与 `collect --abandon` 不跑。所有命令都不写长期来源：
+在你自己的库里：
 
-| 命令 | 本仓库里的行为 |
+- **接受。** `admit <候选>` 显示将写入的原文和所在文件，问你一次；回答 `y` 就写入，回答 `n` 就记下拒绝。挂在承诺下的判断，还会把编号加进那项承诺的 `judgments:` 一行。对文件里已有的判断，`admit --reconfirm` 和 `admit --history` 按编号问一次，不再显示原文；回答 `n` 什么都不写，也不留记录。
+- **撤销。** 每次写入都打印回执和撤销它的那一行 `ros admit --rollback <回执>`。文件在那之后又改过时，它会拒绝；如果是后来的一次写入改的，先撤销后来的那次。
+- **由助手转述。** 你同意之后由助手运行的 `admit <候选>` 会写入，卡片上写明待你本人确认，直到你在自己的终端运行 `admit --confirm <判断 id>`。重新确认、确认和定为历史，只有你本人回答时才生效。
+- **一次处理多条。** 一份来源牵动许多判断时，`ros recheck --card` 写出一张可勾选的卡，`ros admit --card <卡的路径>` 问一次就执行勾选的各条；`admit --reconfirm-source <来源>` 把依据同一份来源的判断逐条问完。
+- **规则。** 库里没有自己的 `config/extensions/rules/` 时，用的是本仓库的规则，`admit` 会拒绝写入规则修订：先把整个文件夹复制进库里。
+
+在演示库里，`admit` 打印拟议差异和要贴的文本，`--confirm` 只记下你的确认，`--rollback`、`--card` 与 `--reconfirm-source` 给出说明后停止。
+
+两种库里都没有命令会调用模型：`run` 只接受 `--executor copy_packet`。`start_researchos.py --mode personal-vault` 补建库里缺的文件夹并做一次体检，加 `--check` 只报告命令行工具能不能用。任务包、候选与会话记录只写进 `--root` 下的 `06_active_context/work_state/`。本仓库的 `.gitignore` 把这个文件夹排除在 Git 之外，`--init` 也会在新库里放一份；更早建的库如果自成 Git 仓库，要自己加上这一行。
+
+`ros` 有 13 个子命令。多数先跑一次边界检查，记在同一份账里；`receipt`、`propose rule`、`admit --rollback` 与 `collect --abandon` 不跑。只有 `admit` 会写你的卡片、承诺清单或规则：
+
+| 命令 | 做什么 |
 | --- | --- |
-| `today` | 只复制：列出变化与待处理事项并开启会话；「今日」列出主责推进中的承诺和 `deadline` 已到的承诺，推进中的协作承诺折成一行、`--all` 展开；「待判断」列出没有下一步或核实已过期的主责承诺，以及有判断等你处理的承诺 |
-| `close` | 与报告中的原型同语义；列出的候选始终尚未决定，你手工应用并确认过的除外；范围一行在其中有非零项时显示，或加 `--all` 显示 |
-| `propose judgment`、`episode-close`、`rule` | 同语义：登记候选 |
-| `admit` | 只显示拟议改动：`<candidate>` 与 `--reconfirm` 显示拟议差异，以及要贴的文本和位置；`--history` 显示把判断定为历史的那一行，此后不再复核它的依据；`--confirm` 只记确认、不写入，且只有你在自己的终端回答时才生效；`--reconfirm-source` 与 `--card` 被拒绝；`--rollback` 被拒绝，因为这里不写来源，也就不回滚来源 |
-| `decide` | 同语义：记下决定；`cancel` 与 `confirm` 只有你在自己的终端回答时才生效，`confirm` 可以一次给多个 id、只问一次；由助手转述的 `defer` 只记为代理转述，这一项照常列出，并打印要你在自己的终端运行的那一行 |
-| `answer` | 同语义：记下回答；每个选项都只有你在自己的终端回答时才生效；`satisfied` 与 `cancel` 会关闭这条请求；只有检查依据是研究者判断时才提供 `satisfied`，出厂规则里没有这样的检查 |
-| `state`、`context`、`rules`、`receipt` | 同语义，只读 |
-| `recheck` | 列出依据已变化的判断，按改动的来源分组；留有当时的文本或 Git 历史里有那个版本时，列出自所记版本以来改动的行；每组下面列出判断 id，以及仍成立时逐条运行的 `admit --reconfirm <判断 id>`；`--card` 被拒绝 |
-| `run` | 只复制：只接受 `--executor copy_packet`，拒绝所有 provider |
-| `collect` | 同语义，只是不记 run-state 账 |
+| `today` | 开启会话，列出变化与待处理事项。「今日」列出主责推进中的承诺和 `deadline` 已到的承诺，推进中的协作承诺折成一行、`--all` 展开；「待判断」列出没有下一步或核实已过期的主责承诺，以及有判断等你处理的承诺 |
+| `close` | 结束会话：这次变了什么、还有什么没处理，以及已接受、已拒绝和尚未决定的候选；范围一行在其中有非零项时显示，或加 `--all` 显示 |
+| `propose judgment`、`episode-close`、`rule` | 登记候选 |
+| `admit` | 接受、重新确认、确认、定为历史或撤销，见上文；库本身是一个 Git 仓库时，加 `--commit` 还会为写入的文件做一次小提交；默认的 `personal_vault/` 放在本仓库里、被 Git 忽略，在那里文件照常写入，`ros` 会说明没有提交 |
+| `decide` | 记下决定；`cancel` 与 `confirm` 只有你在自己的终端回答时才生效，`confirm` 可以一次给多个 id、只问一次；由助手转述的 `defer` 只记为代理转述，这一项照常列出，并打印要你在自己的终端运行的那一行 |
+| `answer` | 记下回答；每个选项都只有你在自己的终端回答时才生效；`satisfied` 与 `cancel` 会关闭这条请求；只有检查依据是研究者判断时才提供 `satisfied`，出厂规则里没有这样的检查 |
+| `state`、`context`、`rules`、`receipt` | 只读 |
+| `recheck` | 列出依据已变化的判断，按改动的来源分组；留有当时的文本或 Git 历史里有那个版本时，列出自所记版本以来改动的行；每组下面列出判断 id，以及仍成立时重新确认用的那一行（你自己的库是 `admit --reconfirm-source <来源>`，演示库是逐条的 `admit --reconfirm <判断 id>`）；`--card` 写出一张可勾选的卡 |
+| `run` | 写出供复制的任务包，拒绝所有 provider |
+| `collect` | 把任务包的回答收回为候选 |
 
 ### 承诺的字段与取值
 
@@ -798,43 +810,40 @@ python3 scripts/plan_context.py first_run_onboarding --lang zh-CN
    > [!judgment] j-occlusion-moderate
    > 结论：改版后先只比较中度遮挡，重度遮挡等协议定稿。
    > 依据：01_knowledge/papers/example-benchmark.md
+   > 改了：j-occlusion-scope · 全部 · 重度遮挡子集重新标注了
    ```
 
-2. **登记，并看它会改什么。** 第二条命令里的候选编号，换成第一条打印出的那个：
+   `改了` 一行写明它取代哪一条、为什么。
+
+2. **登记，再接受它。** 第二条命令里的候选编号，换成第一条打印出的那个，在你自己的终端里回答 `y`：
 
    ```bash
    python3 scripts/ros.py --root personal_vault propose judgment --file ~/Desktop/judgment-draft.md --target commitment:occlusion-paper
    python3 scripts/ros.py --root personal_vault admit c-6f5f2bfc
    ```
 
-3. **贴入文本，并撤掉旧判断。** `admit` 在 diff 下面打印了要贴的文本和位置：照着把它们贴进 `research-portfolio.md`，然后删掉旧的判断块，以及承诺 `judgments` 一行里的旧 id。改完之后，这一行只剩新的 id：
+   `admit` 在问你之前，先显示新判断写进文件后的样子，下面附上被它改动的旧结论。回答 `y`，它就写入新判断块，并把新的 id 加进承诺的 `judgments` 一行。
 
-   ```text
-   - judgments: j-occlusion-moderate
-   ```
-
-4. **运行 `today`，在你自己的终端里确认两件事。** 它会列出新判断「尚未确认」；旧判断的复核则移到「待你回答的问题」下，因为它所指的判断已经不在了：
+3. **把旧判断留作历史。** 下一次 `today` 会点出被取代的是哪一条，并给出收起它的命令。在你自己的终端运行它，回答 `y`：
 
    ```bash
    python3 scripts/ros.py --root personal_vault today
-   python3 scripts/ros.py --root personal_vault admit --confirm j-occlusion-moderate
-   python3 scripts/ros.py --root personal_vault answer 2070e7ba52 cancel --reason "已由 j-occlusion-moderate 替换"
+   python3 scripts/ros.py --root personal_vault admit --history j-occlusion-scope
    ```
 
-   两条都回答 `y`。旧复核用 `cancel` 回答；它的 `narrow` 选项只是让这条事项保持未关闭、留到下一个版本。编号用 `today` 在「待你回答的问题」下打印的那个。
+   旧判断块留在文件里，标上 `状态：历史`，依据不再复核，原来开着的那条复核也随之关闭。你以前怎么判断、为什么改了，以后随时看得到。
 
-5. **收尾，再确认 `judgments` 一行。** 你改过的 `judgments` 一行是判断类字段，要单独确认，确认新判断块并不包括它：有会话开着时，`admit` 会打印带真实编号的 `ros decide <编号> confirm`，这次会话接下来的 `today` 和 `close` 也会列出它。这一条在收尾之后确认才关得上，所以先运行 `close`，再确认：
+4. **收尾。**
 
    ```bash
    python3 scripts/ros.py --root personal_vault close
-   python3 scripts/ros.py --root personal_vault decide 04f91de4bd confirm
    ```
 
-做完之后，`close` 的「本次的判断类改动」里有三行：新判断「已事后确认」，旧判断「已删除或不再扫描」，以及 `judgments` 一行从旧 id 变成新 id。你已应用并确认的那个候选，`close` 会单独列出，不用再处理。收过尾的会话不能再收一次：确认了 `close` 列出的事项之后，先运行 `today` 开一个新会话，再运行 `close`；这时 `today` 里这项承诺下面写的是「没有要复核的事项」。
+「本次的判断类改动」里这时有两行，新旧判断各一行，都是「本次会话已准入」；`today` 里这项承诺下面写的是「没有要复核的事项」。
 
 ### 手工改了承诺字段之后
 
-手工改承诺字段也是一样。`today` 读过这项承诺之后，你若改了 `state`、`priority`、`question`、`responsibility` 或 `judgments`，这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出。`today` 跑过之后才加进清单的新承诺也算：它的 `state`、`priority`、`question`、`responsibility` 四个字段各要确认一次。先运行 `close` 收尾，再在你自己的终端运行它打印的那一行，回答 `y`（下面的编号只是示例）：
+手工改过的承诺字段要单独确认。`today` 读过这项承诺之后，你若改了 `state`、`priority`、`question`、`responsibility` 或 `judgments`，这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出。`today` 跑过之后才加进清单的新承诺也算：它的 `state`、`priority`、`question`、`responsibility` 四个字段各要确认一次。先运行 `close` 收尾，再在你自己的终端运行它打印的那一行，回答 `y`（下面的编号只是示例）：
 
 ```bash
 python3 scripts/ros.py --root personal_vault decide 1f43c540ed confirm
@@ -872,12 +881,13 @@ python3 scripts/ros.py --root personal_vault decide 1f43c540ed confirm
 
 现在是 ReSearchOS 的第一阶段：一个人用，材料是你电脑上的文件，拍板在你自己的终端里。这一节把本仓库做什么、不做什么集中讲清楚；手册其他地方只在用到时提一句。
 
-本仓库只打印改动、由你复制进去，自己不写入；文档里把这叫「复制回退」或「只复制」。它和技术报告里的原型用同一套核心代码，随附的数据都是虚构的。它可以读卡片、做检查、准备交给助手的任务包、显示计划中的改动，但不会说某件事已经替你做了，也不会说你的长期记录已经改了。准入后的写入、维护写入和记下「这一步做完了」，都只在原型里有。[技术报告](technical-report.zh.md)描述的就是这个原型，它能做的比本仓库多，报告里的主张不是本仓库的能力清单。同一套代码有三种用法：
+`ros` 可以读卡片、做检查、准备交给助手的任务包，并把你接受的改动写进你自己的库，每次写入都有回执，在文件再被改动之前可以凭它撤销。演示库只打印要做的改动；文档里把这叫「复制回退」或「只复制」。它和技术报告里的原型用同一套核心代码，随附的数据都是虚构的。启动模型、维护写入和记下「这一步做完了」，都只在原型里有。[技术报告](technical-report.zh.md)描述的就是这个原型，它能做的比本仓库多，报告里的主张不是本仓库的能力清单。同一套代码有三种用法：
 
 | | 本仓库（出厂） | 用你自己的材料（第 2 步） | 技术报告里的原型 |
 | --- | --- | --- | --- |
 | 里面是什么 | 虚构的例子，可以公开 | 你自己的卡片，放在 Git 忽略的 `personal_vault/` 里 | 真实的本地研究材料 |
-| `ros` 命令 | 只打印改动，由你复制进去 | 一样，`ros` 仍然只打印改动 | 你在终端确认之后，由系统写进卡片（包括 `ros admit`） |
+| `ros admit` | 只打印改动 | 把你接受的内容写进你的文件 | 同左 |
+| 调用模型 | 从不 | 从不 | 通过本机的命令行工具 |
 | 和别的私人系统相连 | 没有 | 没有 | 只在作者自己的部署里 |
 | 公开出去 | 例子本身可以公开 | 任何内容都要先单独复查（见安全导出规则） | 同左 |
 
@@ -894,7 +904,7 @@ python3 scripts/ros.py --root personal_vault decide 1f43c540ed confirm
 | 变化前 | 两组基准支持目标在画面内时 A 优于 B；重新出现后的情况未测试，实验已计划 | 证据、范围、未知与下一动作一起保留 |
 | 来源更正 | 第二组上 A 的优势消失，第一组不变 | 来源变化触发复核，不裁定科学判断 |
 | 候选 | 连同证据保留第一组说法，撤回第二组说法，重新出现的实验保持未决 | 基于更正后的来源版本审阅候选 |
-| 决定边界 | 报告中的原型只在研究者决定后准入；本仓库默认只准备候选或拟议差异，不实际准入 | 分清拟议变化与已接受的长期状态 |
+| 决定边界 | 报告的会话里，只有研究者决定之后才准入；演示库里 `ros` 只显示拟议差异，不准入 | 分清拟议变化与已接受的长期状态 |
 
 ![构建系统自己重建，研究状态等研究者决定。](figures/architecture/researchos-r11-contrast-zh.png)
 

@@ -43,7 +43,7 @@ python3 scripts/ros_demo.py --lang zh-CN
     · [b5d4e33c7c] 判断「先在遮挡条件下比较 A 和 B，暂不扩大数据集。」的依据变了
 ```
 
-第 5 步把重新确认打印成 diff，不写入；第 6 步收尾时复核仍待处理。「还没有准入回执」「不算准入」「复制回退」这类说法都不是报错，它们说的是什么都没有准入，本仓库本来就是这样工作的。
+第 5 步把重新确认打印成 diff，不写入；第 6 步收尾时复核仍待处理。「还没有准入回执」「不算准入」「复制回退」这类说法都不是报错，演示只显示会改什么。第 3 步建的你自己的库，会写入你接受的内容。
 
 **看到的不一样时。** 找不到 `python3`，或者脚本报语法错误，先看 `python3 --version` 是否为 3.10 或更高。在 WSL 之外的 Windows 上跑不起来，因为缺它需要的文件锁。不带 `--lang` 时输出英文。
 
@@ -129,9 +129,9 @@ python3 scripts/ros.py --root examples/scheduler-demo-zh today
        （没有要复核的事项）下一步：在新划分上重跑基线
    ```
 
-   「今日」只从承诺清单推出：`mainline` 里 `lead` 的承诺，加上 `deadline`（`YYYY-MM-DD` 字段）已到的承诺（`target_date` 只决定排序，不会把事项带进「今日」）；主责承诺有等你处理的事，比如待确认的判断、缺下一步或 `last_verified` 过期，就从「今日」移到「待判断」；`support` 的承诺折成一行，`today --all` 展开。想改变显示什么，就改 `state`、`priority`、`next_step` 或 `deadline`。用 `python3 scripts/ros.py --root personal_vault close` 结束会话；四个字段都确认过的新库会报告 `结果：完成（complete）；收尾时待办 0，…`。如果在 `today` 读过之后又改了 `state`、`priority`、`question` 或 `responsibility`（比如为了改正承诺清单问题），这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出；在你自己的终端运行 `python3 scripts/ros.py --root personal_vault decide <编号> confirm` 并回答 `y` 即可（由助手转述的调用只记为代理转述）。
+   「今日」只从承诺清单推出：`mainline` 里 `lead` 的承诺，加上 `deadline`（`YYYY-MM-DD` 字段）已到的承诺（`target_date` 只决定排序，不会把事项带进「今日」）；主责承诺有等你处理的事，比如待确认的判断、缺下一步或 `last_verified` 过期，就从「今日」移到「待判断」；`support` 的承诺折成一行，`today --all` 展开。想改变显示什么，就改 `state`、`priority`、`next_step` 或 `deadline`。用 `python3 scripts/ros.py --root personal_vault close` 结束会话；四个字段都确认过的新库会报告 `结果：完成（complete）；收尾时待办 0，待答或延期 0`。如果在 `today` 读过之后又改了 `state`、`priority`、`question` 或 `responsibility`（比如为了改正承诺清单问题），这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出；在你自己的终端运行 `python3 scripts/ros.py --root personal_vault decide <编号> confirm` 并回答 `y` 即可（由助手转述的调用只记为代理转述）。
 
-   `today` 出现「承诺清单问题」时，每一行都写明是哪个字段、可以取哪些值，例如 `state「active」不是可用值（mainline, waiting, queued, conditional, closed, paused）`，照着改承诺清单即可。虚构承诺还出现在「今日」下，说明它们的块还留在文件里；如果只出现在「待你回答的问题」下并标着 `subject_absent`，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。卡片不在你写的路径上时，这里会显示 `source_path … 在这个文件夹里不存在`；`python3 scripts/ros.py --root personal_vault rules --check` 报告同样的问题，一切就位时报告 `问题 0 条`。用 `--init personal_vault --lang zh-CN` 建的库，`config/ros.json` 已设为中文输出。
+   `today` 出现「承诺清单问题」时，每一行都写明是哪个字段、可以取哪些值，例如 `state「active」不是可用值（mainline, waiting, queued, conditional, closed, paused）`，照着改承诺清单即可。虚构承诺还出现在「今日」下，说明它们的块还留在文件里；如果只出现在「待你回答的问题」下并标着 「这条事项所指的判断已不在了」，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。卡片不在你写的路径上时，这里会显示 `source_path … 在这个文件夹里不存在`；`python3 scripts/ros.py --root personal_vault rules --check` 报告同样的问题，一切就位时报告 `问题 0 条`。用 `--init personal_vault --lang zh-CN` 建的库，`config/ros.json` 已设为中文输出。
 
 ### 加一条判断，看来源变化时会发生什么
 
@@ -149,7 +149,15 @@ cp 09_templates/basic/paper.md personal_vault/01_knowledge/papers/reappraisal-me
 > 依据：01_knowledge/papers/reappraisal-meta.md
 ```
 
-用 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target commitment:<你的 id>` 登记，再运行它打印的那行 `ros admit <候选编号>`；这时它提示今天没有开着的会话，是正常的。在本仓库里 `admit` 不写入任何东西，只打印它会对 `research-portfolio.md` 做的改动，依据的版本已经填好（每个都是 64 位的哈希，用户手册里写的是缩写）。照原样应用这段改动（或者请助手代为应用），下一次 `today` 会把你的承诺列在「待判断」下，这条判断是新的、尚未确认。因为前面已用 `close` 结束了会话，这次 `today` 开始一个新会话，把新加的 `judgments:` 行当作起点；如果你是在 `today` 已经读过这项承诺的会话里贴进去的，它还会把这一行列为待确认的判断类字段，`close` 也会为它打印一行 `ros decide <编号> confirm`，用户手册第 2 步演示的就是这种情况。然后在你自己的终端运行 `python3 scripts/ros.py --root personal_vault admit --confirm j-reappraisal-effect` 并回答 `y`。回复会说这条判断是直接写进文件的，记为事后确认，不算准入：本仓库对所有手工贴进去的改动都这样记录，不是你做错了什么。依据像这里一样写卡片，不要写它所在的承诺：承诺的日期或下一步一更新，依据写了承诺的判断就会回来。
+用 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target commitment:<你的 id>` 登记，再在你自己的终端运行它打印的那行 `ros admit <候选编号>`；这时它提示今天没有开着的会话，是正常的。`admit` 先显示这条判断写进 `research-portfolio.md` 之后的样子，依据的版本已经填好，然后问你一次。回答 `y`：
+
+```text
+准入 j-reappraisal-effect？ [y/N] y
+已准入 j-reappraisal-effect → 06_active_context/research-portfolio.md:26
+  回执 canonical-…；撤销：ros admit --rollback canonical-…
+```
+
+判断已经写进文件，`today` 里你的承诺下面写着「没有要复核的事项」。如果是你同意之后由助手运行的这一行，卡片上会写明待你本人确认；在你自己的终端运行 `python3 scripts/ros.py --root personal_vault admit --confirm j-reappraisal-effect` 并回答 `y`。如果 `admit` 只打印了改动，说明这个库建于 V1.9 之前：把它 `config/ros.json` 里的 `runtime_scope` 改成 `"personal_vault"`。依据像这里一样写卡片，不要写它所在的承诺：承诺的日期或下一步一更新，依据写了承诺的判断就会回来。
 
 现在假设这篇元分析纳入的一项研究被撤稿了。在论文卡片里记下这件事，比如加一节「## 更正」，再运行一次 `today`：
 
@@ -161,7 +169,7 @@ cp 09_templates/basic/paper.md personal_vault/01_knowledge/papers/reappraisal-me
         C 维持现状，暂缓 → ros decide d2db02806a defer --until <日期>
 ```
 
-剔除那项研究后效应是否还成立，系统判断不了，由你决定选哪一项。选 A，本仓库打印出刷新依据版本的改动，照原样应用后再在终端确认。选 B，用一个新的 id 起草替代的判断，照[用户手册附录 B](../../docs/user-manual.zh.md#附录-b替换一条判断以及改过承诺字段之后的确认)「替换一条判断」去做，那里列出了随后要做的确认。编号和你的输出不同时，用终端里打印的那个。伦理方案修订、预注册更新或者数据替换，也都按同样的方式处理：更新对应卡片，`today` 会把依赖它的判断交回来。
+剔除那项研究后效应是否还成立，系统判断不了，由你决定选哪一项。选 A，就在你自己的终端运行那一行，回答 `y`，它会把依据换成新版本。选 B，用一个新的 id 起草替代的判断，照[用户手册附录 B](../../docs/user-manual.zh.md#附录-b替换一条判断以及改过承诺字段之后的确认)「替换一条判断」去做，旧的那条会留作历史。编号和你的输出不同时，用终端里打印的那个。伦理方案修订、预注册更新或者数据替换，也都按同样的方式处理：更新对应卡片，`today` 会把依赖它的判断交回来。
 
 ## 第 4 步：核对第一轮是否完成
 

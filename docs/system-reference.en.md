@@ -42,10 +42,10 @@ ros today: Today and To decide, derived from the research portfolio
 | Data | Fictional and public-safe | Real material under the git-ignored `personal_vault/` | Real local research material |
 | Portfolio and task routing | Yes | Yes | Yes |
 | Immediate result | Copyable execution brief only | Copyable execution brief only | Inline local answer or artifact |
-| Review action | Candidate handoff only; no durable execution | Copy only; you or an assistant paste it in | Copy or controlled execution |
+| Review action | Candidate handoff only; no durable execution | Accept, reconfirm or decline through `ros admit` | The same, plus controlled execution |
 | Local runner and execution settings | No local runner; registered maintenance actions only | No local runner; `ros run` writes a copy packet | Available with workspace-write controls |
 | Sibling private-system federation | Not included: no discovery, calls or shared runtime state | Not included | Private deployment only, under local authority |
-| Durable write-back | No | No; `ros` stays copy-only | Written once the researcher accepts through `ros admit`; an acceptance relayed by an assistant is also written, and the card marks it as not confirmed until the researcher confirms it |
+| Durable write-back (`runtime_scope` in the vault's `config/ros.json`) | No (`public_starter`) | Written once the researcher accepts through `ros admit`; an acceptance relayed by an assistant is also written, and the card marks it as not confirmed until the researcher confirms it (`personal_vault`) | The same (`private`) |
 | Public export | Demo-safe content | Separate safe-export review required | Separate safe-export review required |
 
 In personal-vault mode, your cards and the `ros` session records live under `personal_vault/`; the agent may read this repository as reference. The agent route does not depend on Codex: Claude Code, Codex or another file-aware CLI can carry it.
@@ -57,7 +57,7 @@ In personal-vault mode, your cards and the `ros` session records live under `per
 | `Skill/Agent` | Daily agent-assisted reading, structuring, drafting, validation and writeback proposals. | Agent Protocol, context budget, standard prompts, selected-language Markdown. |
 | `ros today` | Today and To decide, derived from the research portfolio alone. | Today lists lead items in mainline plus any item whose deadline has come; support items fold into one line that `--all` expands. To decide holds lead items with no next step or an overdue check, and pending judgments. To change what shows up, edit the portfolio fields (`state`, `priority`, `next_step`, `deadline`). |
 | `ros context`, `ros state` | One Commitment or card with its sources and open boundary. | Read-only; the packet records what left for which session. |
-| `ros propose`, `ros admit`, `ros close` | Candidates, the researcher's decision and the end of a session. | This repository is copy-only: `admit` prints the change to paste instead of writing the card. |
+| `ros propose`, `ros admit`, `ros close` | Candidates, the researcher's decision and the end of a session. | In a personal vault `admit` writes the accepted change and prints a receipt that undoes it; the demo vault is copy-only and prints the change. |
 | `ros run`, `ros collect` | Handoff to another assistant. | A copy packet; its answer returns only as a candidate. |
 
 Claude Code, Codex or another file-aware agent is the primary execution surface, and Markdown remains authoritative. The web Dashboard and its local server were removed in v1.7, and the attention schedule (`ros attend`) retired with them; there is no second schedule beside the portfolio. Generated JSON files are projections, and validators check configuration, the provider registry, generated starter data and public-release boundaries.
@@ -66,7 +66,7 @@ The authority protocol and durable memory depend on no interface. Work Session, 
 
 ## Shared governance boundaries
 
-This section explains the shared protocol and its current kernel behavior. This repository remains copy-only with fictional data and a `copy_only` handoff; describing a protocol does not enable private write services.
+This section explains the shared protocol and its current kernel behavior. This repository and its demo vaults remain copy-only with fictional data and a `copy_only` handoff; a personal vault writes accepted changes and nothing more, and describing a protocol does not enable private services.
 
 **Needs Review.** Reception includes results, artifacts, candidates, validation failures, rollback, and handoff boundaries that must be settled before task closure. It also includes bounded questions that evidence cannot decide and break-glass confirmation requests. A bounded question offers finite answers for the researcher. Break-glass confirmation closes that requirement only; it does not retroactively authorize the modification. Ordinary notifications, all tasks, material browsing, extension or provider status, raw run logs, ordering, rescheduling and reversible short-term states do not enter Review merely because they exist.
 
@@ -292,7 +292,7 @@ Runner JSONL compacts after 5 MB to the newest 80 merged run states, drops promp
 | `08_exports/public_starter/` | One guided onboarding case plus card-maturity examples. | Real names, institutions, unpublished manuscripts, local paths. |
 | `09_templates/` | Markdown skill format, frontmatter, card, prompt and validation templates. | Templates filled with sensitive real content. |
 | `09_templates/data_contracts/` | Case, validation, relation, capability and extension field conventions. | Real runtime data or secrets. |
-| `config/` | Credential-free runtime configuration (`ros.json` sets `runtime_scope: public_starter`, so this repository only offers a copy fallback and admits nothing into the durable sources), provider fields for the prototype in the technical report, case switch. | `.env`, API keys, private endpoints. |
+| `config/` | Credential-free runtime configuration (`ros.json` sets `runtime_scope: public_starter`, so this repository only offers a copy fallback; a vault made with `ros_demo.py --init` gets `personal_vault` and writes what its owner accepts), provider fields for the prototype in the technical report, case switch. | `.env`, API keys, private endpoints. |
 | `config/extensions/` + `scripts/manage_extensions.py` | Local, reversible task-extension descriptors and lifecycle. | Remote installation or canonical write authority. |
 | `corpus/` | Empty boundary notes for raw materials. | PDFs, email, chat logs, webpage dumps. |
 | `distilled/` | Public-safe short summaries and transferable principles. | Compressed private long-term memory. |

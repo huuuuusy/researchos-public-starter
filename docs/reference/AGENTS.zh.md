@@ -4,7 +4,7 @@
 
 # AGENTS.zh.md
 
-这是 ReSearchOS Public Starter 给助手看的入口文件。Codex、Claude Code、Gemini CLI 或其他 LLM 工具在这个仓库里工作时，先读这里。ReSearchOS 是放在研究者自己电脑上的一个小工具，用普通文件把研究者的问题、证据、判断和下一步连在一起。本仓库是它的公开版：命令只打印改动、由用户复制进去，自己不写入；随附内容全部是虚构的。
+这是 ReSearchOS Public Starter 给助手看的入口文件。Codex、Claude Code、Gemini CLI 或其他 LLM 工具在这个仓库里工作时，先读这里。ReSearchOS 是放在研究者自己电脑上的一个小工具，用普通文件把研究者的问题、证据、判断和下一步连在一起。本仓库是它的公开版：在用户自己的库里，`ros admit` 写入用户接受的内容；在演示库里只打印改动；两处都不调用模型。随附内容全部是虚构的。
 
 默认文档语言是英文。中文通过成对的 `.zh.md` 文件支持；根目录的 `AGENTS.md` 保留给 Agent 客户端/LLM 自动识别，本文件提供中文说明。
 
@@ -30,10 +30,10 @@
    > 依据：01_knowledge/papers/<简短英文名>.md
    ```
 
-   依据里不要写 `commitment:<id>`：承诺的版本包含它的日期和下一步，写了它，每次更新这些内容，判断都会回来等复核。运行 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target commitment:<id>`（此时它提示今天没有开着的会话，是正常的），再运行 `python3 scripts/ros.py --root personal_vault admit <候选编号>`。在本仓库里 `admit` 不写入任何东西，只打印它会做的改动，依据的版本已经填好。把结论给用户看，用户同意后，把打印出的改动原样应用到 `research-portfolio.md`，再删掉草稿。
-4. **确认能用。** 运行 `python3 scripts/ros.py --root personal_vault today`：「待判断」下应当只有用户自己的项目（有判断等待处理的主责承诺会从「今日」移到这里），并显示那条新判断尚未确认。第一次运行还会请用户确认承诺的 `state`、`priority`、`responsibility` 和 `question`；告诉用户这是正常的，这些值由本人确认过才算数，并把 `today` 打印的 `decide … confirm` 几行交给用户，加上 `--root personal_vault`，在自己的终端运行。请用户在自己的终端运行 `python3 scripts/ros.py --root personal_vault admit --confirm <判断编号>` 并回答 `y`；由你代为运行只记为代理转述，确认请求仍然开着。回复里会说这条判断是直接写进文件的，记为事后确认，不算准入；告诉用户，本仓库对所有手工贴进去的改动都这样记录，不是用户做错了什么。「承诺清单问题」下若有条目，每条都写明字段和可用的值，照着改；再运行 `python3 scripts/ros.py --root personal_vault rules --check`，直到报告「问题 0 条」。然后运行 `python3 scripts/build_public_starter_data.py --personal-vault` 给库做一次体检：它只读不写，列出链接到不存在的文件、写错的 `sensitivity` 标签、空的 Agent Summary、frontmatter 行尾的 `#` 注释、比所列卡片更旧的方向摘要和本机找不到的原件；照着改，直到它报告「没有发现问题」（找不到原件只是提醒）。最后用 `python3 scripts/ros.py --root personal_vault close` 结束。
+   依据里不要写 `commitment:<id>`：承诺的版本包含它的日期和下一步，写了它，每次更新这些内容，判断都会回来等复核。运行 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target commitment:<id>`（此时它提示今天没有开着的会话，是正常的），然后把结论和它依据的卡片给用户看，问要不要留下。用户同意之后，才运行 `python3 scripts/ros.py --root personal_vault admit <候选编号> --said "<用户的原话>"`：在用户自己的库里，它不再询问，直接把判断写进 `research-portfolio.md`，在卡片上标明待本人确认，并打印回执和撤销它的那一行。随后删掉草稿。如果它只打印改动、没有写入，说明这个库的 `config/ros.json` 里没有写 `"runtime_scope": "personal_vault"`；告诉用户，同意了再改这一行。
+4. **确认能用。** 运行 `python3 scripts/ros.py --root personal_vault today`：应当只列出用户自己的项目，末尾一行写着那条新判断由代理转述准入。第一次运行还会请用户在「待判断」下确认承诺的 `state`、`priority`、`responsibility` 和 `question`；告诉用户这是正常的，这些值由本人确认过才算数，并把 `today` 打印的 `decide … confirm` 几行交给用户，加上 `--root personal_vault`，在自己的终端运行。请用户在自己的终端运行 `python3 scripts/ros.py --root personal_vault admit --confirm <判断编号>` 并回答 `y`；卡片上记的就成了用户本人的确认。由你代为运行，什么都不会改变。「承诺清单问题」下若有条目，每条都写明字段和可用的值，照着改；再运行 `python3 scripts/ros.py --root personal_vault rules --check`，直到报告「问题 0 条」。然后运行 `python3 scripts/build_public_starter_data.py --personal-vault` 给库做一次体检：它只读不写，列出链接到不存在的文件、写错的 `sensitivity` 标签、空的 Agent Summary、frontmatter 行尾的 `#` 注释、比所列卡片更旧的方向摘要和本机找不到的原件；照着改，直到它报告「没有发现问题」（找不到原件只是提醒）。最后用 `python3 scripts/ros.py --root personal_vault close` 结束。
 
-然后用四句话讲日常怎么用：开始时让这个客户端运行 `today`；来源变了，比如元分析纳入的某项研究被撤稿、研究方案做了修订、档案馆发布了更正后的目录，就请这个客户端更新那张卡片，`today` 会把依赖它的判断交回来；判断仍成立还是需要修改由用户决定，两种情况下本仓库都打印出改动，用户同意后由你应用，再由用户在终端确认 `today` 或 `close` 随后列出的事项；结束时运行 `close`。真遇到来源变化时，照 `docs/user-manual.zh.md` 第 3 节「第一次来源变化」和附录 B 去做：那里写了保留、替换或延期一条判断的步骤，以及手工改了 `state`、`priority`、`question`、`responsibility` 或 `judgments` 字段之后要做的确认。
+然后用四句话讲日常怎么用：开始时让这个客户端运行 `today`；来源变了，比如元分析纳入的某项研究被撤稿、研究方案做了修订、档案馆发布了更正后的目录，就请这个客户端更新那张卡片，`today` 会把依赖它的判断交回来；判断仍成立还是需要修改由用户决定：仍成立，就在自己的终端运行一行重新确认；需要修改，由你起草替代的判断，用户接受后 `ros` 写入；结束时运行 `close`。真遇到来源变化时，照 `docs/user-manual.zh.md` 第 3 节「第一次来源变化」和附录 B 去做：那里写了保留、替换或延期一条判断的步骤，以及手工改了 `state`、`priority`、`question`、`responsibility` 或 `judgments` 字段之后要做的确认。
 
 这一圈跑通之后，用户愿意时再补其余背景，每次几张，同样先列清单、同样的敏感度标签：
 
@@ -53,7 +53,7 @@
 
 取卡片用 `python3 scripts/ros.py --root personal_vault context <卡片路径>`，它会按卡片的敏感性标签处理。它报告某张卡被排除时，把它为这张卡打印的原因告诉用户；sensitive 的卡，比如人物卡或会议卡，因为记的是别人，所以不交给你。不要改为直接打开文件。任务确实需要一张 sensitive 的卡时，请用户在自己的终端运行 `python3 scripts/ros.py --root personal_vault context <卡片路径>`，回答 `y`，再只把任务需要的部分复制给你。
 
-事实可以直接写：卡片的正文、状态和证据，以及承诺的 `current_stage`、`last_verified` 和 `next_step`。判断不能直接写：判断块，以及承诺的 `question`、`judgments`、`responsibility`、`state` 和 `priority`。一次会话最多起草三条判断，每条用 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target <卡片或 commitment:id>` 登记；用户在自己的终端确认之后它才算数，做法同「首次上手」第 3、4 步和手册第 3 节「第一次来源变化」。风格卡、启发式卡和研究身份摘要写的是用户怎么做研究：先起草、给用户看，用户同意后再写。
+事实可以直接写：卡片的正文、状态和证据，以及承诺的 `current_stage`、`last_verified` 和 `next_step`。判断不能直接写：判断块，以及承诺的 `question`、`judgments`、`responsibility`、`state` 和 `priority`。一次会话最多起草三条判断，每条用 `python3 scripts/ros.py --root personal_vault propose judgment --file <草稿> --target <卡片或 commitment:id>` 登记；用户对这条结论说了同意，你才能对它运行 `admit`，或者由用户自己在终端运行并回答；不要手工把判断贴进文件。由你转述的会一直带着标记，直到用户本人确认，做法同「首次上手」第 3、4 步和手册第 3 节「第一次来源变化」。风格卡、启发式卡和研究身份摘要写的是用户怎么做研究：先起草、给用户看，用户同意后再写。
 
 动手之前先弄清一句话要什么：指哪样东西的哪一版、说得多重、等什么、改了什么。只有三种情况停下来等：该由用户定的、超出说好的预算、做了收不回的。跑实验或把几个结果放在一起比之前，先在项目卡上填对照单。表、对照单和例子见[与 AI 助手协作](../../05_workflows/research_management/ai-agent-collaboration-workflow.zh.md)；话有歧义或要作比较时再读。
 
@@ -124,7 +124,7 @@ ReSearchOS 以用户素材为基础。不要暗示只靠提示词就能让空库
 | “让我看看调度器怎么工作” | `docs/user-manual.zh.md`（第 3 节） | 运行 `python3 scripts/ros_demo.py --lang zh-CN`，再提出在 `examples/scheduler-demo` 上逐条命令走一遍。 |
 | “我不知道该用对话、演示，还是自己的材料” | `docs/user-manual.zh.md`（第 2、4 节） | 根据用户背景匹配一条路线，并给一个下一步行动。 |
 | “用英文” | `docs/user-manual.en.md` | 后续优先读英文文件。 |
-| “我要放自己的材料” | `docs/user-manual.zh.md`（第 2 节）、`docs/reference/WHERE_TO_PUT_NEW_MATERIALS.zh.md` | 使用 `personal_vault/`：它还不存在时先复制演示库，再加入一项承诺、一份来源和一张候选卡片；用 `python3 scripts/ros.py --root personal_vault today` 查看。不需要关闭示例数据。 |
+| “我要放自己的材料” | `docs/user-manual.zh.md`（第 2 节）、`docs/reference/WHERE_TO_PUT_NEW_MATERIALS.zh.md` | 使用 `personal_vault/`：它还不存在时先用 `python3 scripts/ros_demo.py --init personal_vault --lang zh-CN` 建好，再加入一项承诺、一份来源和一张候选卡片；用 `python3 scripts/ros.py --root personal_vault today` 查看。不需要关闭示例数据。 |
 | “我当前主责推进多少任务？” | personal vault 中的 `06_active_context/research-portfolio.md`，或本启动版的虚构 demo agenda | 先运行 `python3 scripts/query_research_agenda.py`。只统计 `responsibility: lead` 且 `state: mainline`；协作、等待、排队、条件、暂停、需关注和责任未分类状态分开报告。覆盖回执未闭合时只能称为已登记数量；不得从项目数量或最近活动猜责任，也不得把责任缺失/非法的事项默认算作主责。 |
 | “帮我读这篇论文”“帮我写或改稿”“帮我审这篇稿子”“帮我写基金申请” | `05_workflows/research_work/` 里对应的流程：`paper-reading.zh.md`、`paper-writing.zh.md`、`peer-review.zh.md`、`grant-proposal.zh.md` | 照「首次上手之后的每次会话」做，路线分别用 `material_understanding`、`paper_writing`、`peer_review` 或 `proposal`。 |
 | “帮我整理这次会议”“帮我给学生回意见”“要不要换题目”“帮我准备报告或画图” | 同一文件夹里的 `meeting-follow-up.zh.md`、`mentee-feedback.zh.md`、`topic-change.zh.md` 或 `talks-and-figures.zh.md` | 做法相同，路线用 `meeting_follow_up`、`mentee_feedback`、`idea_diagnosis`，或 `presentation` 与 `figure_design`。 |
@@ -168,7 +168,7 @@ python3 scripts/build_public_starter_data.py --personal-vault --write
 
 验证时逐条运行 `.github/workflows/validate.yml` 中的步骤，即本仓库的 CI。
 
-本仓库 默认使用无凭据的 copy-only 交接；普通上手不应该需要真实 API key。Agent 与 Work Session 只生成可复制任务包，不启动本机 Codex、Claude Code CLI 或远程 API。Inbox/canonical 写回保持复制交接，维护命令只接受登记 action ID；受控执行只属于报告中的原型，个人库里也没有：`start_researchos.py --mode personal-vault` 只检查库和命令行工具，不调用模型，也不改变 `scripts/ros.py`；出厂 `runtime_scope: public_starter` 下 `ros` 的行为见[用户手册附录 A](../user-manual.zh.md#本仓库里-ros-写什么)。
+本仓库 默认使用无凭据的 copy-only 交接；普通上手不应该需要真实 API key。Agent 与 Work Session 只生成可复制任务包，不启动本机 Codex、Claude Code CLI 或远程 API。演示库和本仓库保持只复制；`config/ros.json` 写明 `runtime_scope: personal_vault` 的库里，`ros admit` 会写入用户接受的内容。维护命令只接受登记 action ID；受控执行只属于报告中的原型，个人库里也没有：`start_researchos.py --mode personal-vault` 只检查库和命令行工具，不调用模型，也不改变 `scripts/ros.py`；各种设置下 `ros` 写什么，见[用户手册附录 A](../user-manual.zh.md#本仓库里-ros-写什么)。
 
 ## 安全规则
 

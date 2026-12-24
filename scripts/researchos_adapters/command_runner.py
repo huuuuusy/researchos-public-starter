@@ -91,3 +91,13 @@ class CommandRunner:
             "seconds": result.get("seconds"),
             "output": result.get("output", ""),
         }
+
+
+def commit_file(root: Path, path: str, message: str) -> tuple[str, str]:
+    """Commit one file of the repository at ``root``: (short commit id, "") or ("", what git said)."""
+    try:
+        for step in (["add", "--", path], ["commit", "-q", "-m", message, "--", path], ["rev-parse", "--short", "HEAD"]):
+            last = subprocess.run(["git", *step], cwd=root, check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as error:
+        return "", (getattr(error, "stderr", "") or getattr(error, "stdout", "") or str(error)).strip()
+    return last.stdout.strip(), ""

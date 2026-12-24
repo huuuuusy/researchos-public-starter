@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -155,6 +156,10 @@ def validate(root: Path = ROOT) -> list[str]:
             text = public_report_citation_view(text)
         for reason in scan_text(text):
             failures.append(f"{path.relative_to(root)}: {reason}")
+    # Files under version control are published, so ros must never write into them.
+    for path in [root / "config" / "ros.json", *sorted(root.glob("examples/*/config/ros.json"))]:
+        if path.is_file() and json.loads(path.read_text(encoding="utf-8")).get("runtime_scope") != "public_starter":
+            failures.append(f"{path.relative_to(root)}: runtime_scope must be public_starter in this repository")
     return failures
 
 

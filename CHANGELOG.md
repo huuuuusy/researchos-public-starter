@@ -8,10 +8,11 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 
 ## [Unreleased]
 
-Draft of V1.9. Judgments can say which earlier one they change, and what reaches the ledger or a card is checked more strictly. See the [V1.9 release notes](docs/releases/v1.9.0.md).
+Draft of V1.9. Your own vault writes the judgments you accept, judgments can say which earlier one they change, and what reaches the ledger or a card is checked more strictly. See the [V1.9 release notes](docs/releases/v1.9.0.md).
 
 ### Added
 
+- `runtime_scope: "personal_vault"`: `ros admit` writes what you accept into your own vault, with a receipt that undoes it. New vaults made with `ros_demo.py --init` use it; the demo vaults still only print the change, and no supported setting calls a model.
 - A `Changes` line on a judgment names the earlier judgment it changes, and whether in whole or in part.
 - `ros propose`, `ros admit`, `ros state` and `ros context` say when a premise judgment is not established yet.
 - The research grammar (a design, not implemented), an overview of the author's sixteen skills, and four general skills in `skills/`.
@@ -21,7 +22,7 @@ Draft of V1.9. Judgments can say which earlier one they change, and what reaches
 - An answer typed in a terminal an agent opened no longer counts as the researcher's.
 - A rule file edited, added or removed by hand leaves an item to confirm, and one that names a check its kind does not have is reported.
 - `ros admit --reconfirm` and `--history` refuse a judgment block with a line they would drop.
-- In a private install, `ros admit` shows the exact text before it asks, and an admission relayed by an agent says so on the card and has its basis rechecked like any other.
+- An admission relayed by an agent says so on the card and has its basis rechecked like any other.
 - The README states the design philosophy; new logo; technical report V18 replaces V17.
 
 ### Fixed

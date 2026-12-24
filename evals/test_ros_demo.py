@@ -137,6 +137,7 @@ class RosDemoTest(unittest.TestCase):
             self.assertIn("Questions for you (0;", replaced)
             self.assertIn("My Research Commitments", portfolio)
             self.assertIn('"language": "en"', (vault / "config" / "ros.json").read_text(encoding="utf-8"))
+            self.assertIn('"runtime_scope": "personal_vault"', (vault / "config" / "ros.json").read_text(encoding="utf-8"))
             zh_vault = Path(tmp) / "zh_vault"
             zh_buffer = io.StringIO()
             with redirect_stdout(zh_buffer):

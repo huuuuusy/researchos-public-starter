@@ -22,7 +22,7 @@
 - [ ] Run `python3 scripts/ros_demo.py` and `python3 scripts/ros_demo.py --lang zh-CN` and check that what they print matches the README and the first-run guide.
 - [ ] Separately verify the existing Agent/CLI task/result boundary, explicit writeback candidate, continuity receipt and human confirmation. Check the applicable human-interaction acceptance and accessibility requirements and keep incomplete items open. Never present an old browser task as current project truth.
 - [ ] Confirm this repository's default runtime is `copy_only`, performs no local Codex probe, rejects every runner submission to the `codex` or `claude_code` provider without starting a thread or command, and emits copy-ready handoff; separately verify that personal-vault mode dispatches nothing either and that its `--check` only reports whether a CLI is usable.
-- [ ] Start from a clean copied folder and verify both the one-command demo route and a small personal-vault fixture.
+- [ ] Start from a clean copied folder and verify both the one-command demo route and a small personal-vault fixture: in a vault made with `--init`, `ros admit` writes on `y`, writes nothing on `n`, and `--rollback` undoes the write; the demo vaults stay unchanged.
 
 Before tagging a release:
 
