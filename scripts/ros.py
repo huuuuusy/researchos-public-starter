@@ -16,6 +16,7 @@
     ros run judgment --target T --executor provider:<id>|copy_packet [--instruction I] [--session <id>]
     ros collect <run> --file <answer> | --abandon --reason R
     ros state <commitment>           Q E J B N of one commitment
+    ros state --cards paper|project|person|talk   what the cards of one kind say about themselves
     ros context <commitment|card>    bounded context pack for the session model
     ros rules [--check]              rule table and open requirements per rule
 
@@ -47,7 +48,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
                                              card_items, card_marker, change_rows as _change_rows, earlier_text, keep_texts, option_legend, planned_diff, premise_text, recheck_card, render_close, render_group, render_legend, reconfirm_by_source, recheck_view, undo_lines,
                                              render_changes as _render_changes)
-from researchos_adapters.context_pack import build_context_pack, excluded_notes, pack_notes, terminal_channel  # noqa: E402
+from researchos_adapters.context_pack import build_context_pack, card_list, excluded_notes, pack_notes, terminal_channel  # noqa: E402
 from researchos_adapters.command_runner import commit_file  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
 from researchos_adapters.writeback import (WritebackError, closed_episode, episode_state_of,  # noqa: E402
@@ -1814,8 +1815,12 @@ def cmd_decide(ctx: Context, args) -> int:
 
 # -- state / context / rules ---------------------------------------------------------------------
 def cmd_state(ctx: Context, args) -> int:
+    if bool(args.commitment) == bool(args.cards):
+        raise SystemExit("ros state takes a commitment id or --cards <kind>, one of the two")
     result = ctx.boundary()
     snapshot = result.snapshot
+    if args.cards:
+        return emit(args, *card_list(snapshot, args.cards, ctx.lang))
     commitment = snapshot.commitments.get(args.commitment)
     if not commitment:
         raise SystemExit(f"unknown commitment: {args.commitment}")
@@ -2122,7 +2127,8 @@ def main(argv=None) -> int:
     p.add_argument("--until")
     p.add_argument("--reason")
     p = command("state")
-    p.add_argument("commitment")
+    p.add_argument("commitment", nargs="?")
+    p.add_argument("--cards", choices=["paper", "project", "person", "talk"], help="list the cards of one kind instead")
     p = command("context")
     p.add_argument("target")
     p.add_argument("--service", default="", help="the service the session Agent runs on (recorded as egress)")

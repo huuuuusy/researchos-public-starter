@@ -4095,7 +4095,7 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("已排除 01_knowledge/papers/secret.md：私密卡片从不打包", zh)
         data = self.context("commitment:alpha")
         self.assertEqual(set(data), {"delivered", "excluded", "service", "service_claim", "receipt_id",
-                                     "withheld_fields", "context_receipt", "pack"}, "the JSON keeps its fields")
+                                     "withheld_fields", "context_receipt", "commitments", "pack"}, "the JSON keeps its fields")
         self.assertTrue(all(set(row) == {"ref", "reason"} for row in data["excluded"]))
         # The researcher answers in her own terminal, and that is where the card prints: the question says so.
         for lang, question in (("en", "Show this sensitive card here (01_knowledge/papers/touchy.md, Touchy)? [y/N] "),
@@ -4906,6 +4906,65 @@ class R10LosslessParsingTest(RosKernelTest):
     def setUp(self) -> None:
         super().setUp()
         self.label_internal("01_knowledge/projects/alpha.md", "06_active_context/research-portfolio.md")
+
+    def test_cards_list_only_what_they_say_and_the_commitment_they_belong_to(self) -> None:
+        """The old catalogue guessed a level from keywords; the list shows written values and leaves the rest open."""
+        from unittest import mock
+        self.write("01_knowledge/papers/a.md", "---\ntitle: Paper A\nsensitivity: internal\nanalysis_state: M2_refined_read\n"
+                   "version: v2\ncommitment: beta\n---\n# A\n- 重要性权重：A1\n")
+        self.write("01_knowledge/papers/b.md", "---\ntitle: Paper B\nsensitivity: internal\n---\n# B\n跨项目 精读 core\n")
+        self.write("01_knowledge/papers/c.md", "---\ntitle: Hidden C\nsensitivity: sensitive\nimportance: A0\n---\n# C\n")
+        data = self.ros("state", "--cards", "paper")
+        rows = {row["title"]: row for row in data["cards"]}
+        self.assertEqual(set(rows), {"Paper A", "Paper B"})
+        a = rows["Paper A"]
+        self.assertEqual((a["level"], a["importance"], a["version"]), ("M2_refined_read", "A1", "v2"))
+        self.assertEqual([c["id"] for c in a["commitments"]], ["beta"], "卡片自己写的 commitment")
+        self.assertEqual({rows["Paper B"][key] for key in ("level", "importance", "version")}, {""}, "正文里的词不算写明")
+        self.assertEqual(data["not_listed"], {"sensitive": 1, "withheld": 1})
+        project = {row["title"]: row for row in self.ros("state", "--cards", "project")["cards"]}["Alpha"]
+        self.assertEqual([c["id"] for c in project["commitments"]], ["alpha"], "承诺的 source_path 反查到卡片")
+        self.assertEqual(self.ros("context", "alpha-project")["commitments"], ["alpha"])
+        self.assertNotIn("Hidden C", self.run_ros("state", "--cards", "paper", answer="n")[1])
+        with mock.patch.object(context_pack, "terminal_confirms", return_value=True):
+            data = self.ros("state", "--cards", "paper")
+        self.assertEqual(([row["title"] for row in data["cards"]][0], data["not_listed"]), ("Hidden C", {"sensitive": 0, "withheld": 1}))
+        self.assertIn("one of the two", self.refusal("state"))
+
+    def test_the_card_list_reads_lists_and_marks_and_says_it_in_both_languages(self) -> None:
+        head = "---\ntitle: {0}\nsensitivity: internal\n{1}---\n# {0}\n{2}"
+        for name, field, body in (("list", "commitment: [alpha, commitment:beta]\n", ""), ("block", "commitment:\n  - alpha\n  - gone  # old\n", ""),
+                                  ("prose", "", "- Importance: high because reviewers asked\n```\n- Importance: A0\n```\n"),
+                                  ("own", "importance: 高\n", ""), ("mark", "", "- Importance: B\n")):
+            self.write(f"01_knowledge/papers/{name}.md", head.format(name, field, body))
+        cards = self.ros("state", "--cards", "paper")["cards"]
+        rows = {row["title"]: row for row in cards}
+        self.assertEqual([c["id"] for c in rows["list"]["commitments"]], ["alpha", "beta"])
+        self.assertEqual(([c["id"] for c in rows["block"]["commitments"]], rows["block"]["unmatched"]), (["alpha"], ["gone"]))
+        self.assertEqual((rows["prose"]["importance"], rows["mark"]["importance"]), ("", "B"), "一句话和代码块不是记号")
+        self.assertEqual([row["title"] for row in cards[:2]], ["mark", "own"], "写了重要性的排在没写的前面")
+        zh, en = (self.run_ros("state", "--cards", "paper", lang=lang, json_out=False)[1] for lang in ("zh-CN", "en"))
+        for text, parts in ((zh, ("重要性 高 · 未写明：等级、手上的版本", "承诺 beta（", "写着承诺 gone", "以下 1 张没有写明")),
+                            (en, ("importance 高 · not written: level, version in hand", "commitment beta (", "names commitment gone", "commitment written (1):"))):
+            for part in parts:
+                self.assertIn(part, text)
+
+    def test_a_card_names_its_commitments_only_when_it_was_delivered_and_the_portfolio_lets_ids_leave(self) -> None:
+        portfolio = "06_active_context/research-portfolio.md"
+        base = (self.tmp / portfolio).read_text(encoding="utf-8")
+        self.label_internal("01_knowledge/projects/alpha.md", portfolio)
+        self.assertIn("commitment:alpha]", self.ros("context", "01_knowledge/projects/alpha.md")["pack"].splitlines()[0])
+        for label, released in (("private", False), ("sensitive", False), ("private\ncontext_fields: question", True)):
+            self.write(portfolio, base.replace("title: Portfolio", f"title: Portfolio\nsensitivity: {label}", 1))
+            data = self.ros("context", "01_knowledge/projects/alpha.md")
+            self.assertEqual((data["commitments"], "commitment:alpha]" in data["pack"]), (["alpha"], True) if released else ([], False), label)
+        self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta card\nsensitivity: private\ncommitment: alpha\n---\n# Beta\n")
+        data = self.ros("context", "beta")  # a commitment id that is also the name of a private card
+        self.assertEqual((data["commitments"], "commitment:alpha" in data["pack"]), ([], False))
+        for label in ("private", "sensitive"):
+            self.write("01_knowledge/projects/hid.md", f"---\ntitle: Hid\nsensitivity: {label}\ncommitment: alpha\n---\n# Hid\n")
+            data = self.ros("context", "01_knowledge/projects/hid.md")
+            self.assertEqual((data["commitments"], "commitment:alpha" in data["pack"]), ([], False), label)
 
     def test_a4_a_basis_fragment_that_matches_no_reference_is_a_problem(self) -> None:
         from researchos_kernel.judgments import parse_judgments

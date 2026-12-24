@@ -8,6 +8,11 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 
 ## [Unreleased]
 
+### Added
+
+- `ros state --cards paper|project|person|talk` lists the cards of one kind with the maturity level, importance and version each card states, and the next step of the commitment it belongs to. What a card does not state is shown as not written.
+- `ros context <card>` names the commitments the card belongs to.
+
 ### Changed
 
 - `ros today` keeps every lead commitment in mainline under Today and says how many of its items wait on you; the items are listed once, under To decide.

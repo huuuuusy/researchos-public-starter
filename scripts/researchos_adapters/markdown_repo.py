@@ -394,6 +394,38 @@ def portfolio_problems(root: Path, config: dict, commitments: dict) -> list:
     return rows
 
 
+LEVEL_FIELDS = ("analysis_state", "project_maturity", "relationship_maturity", "group_level")
+
+
+def card_rows(snapshot: Snapshot, paths: list) -> list:
+    """What each card itself says about where it stands, and the commitments it belongs to.
+
+    Only written values, as written: the maturity level (M, I, R or G), the importance (the frontmatter field, or a
+    bullet that holds nothing but a mark such as A1), the version in hand. "" means the card does not say, and nothing
+    is inferred from its text. A card belongs to a commitment that names it as its ``source_path`` or that the card
+    names in its ``commitment`` field, one id or a list; ``unmatched`` holds the ids the portfolio does not have."""
+    owners = {}
+    for commitment in snapshot.commitments.values():
+        source = commitment.get("source_path")
+        owners.setdefault(snapshot.resolve(source.partition("#")[0])[0] if source else "", []).append(commitment.id)
+    rows = []
+    for path in paths:
+        node = snapshot.nodes[path]
+        text = (snapshot.root / path).read_text(encoding="utf-8")
+        scalars, _, body = split_frontmatter(text)
+        bullet = re.search(r"^- (?:重要性权重|Importance)[：:][ \t]*(\S{1,12})[ \t]*$",
+                           re.sub(r"^(```|~~~).*?^\1", "", body, flags=re.MULTILINE | re.DOTALL), re.MULTILINE)
+        field = re.search(r"^commitment:(.*(?:\n[ \t]*- .*)*)", text[:len(text) - len(body)], re.MULTILINE)
+        named = re.findall(r"\w[\w.-]*", re.sub(r" #.*|commitment:", "", field.group(1))) if field else []
+        rows.append({"path": path, "title": node.title,
+                     "level": " / ".join(scalars[key] for key in LEVEL_FIELDS if scalars.get(key)),
+                     "importance": scalars.get("importance") or (bullet.group(1).strip() if bullet else ""),
+                     "version": scalars.get("current_version") or scalars.get("version", ""),
+                     "commitments": list(dict.fromkeys(owners.get(path, []) + [cid for cid in named if cid in snapshot.commitments])),
+                     "unmatched": [cid for cid in named if cid not in snapshot.commitments]})
+    return rows
+
+
 def _iter_markdown(root: Path, roots: list, exclude: list):
     for top in roots:
         base = root / top

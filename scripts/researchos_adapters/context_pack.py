@@ -21,7 +21,7 @@ from researchos_kernel.context_receipt import AXIS_STATES, CONTEXT_RECEIPT_SCHEM
 from researchos_kernel.messages import t
 from researchos_kernel.rules import judgment_status
 
-from .markdown_repo import HEADING, UNLABELED, heading_key, section_text, split_frontmatter
+from .markdown_repo import HEADING, UNLABELED, card_rows, heading_key, section_text, split_frontmatter
 
 DELIVERABLE = {"public", "internal"}
 
@@ -38,13 +38,13 @@ def terminal_channel() -> tuple:
     return tty and not marker, f"channel:{'tty' if tty else 'non_tty'}" + (f",{AGENT_MARKERS[marker]}" if marker else ""), marker
 
 
-def terminal_confirms(ref: str, label: str, destination: str, lang: str) -> bool:
+def terminal_confirms(ref: str, label: str, destination: str, lang: str, ask: str = "") -> bool:
     """Soul §4: sensitive material needs the researcher's own confirmation on this machine. A flag
     the session Agent types is not that; an interactive terminal answer is."""
     if not terminal_channel()[0]:
         return False
     # ros context prints the card in this terminal; ros run puts it in the task packet for its executor.
-    sys.stderr.write(t(lang, "context.ask.packet" if destination else "context.ask", ref=ref, label=label, destination=destination))
+    sys.stderr.write(ask or t(lang, "context.ask.packet" if destination else "context.ask", ref=ref, label=label, destination=destination))
     sys.stderr.flush()
     return sys.stdin.readline().strip().lower() in {"y", "yes"}
 
@@ -101,6 +101,41 @@ def outline(text: str, title: str, where: str, limit: int, lang: str) -> str:
         text[:end + 4] if end != -1 else "", summary or "", t(lang, "context.outline.toc"), *toc) if part)
 
 
+def card_list(snapshot, kind: str, lang: str) -> tuple:
+    """(data, text): the cards of one kind with what each says about itself, and the next step of the commitment it belongs to.
+    Cards follow the sensitivity rule of ros context: a sensitive one is listed only after the researcher's answer in
+    their own terminal. The commitment's state and next step are shown as ros state and ros today show them."""
+    groups = {"shown": [], "sensitive": [], "withheld": []}
+    for node in snapshot.nodes.values():
+        if node.kind == kind:
+            name = "shown" if node.sensitivity in DELIVERABLE else "sensitive" if node.sensitivity == "sensitive" else "withheld"
+            groups[name].append(node.path)
+    if groups["sensitive"] and terminal_confirms("", "", "", lang, ask=t(lang, "cards.ask", n=len(groups["sensitive"]))):
+        groups["shown"] += groups.pop("sensitive")
+    rows = sorted(card_rows(snapshot, groups["shown"]),
+                  key=lambda row: (not row["importance"], row["importance"], not row["level"], row["level"], row["title"]))
+    for row in rows:
+        row["commitments"] = [{"id": cid, "state": snapshot.commitments[cid].state, "next_step": snapshot.commitments[cid].get("next_step")}
+                              for cid in row["commitments"]]
+    data = {"kind": kind, "cards": rows, "not_listed": {name: len(groups.get(name, [])) for name in ("sensitive", "withheld")}}
+    lines = [t(lang, "cards.header", n=len(rows), kind=kind)]
+    fields = ("importance", "level", "version")
+    said = [row for row in rows if row["commitments"] or row["unmatched"] or any(row[key] for key in fields)]
+    silent = [row for row in rows if row not in said]
+    for row in said:
+        lines.append(t(lang, "cards.title", title=row["title"], path=row["path"]))
+        parts = [t(lang, f"cards.{key}", value=row[key]) for key in fields if row[key]]
+        unwritten = [t(lang, f"cards.{key}", value="").strip() for key in fields if not row[key]]
+        lines.append("  " + " · ".join(parts + [t(lang, "cards.unwritten", names=("、" if lang != "en" else ", ").join(unwritten))] * bool(unwritten)))
+        lines += ["  " + (t(lang, "cards.closed", id=c["id"]) if c["state"] == "closed" else
+                          t(lang, "cards.commitment", id=c["id"], state=c["state"], step=c["next_step"] or t(lang, "not_written")))
+                  for c in row["commitments"]] + ["  " + t(lang, "cards.unmatched", id=cid) for cid in row["unmatched"]]
+    if silent:
+        lines += [t(lang, "cards.silent", n=len(silent))] + [t(lang, "cards.title", title=row["title"], path=row["path"]) for row in silent]
+    lines += [t(lang, f"cards.{name}", n=n) for name, n in data["not_listed"].items() if n]
+    return data, "\n".join(lines)
+
+
 def receipt_axes(**states) -> dict:
     """Receipt axes; every stated axis carries its evidence, the rest stay unknown."""
     axes = {axis: {"state": "unknown", "evidence_ref": ""} for axis in AXIS_STATES}
@@ -132,7 +167,7 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
     snapshot = result.snapshot
     limit = int(config.get("context", {}).get("max_chars", 40000))
     portfolio_label, context_fields = portfolio_sensitivity(root, snapshot)
-    withheld_fields, released = [], []
+    withheld_fields, released, owners = [], [], []
     cards, blocks = [], []  # (kind, ref, label, sensitivity, text)
     if target.startswith("commitment:") or target in snapshot.commitments:
         cid = target.split(":", 1)[-1]
@@ -243,6 +278,13 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
         "producer": {"kind": "ros", "surface": surface, "evidence_class": "server_recorded"},
         "sources": rows, "rejected_claims": []}, trusted_producer=True)
     pack = "\n\n---\n\n".join(parts)
+    if refs == [target] and (portfolio_label in DELIVERABLE or (portfolio_label == "private" and context_fields)):
+        # A card target, and a portfolio whose commitment ids may leave: named only when this card itself was delivered.
+        resolved = snapshot.resolve(target)[0]
+        if {resolved, f"outline:{resolved}"} & set(delivered):
+            owners = card_rows(snapshot, [resolved.partition("#")[0]])[0]["commitments"]
+    if owners:
+        pack = t(lang, "context.commitments", ids=", ".join(f"commitment:{cid}" for cid in owners)) + pack
     with ledger.lock():
         # The ledger references the receipt by id and keeps what went where; the receipt itself
         # belongs with the TaskEnvelope of its episode (CC-6), not in a store of its own.
@@ -252,4 +294,4 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
             "excluded": excluded, "withheld_fields": withheld_fields})
     return {"delivered": delivered, "excluded": excluded, "service": service or "unknown",
             "service_claim": service_source, "receipt_id": receipt["receipt_id"], "withheld_fields": withheld_fields,
-            "context_receipt": receipt, "pack": pack, "dropped": len(dropped)}
+            "context_receipt": receipt, "commitments": owners, "pack": pack, "dropped": len(dropped)}

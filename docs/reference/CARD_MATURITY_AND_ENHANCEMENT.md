@@ -24,6 +24,9 @@ Heuristic and working-style cards carry no level: heuristics carry `confidence` 
 ## Where Levels Appear
 
 - The card's frontmatter is the only place a level is recorded; an agent reads it with the card, for example through `ros context`.
+- `ros state --cards paper` (or `project`, `person`, `talk`) lists the cards of one kind together. Level, importance and version in hand appear as the card states them; what a card does not state is shown as not written, never guessed from its text. A card that belongs to a Commitment carries that Commitment's next step. Sensitive cards are listed only in your own terminal after you agree; private cards are only counted.
+- Importance is your own view and is optional. To record it, write `importance` in the frontmatter in a notation of your own, such as `A0`, `A1`, `B`, `C`. A line of its own in the body, `- Importance: A1`, is read too; a sentence is not. The list sorts by it and never turns it into a score.
+- The version in hand (`version` or `current_version`) is the draft you read or keep. It is not the publication status.
 - `ros today` lists commitments from the research portfolio and does not repeat the maturity system.
 - A returned result or candidate change goes through `ros propose` and Review, which controls any durable change. Review is not a notification inbox.
 

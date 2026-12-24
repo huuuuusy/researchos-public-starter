@@ -56,7 +56,7 @@ In personal-vault mode, your cards and the `ros` session records live under `per
 | --- | --- | --- |
 | `Skill/Agent` | Daily agent-assisted reading, structuring, drafting, validation and writeback proposals. | Agent Protocol, context budget, standard prompts, selected-language Markdown. |
 | `ros today` | Today and To decide, derived from the research portfolio alone. | Today lists lead items in mainline plus any item whose deadline has come; support items fold into one line that `--all` expands. To decide holds lead items with no next step or an overdue check, and pending judgments; a lead item stays in Today as well, with the number of items waiting. To change what shows up, edit the portfolio fields (`state`, `priority`, `next_step`, `deadline`). |
-| `ros context`, `ros state` | One Commitment or card with its sources and open boundary. | Read-only; the packet records what left for which session. |
+| `ros context`, `ros state` | One Commitment or card with its sources and open boundary. `ros state --cards <kind>` lists the cards of one kind with the importance, level and version each one states, and the next step of its Commitment. | Read-only; the packet records what left for which session. |
 | `ros propose`, `ros admit`, `ros close` | Candidates, the researcher's decision and the end of a session. | In a personal vault `admit` writes the accepted change and prints a receipt that undoes it; the demo vault is copy-only and prints the change. |
 | `ros run`, `ros collect` | Handoff to another assistant. | A copy packet; its answer returns only as a candidate. |
 
