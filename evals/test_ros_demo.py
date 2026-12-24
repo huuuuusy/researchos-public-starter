@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -117,9 +118,23 @@ class RosDemoTest(unittest.TestCase):
             self.assertTrue(all(day > date.today().isoformat() for day in due), due)
             self.assertIn(f"python3 scripts/ros.py --root {vault.as_posix()} today", buffer.getvalue())
             self.assertIn("09_templates/", buffer.getvalue())
+            set_up = Path(tmp) / "set-up-ledger"  # as --init left it, before any today
+            shutil.copytree(work_state, set_up)
             today = ros_demo.run(vault, "today")
             self.assertIn("Questions for you (0;", today)
             self.assertNotIn("Commitment list problems", today)
+            # Replaced by one of her own, the fictional commitments leave no question about something that is gone.
+            path = vault / "06_active_context" / "research-portfolio.md"
+            head = portfolio[:portfolio.index("### ")]
+            mine_now = (f"### Chapter two\n\n- id: chapter-two\n- responsibility: lead\n- state: mainline\n- priority: P1\n- question: Does it hold?\n"
+                        f"- next_step: Rerun\n- last_verified: {date.today().isoformat()}\n- source_path: 01_knowledge/projects/occlusion-tracking.md\n")
+            path.write_text(head + mine_now, encoding="utf-8")
+            with mock.patch.object(ros_demo, "TODAY", date.today().isoformat()):
+                shutil.rmtree(vault / "06_active_context" / "work_state")
+                shutil.copytree(set_up, vault / "06_active_context" / "work_state")
+                replaced = ros_demo.run(vault, "today")
+            self.assertIn("Chapter two", replaced)
+            self.assertIn("Questions for you (0;", replaced)
             self.assertIn("My Research Commitments", portfolio)
             self.assertIn('"language": "en"', (vault / "config" / "ros.json").read_text(encoding="utf-8"))
             zh_vault = Path(tmp) / "zh_vault"

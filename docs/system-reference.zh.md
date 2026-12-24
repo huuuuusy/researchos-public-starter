@@ -45,7 +45,7 @@ ros today：今日与待判断，只由研究组合推出
 | 待复核动作 | 只交接候选，不执行持久写回 | 复制或受控执行 | 复制或受控执行 |
 | 本地 runner 和执行设置 | 不启动本机 runner；仅登记维护动作 | 不启动本机 runner；`ros run` 写出复制任务包 | 支持 workspace-write 的受控执行 |
 | 私人系统联动 | 不包含：不发现、不调用、不共享运行态 | 不包含 | 只属于私人部署，并服从本地 authority |
-| 长期写回 | 无 | 无；`ros` 仍只复制 | 只有研究者批准并验证后才允许，包括 `ros admit` |
+| 长期写回 | 无 | 无；`ros` 仍只复制 | 研究者用 `ros admit` 接受后写入；由助手转述的接受也会写入，但卡片上标明尚未确认，直到研究者确认 |
 | 公开导出 | demo 安全内容 | 必须单独经过 safe-export 复查 | 必须单独经过 safe-export 复查 |
 
 personal-vault 模式下，你的卡片和 `ros` 的会话记录都在 `personal_vault/` 下；Agent 可以把本仓库当作只读参照。Agent 路线不依赖 Codex：Claude Code、Codex 或其他文件感知 CLI 都可以执行。
@@ -70,9 +70,9 @@ Claude Code、Codex 或其他文件感知 Agent 是主要执行面，Markdown �
 
 **Needs Review 接收范围。** 包括结果、成果、候选、验证失败、回滚，以及任务关闭前必须明确的交接边界；也接收证据无法裁定的有界问题和 break-glass 确认要求。有界问题向研究者提供有限答案。break-glass 确认只关闭该要求，不把修改追认为事前授权。普通通知、全部任务、材料浏览、扩展/provider 状态、原始运行日志、排序、改期和可逆短期状态，不因其存在就进入 Review。
 
-**要求状态与完成。** `open / deferred / waiting / resolved / cancelled` 是独立的要求轴，与 Run、Session、Portfolio 分开。延期和等待都仍未关闭，须登记重开触发；触发到点回到 `open`，没有触发的按 open 计。协议只允许研究者直接决定进入 `deferred`，附理由及日期或事件触发，并在本机终端确认；Agent 代给参数不算研究者确认。非终端的 `decide defer` 照常写入，渠道记为 `invoker_asserted`，不计入完成；终端确认记为 `researcher_decision`。
+**要求状态与完成。** `open / deferred / waiting / resolved / cancelled` 是独立的要求轴，与 Run、Session、Portfolio 分开。延期和等待都仍未关闭，须登记重开触发；触发到点回到 `open`，没有触发的按 open 计。协议只允许研究者直接决定进入 `deferred`，附理由及日期或事件触发，并在本机终端确认；Agent 代给参数不算研究者确认。非终端的 `decide defer` 只记为一次转述，渠道为 `invoker_asserted`；事项仍为 `open`，照常列出，不计入完成；终端确认记为 `researcher_decision`。
 
-账本用状态 `waiting` 记录三种情形：有界问题已提出、尚未回答，报告称挂起；研究者带触发延期或收窄范围；阻塞依赖在冻结范围之外。后两类才是报告所说的等待，当前内核尚无“范围外阻塞依赖等待”的产生路径。提问未答属于等待人工判断的挂起，不等于已获准延期。因范围内依赖而等待、执行方自行延期，都不计入完成。Done 的等待集承认研究者渠道的延期或收窄范围，包括终端确认的 `decide defer`。前次规格不可重算要求（`spec:`）、break-glass 确认要求（`field:` 等现有 binding）和范围内覆盖未知要求，只要未关闭，Done 一律为假，即使已延期、等待或提问未答。合法等待不代表要求已解决。
+账本用状态 `waiting` 记录三种情形：有界问题已提出、尚未回答，手册称待答；研究者带触发延期或收窄范围；阻塞依赖在冻结范围之外。后两类才是报告所说的等待，当前内核尚无“范围外阻塞依赖等待”的产生路径。提问未答只是在等人回答，不等于已获准延期。因范围内依赖而等待、执行方自行延期，都不计入完成。Done 的等待集承认研究者渠道的延期或收窄范围，包括终端确认的 `decide defer`。前次规格不可重算要求（`spec:`）、break-glass 确认要求（`field:` 等现有 binding）和范围内覆盖未知要求，只要未关闭，Done 一律为假，即使已延期、等待或提问未答。合法等待不代表要求已解决。
 
 **上下文外发。** `ros context` 包被云端会话 Agent 读取时会离开本机，尽管该 Agent 不是 provider。研究者启动的会话可为所请求的承诺或卡片交付 public/internal 来源，无须再次确认。sensitive 来源每次须研究者本人在本机终端确认；Agent 代给参数不算确认。private 和未知级别一律排除。private 承诺清单可在来源自身声明哪些字段按 internal 交付；未声明字段与标题仍属 private，请求所用承诺 id 随请求交付，声明不降低来源级别。sensitive 和未知来源不适用该例外。
 
@@ -90,6 +90,8 @@ ReSearchOS 不用一个含混的 status 同时表达所有含义：
 | 敏感性 | `public_safe`、`internal`、`private`、`local_only` | 说明材料或派生判断可以流向哪里。 |
 
 来源路径表示输入证据，不是保存目标。任务完成后，证据仍是候选，除非另有证据判断记录；候选获批后，也必须有明确写回目标和验证结果，才成为 validated write-back。Workflow、EvidenceState、Authority、Sensitivity 和 EvidenceKind 只由 `researchos-primitive-contract-v1.json` 定义；view 和 app 不得维护另一套状态枚举。
+
+卡片 frontmatter 里的 `sensitivity` 是另一个字段，取 `public`、`internal`、`sensitive`、`private` 四值，决定 `ros context` 打包什么；能不能导出由 `public_boundary` 决定。
 
 ## 中断后接续与 ReSearchOS 之外的修改
 
@@ -121,7 +123,7 @@ canonical capability claim 是[能力注册表](../09_templates/data_contracts/r
 
 ### 稳定内核
 
-按技术报告的说法，这里是目标中的稳定内核（第 4.2 节，差距 3）；原型里的会话内核是 `scripts/ros.py` 与 `scripts/researchos_kernel/`。
+按技术报告的说法，这里是目标中的稳定内核（附录 B.3）；原型里的会话内核是 `scripts/ros.py` 与 `scripts/researchos_kernel/`。
 
 | 不变量 | 稳定含义 | 扩展不得做什么 |
 | --- | --- | --- |
@@ -130,7 +132,7 @@ canonical capability claim 是[能力注册表](../09_templates/data_contracts/r
 | 结果协议 | `answer` 只读，`artifact` 按要求生成文件，`writeback` 只提出长期修改。 | 发明另一种结果模式，或把普通回答静默变成写回。 |
 | 候选协议 | 长期、敏感、公开或破坏性变化必须经过 Review。 | 从 view 或 provider 直接写 canonical memory。 |
 | 状态 owner | runtime ledger、canonical Markdown 和投影分开管理。 | 临时增加 storage key 或平行 Inbox。 |
-| 研究组合语法 | 每项承诺只有一个当前下一步；今日由它的状态、优先级、下一步和截止日推出。 | 把整个项目当作带日期的事件，或在研究组合之外另立一份排期。 |
+| 研究组合规则 | 每项承诺只有一个当前下一步；今日由它的状态、优先级、下一步和截止日推出。 | 把整个项目当作带日期的事件，或在研究组合之外另立一份排期。 |
 | 语言与发布边界 | 只输出当前模板语言；公开扩展失败关闭。 | 加载冻结语言的 prompt 或暴露不安全内容。 |
 
 候选协议一行只描述 Review 的一种用途；它的完整接收范围见[共享治理边界](#共享治理边界)，还包括有界未知与 break-glass 确认。

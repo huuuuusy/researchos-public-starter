@@ -160,6 +160,8 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
    python3 scripts/ros.py --root personal_vault today
    ```
 
+   新库第一次运行时，你的承诺会列在「待判断」下，请你确认 `state`、`priority`、`responsibility` 和 `question` 四个字段。这是正常的：这些值属于判断，要由你确认过才算数，写进文件的人是谁都一样。`close` 会把四项合成一条命令，形如 `ros decide <编号> <编号> <编号> <编号> confirm`；在你自己的终端里加上 `--root personal_vault` 运行它，回答一次 `y`，再运行 `today`。
+
    用 `--init personal_vault --lang zh-CN` 建的库，`config/ros.json` 已设为中文输出；要临时换语言，加 `--lang en` 或 `--lang zh-CN`。
 
 6. 写下第一条判断。没有判断，来源变了 `today` 也没有东西可以交还给你。把你眼下的看法写进仓库之外的一个草稿文件，比如 `~/Desktop/judgment-draft.md`，依据写它所依赖的卡片：
@@ -193,18 +195,19 @@ ReSearchOS Public Starter 是 ReSearchOS 的公开入门版：一个给个人研
    python3 scripts/ros.py --root personal_vault admit --confirm j-baseline-split
    ```
 
-   最后收尾。`close` 会提醒你，新加的 `judgments` 一行是判断类字段，要单独确认，并打印带编号的命令；收尾之后，在你自己的终端里运行它，回答 `y`（编号用 `close` 打印的那个）：
+   最后确认新加的 `judgments` 一行，再收尾。它是判断类字段，要单独确认；贴好文本之后运行一次 `today` 或 `close`，都会打印带编号的命令，在你自己的终端里运行它，回答 `y`（编号用打印出来的那个）：
 
    ```bash
-   python3 scripts/ros.py --root personal_vault close
+   python3 scripts/ros.py --root personal_vault today
    python3 scripts/ros.py --root personal_vault decide 188045ccc1 confirm
+   python3 scripts/ros.py --root personal_vault close
    ```
 
 第一次用不必碰下面这些，跑通第一圈之后它们都还在：任务扩展和它的安装、系统结构图和完整架构、维护命令和代码、把所有人物关系一次画全、事先选好模型或配置模型服务，以及一次导入全部论文、项目和人物。
 
 ### 你应该看到什么
 
-第 5 小步的 `today` 在「今日」下只列出你自己的承诺：
+第 5 小步确认四个字段之后，`today` 在「今日」下只列出你自己的承诺：
 
 ```text
 今日（来自研究组合：主责推进中与截止已到的项，1 项承诺）
@@ -317,7 +320,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 「事后确认，不算准入」是正常的，不是你做错了什么。本仓库只把改动打印出来，由你或助手贴进文件，所以它记为「先写入、后确认」。技术报告里的原型多一步：研究者确认之后由系统自己写入，那才叫准入。
 
-选了 C 的，`close` 会把这条复核单独列出来，标着「延期到」哪一天；在那之前，`today` 里这项承诺下面不再出现它；只有一种例外：它依据的卡片又改了，它会提前回来。
+选了 C 的，`close` 会把这条复核单独列出来，标着「延期到」哪一天；在那之前，`today` 里这项承诺下面不再出现它，它依据的卡片在这期间又改了，也不会提前回来。
 
 `close` 的第一行是这次会话的结果。还有没处理完的事时，它写的是「由你收尾，仍有未关闭的工作（human_stopped）」，并把它们逐条列出；带着未关闭的工作收尾很正常，下一次 `today` 会接着列。
 
@@ -573,7 +576,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 
 4. **标成熟度。** 每类卡用一个字段标它长到了哪一步：论文和报告卡用 `analysis_state`（M1 到 M3），项目卡用 `project_maturity`（I0 到 I3），人物卡用 `relationship_maturity`（R0 到 R3），方向摘要用 `group_level`（G0 到 G2）；启发式卡用 `confidence` 和 `status`，风格卡只用 `status`。只有来源、链接和确认变多了才升级，字数变多不算。这些标签都是可选的，不想管就留着骨架里的默认值：`ros` 不看它们，它们告诉你和助手一张卡长到了哪一步。需要理解 M/I/R/G 标签，或把卡片缺口变成有边界的 Work 任务时，再读[卡片成熟度与增强](reference/CARD_MATURITY_AND_ENHANCEMENT.zh.md)。
 
-5. **给库做体检。** 每次手工改过卡片，都可以跑一遍。照体检结果改卡之前要知道一件事：被判断引用的卡，哪怕只改了一个链接，依赖它的判断都会回来等复核，已经延期的也会提前回来：
+5. **给库做体检。** 每次手工改过卡片，都可以跑一遍。照体检结果改卡之前要知道一件事：被判断引用的卡，哪怕只改了一个链接，依赖它的判断都会回来等复核；已经延期的仍等到约定的日期：
 
    ```bash
    python3 scripts/build_public_starter_data.py --personal-vault
@@ -704,7 +707,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
 | `propose judgment`、`episode-close`、`rule` | 同语义：登记候选 |
 | `admit` | 只显示拟议改动：`<candidate>` 与 `--reconfirm` 显示拟议差异，以及要贴的文本和位置；`--history` 显示把判断定为历史的那一行，此后不再复核它的依据；`--confirm` 只记确认、不写入，且只有你在自己的终端回答时才生效；`--reconfirm-source` 与 `--card` 被拒绝；`--rollback` 被拒绝，因为这里不写来源，也就不回滚来源 |
 | `decide` | 同语义：记下决定；`cancel` 与 `confirm` 只有你在自己的终端回答时才生效，`confirm` 可以一次给多个 id、只问一次；由助手转述的 `defer` 只记为代理转述，这一项照常列出，并打印要你在自己的终端运行的那一行 |
-| `answer` | 同语义：记下回答；`satisfied` 与 `cancel` 会关闭这条请求，因此只有你在自己的终端回答时才生效；只有检查依据是研究者判断时才提供 `satisfied`，出厂规则里没有这样的检查 |
+| `answer` | 同语义：记下回答；每个选项都只有你在自己的终端回答时才生效；`satisfied` 与 `cancel` 会关闭这条请求；只有检查依据是研究者判断时才提供 `satisfied`，出厂规则里没有这样的检查 |
 | `state`、`context`、`rules`、`receipt` | 同语义，只读 |
 | `recheck` | 列出依据已变化的判断，按改动的来源分组；留有当时的文本或 Git 历史里有那个版本时，列出自所记版本以来改动的行；每组下面列出判断 id，以及仍成立时逐条运行的 `admit --reconfirm <判断 id>`；`--card` 被拒绝 |
 | `run` | 只复制：只接受 `--executor copy_packet`，拒绝所有 provider |

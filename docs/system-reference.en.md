@@ -45,7 +45,7 @@ ros today: Today and To decide, derived from the research portfolio
 | Review action | Candidate handoff only; no durable execution | Copy or controlled execution | Copy or controlled execution |
 | Local runner and execution settings | No local runner; registered maintenance actions only | No local runner; `ros run` writes a copy packet | Available with workspace-write controls |
 | Sibling private-system federation | Not included: no discovery, calls or shared runtime state | Not included | Private deployment only, under local authority |
-| Durable write-back | No | No; `ros` stays copy-only | Researcher-approved and validated only, including `ros admit` |
+| Durable write-back | No | No; `ros` stays copy-only | Written once the researcher accepts through `ros admit`; an acceptance relayed by an assistant is also written, and the card marks it as not confirmed until the researcher confirms it |
 | Public export | Demo-safe content | Separate safe-export review required | Separate safe-export review required |
 
 In personal-vault mode, your cards and the `ros` session records live under `personal_vault/`; the agent may read this repository as reference. The agent route does not depend on Codex: Claude Code, Codex or another file-aware CLI can carry it.
@@ -70,9 +70,9 @@ This section explains the shared protocol and its current kernel behavior. This 
 
 **Needs Review.** Reception includes results, artifacts, candidates, validation failures, rollback, and handoff boundaries that must be settled before task closure. It also includes bounded questions that evidence cannot decide and break-glass confirmation requests. A bounded question offers finite answers for the researcher. Break-glass confirmation closes that requirement only; it does not retroactively authorize the modification. Ordinary notifications, all tasks, material browsing, extension or provider status, raw run logs, ordering, rescheduling and reversible short-term states do not enter Review merely because they exist.
 
-**Requirement states and completion.** `open / deferred / waiting / resolved / cancelled` form a requirement axis separate from Run, Session and Portfolio. Deferred and waiting requirements remain unclosed and need a reopening trigger; a due trigger returns them to `open`, and a missing trigger counts as open. The protocol permits `deferred` only through a direct researcher decision with a reason and a date or event trigger, confirmed at the local terminal. Agent-supplied parameters are not researcher confirmation. A non-terminal `decide defer` is recorded as `invoker_asserted`, rather than rejected, and does not count toward completion; terminal confirmation records `researcher_decision`.
+**Requirement states and completion.** `open / deferred / waiting / resolved / cancelled` form a requirement axis separate from Run, Session and Portfolio. Deferred and waiting requirements remain unclosed and need a reopening trigger; a due trigger returns them to `open`, and a missing trigger counts as open. The protocol permits `deferred` only through a direct researcher decision with a reason and a date or event trigger, confirmed at the local terminal. Agent-supplied parameters are not researcher confirmation. A non-terminal `decide defer` is recorded only as relayed, on the channel `invoker_asserted`: the item stays `open`, is still listed, and does not count toward completion; terminal confirmation records `researcher_decision`.
 
-The ledger records three cases under the status `waiting`: a bounded question awaiting an answer, which the report calls held; a researcher's triggered deferral or narrowed scope; and a blocking dependency outside the frozen scope. Only the last two are waiting in the report's sense, and the current kernel has no producer for the outside-scope dependency case. An unanswered question is held for human judgment; it is not an authorized deferral. Waiting because of an in-scope dependency and executor-asserted deferral do not count toward completion. For Done, the waiting set recognizes researcher-channel deferral or narrowing, including terminal-confirmed `decide defer`. An unclosed requirement for an unrecomputable previous specification (`spec:`), break-glass confirmation (`field:` and the existing bindings), or unknown in-scope coverage always keeps Done false, even if deferred, waiting, or awaiting an answer. A permitted wait does not resolve the requirement.
+The ledger records three cases under the status `waiting`: a bounded question awaiting an answer, which the manual calls waiting on your answer; a researcher's triggered deferral or narrowed scope; and a blocking dependency outside the frozen scope. Only the last two are waiting in the report's sense, and the current kernel has no producer for the outside-scope dependency case. An unanswered question only waits for a person to answer; it is not an authorized deferral. Waiting because of an in-scope dependency and executor-asserted deferral do not count toward completion. For Done, the waiting set recognizes researcher-channel deferral or narrowing, including terminal-confirmed `decide defer`. An unclosed requirement for an unrecomputable previous specification (`spec:`), break-glass confirmation (`field:` and the existing bindings), or unknown in-scope coverage always keeps Done false, even if deferred, waiting, or awaiting an answer. A permitted wait does not resolve the requirement.
 
 **Context egress.** When a cloud session agent reads a `ros context` packet, the packet leaves the machine even though that agent is not a provider. Public and internal sources may be delivered within a researcher-started session for the requested commitment or card, without another confirmation. Sensitive sources require the researcher's own confirmation at the local terminal each time; agent-supplied flags do not count. Private and unknown sensitivity are excluded. A private commitment ledger may explicitly declare selected fields as internal on the source itself; undeclared fields and titles remain private, the requested commitment id travels with the request, and the declaration does not downgrade the source. Sensitive or unknown sources cannot use that exception.
 
@@ -90,6 +90,8 @@ ReSearchOS does not use one overloaded status field to mean everything:
 | Sensitivity | `public_safe`, `internal`, `private`, `local_only` | Where the material or derived claim may travel. |
 
 A source path identifies input evidence; it is not a save target. A completed task remains candidate evidence unless a separate evidence decision is recorded. Approval does not become validated write-back without an explicit target and validation result. Workflow, EvidenceState, Authority, Sensitivity and EvidenceKind are defined only by `researchos-primitive-contract-v1.json`; views and app orchestration must not own another state enumeration.
+
+The `sensitivity` field in a card's frontmatter is a separate field with four values, `public`, `internal`, `sensitive` and `private`. It decides what `ros context` packs; whether something may be exported is decided by `public_boundary`.
 
 ## Resuming after an interruption and changes made outside ReSearchOS
 
@@ -121,7 +123,7 @@ Canonical capability claims are stable identities in the [capability registry](.
 
 ### Stable kernel
 
-In the technical report's terms this is the target stable kernel (Section 4.2, gap 3). In the prototype the session kernel is `scripts/ros.py` with `scripts/researchos_kernel/`.
+In the technical report's terms this is the target stable kernel (Appendix B.3). In the prototype the session kernel is `scripts/ros.py` with `scripts/researchos_kernel/`.
 
 | Invariant | Stable meaning | Extensions must not |
 | --- | --- | --- |
@@ -130,7 +132,7 @@ In the technical report's terms this is the target stable kernel (Section 4.2, g
 | Result protocol | `answer` is read-only, `artifact` creates a requested file, `writeback` proposes durable change. | Invent another result mode or turn an answer into silent writeback. |
 | Candidate protocol | Durable, sensitive, public or destructive changes pass Review. | Write canonical memory directly from a view or provider. |
 | State ownership | Runtime ledgers, canonical Markdown and projections have separate owners. | Add ad hoc storage keys or a parallel Inbox. |
-| Portfolio grammar | Each Commitment keeps one current next step; Today derives from its state, priority, next step and deadline. | Treat the whole project as a dated event or keep a second schedule beside the portfolio. |
+| Portfolio rules | Each Commitment keeps one current next step; Today derives from its state, priority, next step and deadline. | Treat the whole project as a dated event or keep a second schedule beside the portfolio. |
 | Language and release boundary | Only the active template language is emitted; public extensions fail closed. | Load frozen-language prompts or expose unsafe content. |
 
 The Candidate protocol row describes one use of Review; its full reception scope, given under [shared governance boundaries](#shared-governance-boundaries), also covers bounded unknowns and break-glass confirmation.

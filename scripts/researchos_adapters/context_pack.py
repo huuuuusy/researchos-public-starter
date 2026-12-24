@@ -159,7 +159,7 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
             host = snapshot.nodes.get(judgment.path)
             label = host.sensitivity if host else (portfolio_label if judgment.path == snapshot.portfolio_path
                                                    else "unknown")
-            status = judgment_status(snapshot, judgment)  # one text with the block: a trim keeps or drops both
+            status = judgment_status(snapshot, judgment, result.states)  # one text with the block: a trim keeps or drops both
             blocks.append(("judgment", f"judgment:{judgment.id}", judgment.conclusion or judgment.id, label,
                            (t(config.get("language", "zh-CN"), f"context.{status}") + "\n" if status else "") + judgment.raw))
         refs = [commitment.get("source_path")] + [b.ref for j in judgments for b in j.basis]

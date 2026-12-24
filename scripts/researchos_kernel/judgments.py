@@ -173,6 +173,19 @@ def parse_judgments(text: str, path: str) -> tuple:
     return tuple(judgments), tuple(problems)
 
 
+def lost_line(line: str, seen: set) -> str:
+    """Why a line of a judgment block would not survive the block being written again, or "" when it would.
+    ``seen`` holds the fields read so far in this block."""
+    match = KEY_LINE.match(line.strip())
+    key = KEYS.get(match.group(1).strip().lower()) if match else None
+    if not key:
+        return "is not one of the fields and would be lost; put it in a field, on that field's one line"
+    if key in seen:
+        return "gives a field a second time; only one would be kept"
+    seen.add(key)
+    return ""
+
+
 def draft_problems(text: str) -> tuple:
     """What a draft says that would not be written as it reads. The parser keeps the last value of each known field
     and nothing else, which suits a card; a draft is refused instead, so what is admitted is what was drafted.
@@ -194,15 +207,11 @@ def draft_problems(text: str) -> tuple:
         if line.strip() == ">":
             continue
         match = KEY_LINE.match(line.strip())
-        key = KEYS.get(match.group(1).strip().lower()) if match else None
-        if not key:
-            why = "is not one of the fields and would be lost; put it in a field, on that field's one line"
-        elif key in {"confirmed", "status"}:
+        if match and KEYS.get(match.group(1).strip().lower()) in {"confirmed", "status"}:
             why = "is written by ros admit, not by a draft; remove it"
-        elif key in seen:
-            why = "gives a field a second time; only one would be kept"
         else:
-            seen.add(key)
+            why = lost_line(line, seen)
+        if not why:
             continue
         problems.append(f"line {number}: judgment {judgment_id}: \"{line.strip()[:80]}\" {why}")
     return tuple(problems)
@@ -273,3 +282,22 @@ def render_judgment(judgment_id: str, fields: dict, basis: tuple, lang: str = "z
         if value:
             rows.append(f"> {label}{separator}{value}")
     return "\n".join(rows)
+
+
+def _basis_rows(snapshot, judgment) -> list:
+    """(basis, resolved ref, current version, state) for each basis in order; state is unresolved,
+    unpinned (no version recorded), changed (pinned to another version) or current."""
+    rows = []
+    for basis in judgment.basis:
+        ref, version = snapshot.resolve(basis.ref)
+        state = ("unresolved" if not ref else "unpinned" if not basis.version
+                 else "current" if snapshot.current(ref, version, basis.version) else "changed")
+        rows.append((basis, ref, version, state))
+    return rows
+
+
+def relayed_only(judgment, ledger_state) -> bool:
+    """This version of the block was admitted only on an agent's relay, never by the researcher at the terminal
+    nor confirmed by the researcher since (v1.7: relayed admission is the upstream inlet)."""
+    accepted = lambda key: judgment.block_hash in ledger_state.get(key, {}).get(judgment.id, set())
+    return accepted("relayed_judgments") and not accepted("own_admitted_judgments") and not accepted("confirmed_judgments")

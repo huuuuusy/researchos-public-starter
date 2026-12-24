@@ -13,18 +13,20 @@ Draft of V1.9. Judgments can say which earlier one they change, and what reaches
 ### Added
 
 - A `Changes` line on a judgment names the earlier judgment it changes, and whether in whole or in part.
-- `ros propose` and `ros admit` say when a premise judgment is not established yet.
+- `ros propose`, `ros admit`, `ros state` and `ros context` say when a premise judgment is not established yet.
 - The research grammar (a design, not implemented), an overview of the author's sixteen skills, and four general skills in `skills/`.
 
 ### Changed
 
 - An answer typed in a terminal an agent opened no longer counts as the researcher's.
-- A rule file edited, added or removed by hand leaves an item to confirm.
+- A rule file edited, added or removed by hand leaves an item to confirm, and one that names a check its kind does not have is reported.
+- `ros admit --reconfirm` and `--history` refuse a judgment block with a line they would drop.
 - In a private install, `ros admit` shows the exact text before it asks, and an admission relayed by an agent says so on the card and has its basis rechecked like any other.
 - The README states the design philosophy; new logo; technical report V18 replaces V17.
 
 ### Fixed
 
+- `ros close` lists a judgment-class field you have dealt with as settled; the line `ros answer` prints keeps your date, trigger or reason.
 - Errors that could write, lose, close or date a judgment or an item wrongly; the release notes list them.
 
 ### Removed

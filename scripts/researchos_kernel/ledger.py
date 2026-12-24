@@ -538,6 +538,8 @@ class Ledger:
                 read_set = {f"commitment:{row['commitment_id']}": digest(row["after"]), "field": row["field"]}
                 state = states.get(issue_id)
                 if state and state["status"] in OPEN_STATUSES | {"resolved", "cancelled"} and state["read_digest"] == digest(read_set):
+                    if state["status"] not in OPEN_STATUSES:
+                        row["answered"] = state["status"]  # close says so instead of asking again
                     continue  # the same value, unconfirmed, confirmed or declined: one requirement, not one per session
                 bound = binding(issue_id, (state or {}).get("generation", 0) + 1,
                                 purpose_version=rule["purpose_version"], source_version_vector=digest(read_set))

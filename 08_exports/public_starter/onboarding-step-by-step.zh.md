@@ -119,7 +119,9 @@ python3 scripts/ros.py --root examples/scheduler-demo-zh today
    python3 scripts/ros.py --root personal_vault today
    ```
 
-   应该在「今日」下看到你的承诺，而且只有你的：
+   新库第一次运行时，它会在「待判断」下请你确认承诺的 `state`、`priority`、`responsibility` 和 `question` 四个字段。这是正常的：这些值属于判断，要由你确认过才算数。`close` 会把四项合成一条命令，在你自己的终端里加上 `--root personal_vault` 运行它，回答一次 `y`。
+
+   再运行一次 `today`，应该在「今日」下看到你的承诺，而且只有你的：
 
    ```text
    今日（来自研究组合：主责推进中与截止已到的项，1 项承诺）
@@ -127,7 +129,7 @@ python3 scripts/ros.py --root examples/scheduler-demo-zh today
        （没有要复核的事项）下一步：在新划分上重跑基线
    ```
 
-   「今日」只从承诺清单推出：`mainline` 里 `lead` 的承诺，加上 `deadline`（`YYYY-MM-DD` 字段）已到的承诺（`target_date` 只决定排序，不会把事项带进「今日」）；主责承诺有等你处理的事，比如待确认的判断、缺下一步或 `last_verified` 过期，就从「今日」移到「待判断」；`support` 的承诺折成一行，`today --all` 展开。想改变显示什么，就改 `state`、`priority`、`next_step` 或 `deadline`。用 `python3 scripts/ros.py --root personal_vault close` 结束会话；新建的库会报告 `结果：完成（complete）；收尾时待办 0，…`。如果在 `today` 读过之后又改了 `state`、`priority`、`question` 或 `responsibility`（比如为了改正承诺清单问题），这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出；在你自己的终端运行 `python3 scripts/ros.py --root personal_vault decide <编号> confirm` 并回答 `y` 即可（由助手转述的调用只记为代理转述）。
+   「今日」只从承诺清单推出：`mainline` 里 `lead` 的承诺，加上 `deadline`（`YYYY-MM-DD` 字段）已到的承诺（`target_date` 只决定排序，不会把事项带进「今日」）；主责承诺有等你处理的事，比如待确认的判断、缺下一步或 `last_verified` 过期，就从「今日」移到「待判断」；`support` 的承诺折成一行，`today --all` 展开。想改变显示什么，就改 `state`、`priority`、`next_step` 或 `deadline`。用 `python3 scripts/ros.py --root personal_vault close` 结束会话；四个字段都确认过的新库会报告 `结果：完成（complete）；收尾时待办 0，…`。如果在 `today` 读过之后又改了 `state`、`priority`、`question` 或 `responsibility`（比如为了改正承诺清单问题），这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出；在你自己的终端运行 `python3 scripts/ros.py --root personal_vault decide <编号> confirm` 并回答 `y` 即可（由助手转述的调用只记为代理转述）。
 
    `today` 出现「承诺清单问题」时，每一行都写明是哪个字段、可以取哪些值，例如 `state「active」不是可用值（mainline, waiting, queued, conditional, closed, paused）`，照着改承诺清单即可。虚构承诺还出现在「今日」下，说明它们的块还留在文件里；如果只出现在「待你回答的问题」下并标着 `subject_absent`，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。卡片不在你写的路径上时，这里会显示 `source_path … 在这个文件夹里不存在`；`python3 scripts/ros.py --root personal_vault rules --check` 报告同样的问题，一切就位时报告 `问题 0 条`。用 `--init personal_vault --lang zh-CN` 建的库，`config/ros.json` 已设为中文输出。
 

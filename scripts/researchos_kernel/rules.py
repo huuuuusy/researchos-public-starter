@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from .judgments import _basis_rows, relayed_only
 from .ledger import digest
 from .messages import t
 
@@ -153,7 +154,7 @@ def load_registry(root: Path, fallback_root: Path | None = None) -> tuple:
         except (OSError, json.JSONDecodeError) as error:
             problems.append(f"{path.name}: unreadable ({error})")
             continue
-        found = _violations(data, contract)
+        found = _violations(data, contract) or check_problems(data)
         if found:
             problems.extend(f"{path.name}: {row}" for row in found)
             continue
@@ -269,33 +270,19 @@ def _edge_parts(snapshot, rest: str) -> tuple:
     return ref, relation_type, target
 
 
-def _basis_rows(snapshot, judgment) -> list:
-    """(basis, resolved ref, current version, state) for each basis in order; state is unresolved,
-    unpinned (no version recorded), changed (pinned to another version) or current."""
-    rows = []
-    for basis in judgment.basis:
-        ref, version = snapshot.resolve(basis.ref)
-        state = ("unresolved" if not ref else "unpinned" if not basis.version
-                 else "current" if snapshot.current(ref, version, basis.version) else "changed")
-        rows.append((basis, ref, version, state))
-    return rows
-
-
-def relayed_only(judgment, ledger_state) -> bool:
-    """This version of the block was admitted only on an agent's relay, never by the researcher at the terminal
-    nor confirmed by the researcher since (v1.7: relayed admission is the upstream inlet)."""
-    accepted = lambda key: judgment.block_hash in ledger_state.get(key, {}).get(judgment.id, set())
-    return accepted("relayed_judgments") and not accepted("own_admitted_judgments") and not accepted("confirmed_judgments")
-
-
-def judgment_status(snapshot, judgment) -> str:
+def judgment_status(snapshot, judgment, ledger_state=None) -> str:
     """"historical" (kept as history, not re-checked), "stale" (a basis changed or was never pinned, so it
     awaits a recheck — the same test ``basis_groups`` uses to open one), "unresolved" (a basis no longer
-    resolves, e.g. its card was deleted: a question for the researcher, R11 Q1-04) or ""."""
+    resolves, e.g. its card was deleted: a question for the researcher, R11 Q1-04) or "". Given the ledger's
+    states, "premise" when a judgment it rests on is not established now, so it does not hold yet either."""
     if judgment.historical:
         return "historical"
     states = {state for *_, state in _basis_rows(snapshot, judgment)}
-    return "stale" if states & {"changed", "unpinned"} else "unresolved" if "unresolved" in states else ""
+    if states & {"changed", "unpinned"}:
+        return "stale"
+    if "unresolved" in states:
+        return "unresolved"
+    return "premise" if ledger_state and any(open_premises(snapshot, {}, {}, judgment, ledger_state, None)) else ""
 
 
 def _earlier(snapshot, read_set: dict) -> dict:
@@ -697,22 +684,30 @@ def subject_version(snapshot, key: str) -> str:
 
 
 # Every script rule the kernel can run, by the condition its descriptor declares (``trigger.when``) ->
-# (evaluator, its declared check). The family stays what the descriptor says it is (it decides whether
-# elapsed time is a cause), and the evaluator reads its parameters (a deadline's `days`) from the rule,
-# so a second rule of an existing kind, such as a 14-day deadline warning, is one JSON file.
+# (evaluator, its declared check, that check's name in a descriptor). The family stays what the descriptor
+# says it is (it decides whether elapsed time is a cause), and the evaluator reads its parameters (a deadline's
+# `days`) from the rule, so a second rule of an existing kind, such as a 14-day deadline warning, is one JSON file.
 EVALUATORS = {
-    "basis_version_changed": (basis_recheck, _check_basis),
-    "revisit_record_changed": (revisit_when, _check_revisit),
-    "last_verified_older_than_stale_after_days": (status_verify, _check_status),
-    "due_date_within_days": (deadline_warning, _check_deadline),
-    "judgment_block_without_admission_receipt": (confirm_judgment_change, _check_confirmed),
-    "active_lead_commitment_without_question": (missing_question, _check_question),
+    "basis_version_changed": (basis_recheck, _check_basis, "basis_versions_current"),
+    "revisit_record_changed": (revisit_when, _check_revisit, "revisit_record_unchanged"),
+    "last_verified_older_than_stale_after_days": (status_verify, _check_status, "last_verified_within_stale_after_days"),
+    "due_date_within_days": (deadline_warning, _check_deadline, "due_date_outside_window_or_commitment_inactive"),
+    "judgment_block_without_admission_receipt": (confirm_judgment_change, _check_confirmed, "judgment_block_hash_admitted"),
+    "active_lead_commitment_without_question": (missing_question, _check_question, "commitment_has_question"),
 }
 
 
 def evaluator_for(rule: dict) -> tuple | None:
-    """(evaluator, check) for a descriptor's declared condition, or None when this kernel cannot run it."""
+    """(evaluator, check, check name) for a descriptor's declared condition, or None when this kernel cannot run it."""
     return EVALUATORS.get((rule.get("trigger") or {}).get("when", ""))
+
+
+def check_problems(rule: dict) -> list:
+    """Equation 5: an item closes when every declared check is met. The kernel runs one check per condition, so a
+    descriptor that declares another is refused, or its items would close with that check never run."""
+    evaluator = evaluator_for(rule)
+    return [f"check must be [\"{evaluator[2]}\"], the one check the kernel runs for {rule['trigger']['when']}; it declares "
+            + json.dumps(rule["check"], ensure_ascii=False)] if evaluator and rule["check"] != [evaluator[2]] else []
 
 
 # Report D2: an unknown is undecidable by evidence only when its basis is researcher judgment, its

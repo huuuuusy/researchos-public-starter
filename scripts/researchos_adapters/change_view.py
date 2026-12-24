@@ -355,7 +355,8 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
                                  conclusion=row.get("conclusion") and row["conclusion"] + " " or "", hint=hint))
     issue = lambda row: digest([f"field:{row['commitment_id']}#{row['field']}", PURPOSE_VERSION])[:10]
     merged = {}  # HJ-12: each its own confirmation, by the id _register_field_confirmations gave it
-    for row in data["judgment_fields"]:
+    asked = [row for row in data["judgment_fields"] if not row.get("answered")]
+    for row in asked:
         merged.setdefault((row["commitment_id"], row["field"] in MERGED_FIELDS), []).append(row)
     for (cid, labels), rows in merged.items():
         if labels and len(rows) > 1:
@@ -365,8 +366,11 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
             continue
         lines += ["  · " + t(L, "close.field.confirm", id=row["commitment_id"], field=row["field"], issue=issue(row),
                              before=row["before"] or t(L, "empty"), after=row["after"] or t(L, "empty")) for row in rows]
-    if len(data["judgment_fields"]) > 1:  # one answer for all of them at the researcher's terminal
-        lines.append("  " + t(L, "close.field.batch", ids=" ".join(issue(row) for row in data["judgment_fields"])))
+    lines += ["  · " + t(L, "close.field", id=row["commitment_id"], field=row["field"], before=row["before"] or t(L, "empty"),
+                         after=row["after"] or t(L, "empty")) + t(L, f"close.field.{row['answered']}")
+              for row in data["judgment_fields"] if row.get("answered")]
+    if len(asked) > 1:  # one answer for all of them at the researcher's terminal
+        lines.append("  " + t(L, "close.field.batch", ids=" ".join(issue(row) for row in asked)))
     for ref in data["judgment_paths"]:
         lines.append("  · " + t(L, "close.path", path=ref))
     if data["declined_candidates"]:
@@ -392,7 +396,7 @@ def earlier_text(lang: str, judgment, snapshot) -> str:
 
 
 def premise_text(result, config: dict, lang: str, today, judgment) -> str:
-    """Which premises of a judgment not yet written are not established now. Said before it is written; it stops
+    """Which premises of a judgment are not established now. Said before it is written or confirmed; it stops
     nothing: writing a step that waits for its premise is the researcher's call."""
     found = open_premises(result.snapshot, config, {}, judgment, result.states, today)
     return "".join("\n" + t(lang, f"admit.{kind}", id=premise_id) + "\n"

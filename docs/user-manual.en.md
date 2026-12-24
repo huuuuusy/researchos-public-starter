@@ -160,6 +160,8 @@ I do not know how to use ReSearchOS Public Starter yet. Act as my guide. Read AG
    python3 scripts/ros.py --root personal_vault today
    ```
 
+   The first run on a new vault lists your commitment under "To decide" and asks you to confirm four fields: `state`, `priority`, `responsibility` and `question`. This is normal: these values are judgments, and they count only once you have confirmed them, whoever typed them into the file. `close` puts the four into one command of the form `ros decide <id> <id> <id> <id> confirm`; run it in your own terminal with `--root personal_vault` added, answer `y` once, and run `today` again.
+
    `--init` writes the output language given by `--lang` into the vault's `config/ros.json`, English by default; to switch for one command, add `--lang en` or `--lang zh-CN`.
 
 6. Write your first judgment. Without a judgment, `today` has nothing to hand back to you when a source changes. Write your current view into a draft file outside the repository, for example `~/Desktop/judgment-draft.md`, and base it on the card it rests on:
@@ -193,18 +195,19 @@ I do not know how to use ReSearchOS Public Starter yet. Act as my guide. Read AG
    python3 scripts/ros.py --root personal_vault admit --confirm j-baseline-split
    ```
 
-   Finally close the session. `close` reminds you that the new `judgments` line is a judgment-class field that is confirmed on its own, and prints the command with its id; after the close, run it in your own terminal and answer `y` (use the id that `close` printed):
+   Finally confirm the new `judgments` line, then close the session. It is a judgment-class field that is confirmed on its own; once the text is pasted, `today` and `close` both print the command with its id. Run it in your own terminal and answer `y` (use the id that was printed):
 
    ```bash
-   python3 scripts/ros.py --root personal_vault close
+   python3 scripts/ros.py --root personal_vault today
    python3 scripts/ros.py --root personal_vault decide 188045ccc1 confirm
+   python3 scripts/ros.py --root personal_vault close
    ```
 
 You can leave these alone the first time; they are all still there once the first loop works: task extensions and installing them, system diagrams and the full architecture, maintenance commands and code, mapping every relationship at once, choosing a model or setting up a model service in advance, and importing every paper, project and person at once.
 
 ### What you should see
 
-The `today` in item 5 lists only your own commitment, under "Today":
+Once the four fields in item 5 are confirmed, `today` lists only your own commitment, under "Today":
 
 ```text
 Today (from the research portfolio: lead items in mainline and items whose deadline has come, 1 commitment(s))
@@ -317,7 +320,7 @@ After choosing A and confirming, run `today` once more: under the commitment it 
 
 "Confirmed after the fact, not an admission" is expected and does not mean you did something wrong. This repository only prints the change, and you or your assistant paste it into the file, so it is recorded as written first and confirmed afterwards. The prototype in the technical report has one more step: after the researcher confirms, the system writes the change itself, and only that is called an admission.
 
-If you chose C, `close` lists the recheck on its own line, marked "deferred until" that date; until then it no longer appears under the commitment in `today`, with one exception: if the card it rests on changes again, it comes back early.
+If you chose C, `close` lists the recheck on its own line, marked "deferred until" that date; until then it no longer appears under the commitment in `today`, and a further change to the card it rests on does not bring it back early.
 
 The first line of `close` is the outcome of the session. When something is still unfinished it says "ended by you with work still open (human_stopped)" and lists each item; ending with work open is normal, and the next `today` lists it again.
 
@@ -573,7 +576,7 @@ After about a month the vault holds enough material, and three things are worth 
 
 4. **Label maturity.** Each kind of card has one field that says how far it has grown: `analysis_state` for paper and talk cards (M1 to M3), `project_maturity` for project cards (I0 to I3), `relationship_maturity` for person cards (R0 to R3) and `group_level` for direction summaries (G0 to G2); heuristic cards use `confidence` and `status`, and working-style cards use `status` only. A card moves up only when it has more sources, links and confirmations, not when it has more words. These labels are optional, and you can leave the defaults from the skeleton: `ros` does not read them; they tell you and the assistant how far a card has grown. [Card Maturity and Enhancement](reference/CARD_MATURITY_AND_ENHANCEMENT.md) explains the M/I/R/G labels and how to turn a card gap into a bounded Work task, once you need it.
 
-5. **Check the vault.** Run this whenever you have edited cards by hand. Before you edit cards to follow its findings, know one thing: when a card is cited by a judgment, even a changed link brings the judgments that depend on it back for a recheck, and a deferred one comes back early:
+5. **Check the vault.** Run this whenever you have edited cards by hand. Before you edit cards to follow its findings, know one thing: when a card is cited by a judgment, even a changed link brings the judgments that depend on it back for a recheck; a deferred one still waits until its date:
 
    ```bash
    python3 scripts/build_public_starter_data.py --personal-vault
@@ -704,7 +707,7 @@ All 13 subcommands exist in this repository. Most commands first run one boundar
 | `propose judgment`, `episode-close`, `rule` | Same: registers a candidate |
 | `admit` | Shows the planned change only: `<candidate>` and `--reconfirm` show the planned difference, then the text to paste and where it goes; `--history` shows the line that keeps a judgment only as history, so its basis is no longer rechecked; `--confirm` records a confirmation without writing, and applies only when you answer at your own terminal; `--reconfirm-source` and `--card` are refused; `--rollback` is refused, because this repository writes no source and rolls none back |
 | `decide` | Same: records the decision; `cancel` and `confirm` apply only when you answer at your own terminal, and `confirm` takes several ids and asks once; a `defer` relayed by an assistant is only recorded as asserted, the item stays listed, and the line for you to run in your own terminal is printed |
-| `answer` | Same: records the answer; `satisfied` and `cancel` close the request, so they apply only when you answer at your own terminal; `satisfied` is offered only where a check's basis is the researcher's judgment, which none of the shipped rules declares |
+| `answer` | Same: records the answer; every option applies only when you answer at your own terminal; `satisfied` and `cancel` close the request; `satisfied` is offered only where a check's basis is the researcher's judgment, which none of the shipped rules declares |
 | `state`, `context`, `rules`, `receipt` | Same; they only read |
 | `recheck` | Lists the judgments whose basis changed, grouped by the source that changed, with the lines changed since the recorded version when the kept text or Git history has it; under each group, the judgment ids and the `admit --reconfirm <judgment id>` line to run for each that still holds; `--card` is refused |
 | `run` | Copy only: `--executor copy_packet` only; every provider is refused |

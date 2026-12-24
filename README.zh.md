@@ -96,7 +96,7 @@ ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶
 
 ## 接下来读什么
 
-[文档索引](docs/README.zh.md)按新手需要的顺序列出各份指南。[AGENTS.md](docs/reference/AGENTS.zh.md) 是写给助手看的，规定它在这个仓库里怎么做事。技术报告（[中文源稿](docs/technical-report.zh.md) · [中文 PDF](docs/technical-report.zh.pdf) · [English PDF](docs/technical-report.en.pdf)）描述的是原型，包含正文第 1–8 节与附录 A–B，[补充说明 1–7](docs/technical-report-supplement.zh.md) 单独提供；报告未经同行评审，其中的主张不是本仓库的能力清单。
+[文档索引](docs/README.zh.md)按新手需要的顺序列出各份指南。[AGENTS.md](docs/reference/AGENTS.zh.md) 是写给助手看的，规定它在这个仓库里怎么做事。技术报告（[中文源稿](docs/technical-report.zh.md) · [中文 PDF](docs/technical-report.zh.pdf) · [English PDF](docs/technical-report.en.pdf)）描述的是可下载的 V1.9 和作者的私有原型，两者不同处分别写明；它包含正文第 1–8 节与附录 A–B，[补充说明 1–7](docs/technical-report-supplement.zh.md) 单独提供；报告未经同行评审，其中的主张不是本仓库的能力清单。
 
 ## 状态
 

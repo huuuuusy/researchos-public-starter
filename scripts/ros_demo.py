@@ -75,6 +75,7 @@ NARRATION = {
         "init.exists": "ros_demo: {portfolio} already exists; --init only starts a folder that has no commitment list yet",
         "demo.title": "Demo Commitments (fictional)",
         "init.title": "My Research Commitments",
+        "init.question": "Which part of the comparison belongs in the talk?",
         "init.done": [
             "Started {folder}/ from the fictional demo graph, without the demo's ros records, sample answer "
             "and judgment. Next:",
@@ -106,6 +107,7 @@ NARRATION = {
         "init.exists": "ros_demo：{portfolio} 已经存在；--init 只用于还没有承诺清单的文件夹",
         "demo.title": "演示承诺（虚构）",
         "init.title": "我的研究承诺",
+        "init.question": "比较的哪一部分值得在报告里讲？",
         "init.done": [
             "已从虚构演示库建好 {folder}/，演示的 ros 记录、示例回答和判断没有带过来。接下来：",
             "  1. 在 {folder}/06_active_context/research-portfolio.md 里，把两项虚构承诺换成你自己的一项"
@@ -180,6 +182,9 @@ def init(folder: str, say: dict, lang: str = "en") -> int:
     text = re.sub(r"^- judgments:.*\n", "", text, flags=re.MULTILINE)
     text = re.sub(r"\n> \[!judgment\][^\n]*\n(?:>[^\n]*\n)*", "", text)
     text = text.replace(say["demo.title"], say["init.title"])
+    # The demo leaves one commitment without a question to show how ros asks for it. In a new vault that item would
+    # outlive the commitment the researcher is about to replace, and come back as a question about nothing.
+    text = re.sub(r"^(- priority: .*\n)(?=- next_step: )", rf"\g<1>- question: {say['init.question']}\n", text, flags=re.MULTILINE)
     # The fictional dates are set around the demo's day; move them by the same distance to today, so that a new
     # vault does not open with overdue commitments.
     shift = date.today() - date.fromisoformat(TODAY)

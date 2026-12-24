@@ -666,7 +666,8 @@ def cmd_answer(ctx: Context, args) -> int:
             _record_decision(ctx, f"answer:{option}", issue_id, channel, operation="ask", bound=bound,
                              ask_id=ask_id, reason=args.reason or "", action=f"{option}_not_applied")
         emit(args, {"ask_id": ask_id, "answer": option, "applied": False, "permission_state": channel[0]},
-             t(ctx.lang, "answer.needs_terminal", id=ask_id[:10], option=option))
+             t(ctx.lang, "answer.needs_terminal", id=ask_id[:10], option=option, flags="".join(
+                 f" --{name} {value if name == 'until' else json.dumps(value, ensure_ascii=False)}" for name in ("until", "trigger", "reason") if (value := getattr(args, name)))))
         return 1
     with ctx.ledger.lock():
         decision = _record_decision(ctx, f"answer:{option}", issue_id, channel, operation="ask", bound=bound,
@@ -918,7 +919,7 @@ def _propose_rule(ctx: Context, args) -> int:
     """A rule revision is a candidate like any other (Soul §6, HJ-5b): the revised descriptor plus its
     scope, the sessions it comes from, counterexamples, version, review date, retirement condition and
     rollback target. Nothing here changes a rule; the current rules keep running until admission."""
-    from researchos_kernel.rules import _violations, load_contract, load_registry
+    from researchos_kernel.rules import _violations, check_problems, load_contract, load_registry
     from researchos_kernel.rule_evolution import RuleEvolutionError, build_rule_candidate
     if not args.file:
         raise SystemExit("propose rule needs --file <revision.json> with a descriptor and a revision record")
@@ -932,7 +933,7 @@ def _propose_rule(ctx: Context, args) -> int:
     contract, problems = load_contract(ctx.root, ROOT)
     if not contract:
         raise SystemExit("no rule contract to validate against: " + "; ".join(problems))
-    found = _violations(descriptor, contract)
+    found = _violations(descriptor, contract) or check_problems(descriptor)
     if found:
         raise SystemExit("the revised descriptor does not meet the current contract: " + "; ".join(found[:5]))
     from researchos_kernel.rules import delegation_problems
@@ -1629,6 +1630,7 @@ def cmd_admit(ctx: Context, args) -> int:
                     ctx.root, snapshot, judgment_id, ctx.today, lang=ctx.lang, **({"repin": False} if args.confirm else {}))
         except WritebackError as error:
             raise SystemExit(str(error))  # nothing decided: the target is not there or cannot be written
+        sys.stderr.write("" if args.history else premise_text(result, ctx.config, ctx.lang, ctx.today, snapshot.judgments[judgment_id]))
         if args.reconfirm or args.history:
             fallback = _copy_fallback(ctx, args, how, relative, new_text, judgment_id)
             if fallback is not None:
@@ -1870,8 +1872,7 @@ def cmd_state(ctx: Context, args) -> int:
             "J": [{"id": j.id, "conclusion": j.conclusion, "path": j.path,
                    "admitted": j.block_hash in result.states["admitted_judgments"].get(j.id, set()),
                    "confirmed_post_hoc": j.block_hash in result.states.get("confirmed_judgments", {}).get(j.id, set()),
-                   "stale": judgment_status(snapshot, j) == "stale", "unresolved": judgment_status(snapshot, j) == "unresolved",
-                   "historical": j.historical}
+                   **{name: judgment_status(snapshot, j, result.states) == name for name in ("stale", "unresolved", "historical", "premise")}}
                   for j in judgments],
             "B": [{"id": r["short_id"], "summary": r["summary"]} for r in open_rows], "N": commitment.get("next_step")}
     L = ctx.lang
@@ -1880,8 +1881,7 @@ def cmd_state(ctx: Context, args) -> int:
     lines += [f"  · {ref}" for ref in evidence or [t(L, "none")]]
     lines += [t(L, "state.j")] + [f"  · {j['id']}: {j['conclusion']}" + (
         "" if j["admitted"] else t(L, "state.confirmed_post_hoc") if j["confirmed_post_hoc"] else t(L, "state.unadmitted"))
-                               + ("  " + t(L, "context.stale") if j["stale"] else "  " + t(L, "context.unresolved") if j["unresolved"]
-                                  else "  " + t(L, "context.historical") if j["historical"] else "")
+                               + "".join("  " + t(L, f"context.{name}") for name in ("stale", "unresolved", "historical", "premise") if j[name])
                                for j in data["J"]] + (["  " + t(L, "none")] if not data["J"] else [])
     lines += [t(L, "state.b")] + [f"  · [{b['id']}] {b['summary']}" for b in data["B"]] \
         + (["  " + t(L, "none")] if not data["B"] else [])

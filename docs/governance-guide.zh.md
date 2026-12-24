@@ -35,7 +35,7 @@
 | 任务扩展 | 不修改 `scripts/ros.py`，增加一条重复任务路线。 | `config/extensions/method-comparison.example.json` | `python3 scripts/validate_task_extensions.py` 和 `python3 scripts/plan_context.py <id> --lang zh-CN` |
 | Provider | 接入本地模型或 provider adapter。 | `config/researchos.runtime.example.json`，`scripts/researchos_adapters/provider_registry.py` | `python3 scripts/validate_runtime_config.py` |
 
-新增文件夹、模板、脚本、provider 或导出目标之前，先回答九个问题：它支持什么判断或行动？原始来源在哪里，权威边界是什么？默认敏感性是 `public`、`internal`、`local_only` 还是 `not_exportable`？人类确认前的候选流是什么？已确认的 Markdown 放在哪里？它能连接哪些现有对象？用什么命令、测试或人工复查发现漂移？它能进入公开输出，还是只能留在私人或本地库？它能否使用声明式任务端口，而不是新增代码或存储？这些答案还不清楚时，就先按普通材料接入处理。
+新增文件夹、模板、脚本、provider 或导出目标之前，先回答九个问题：它支持什么判断或行动？原始来源在哪里，权威边界是什么？默认的 `sensitivity` 是 `public`、`internal`、`sensitive` 还是 `private`，`public_boundary` 又是什么？人类确认前的候选流是什么？已确认的 Markdown 放在哪里？它能连接哪些现有对象？用什么命令、测试或人工复查发现漂移？它能进入公开输出，还是只能留在私人或本地库？它能否使用声明式任务端口，而不是新增代码或存储？这些答案还不清楚时，就先按普通材料接入处理。
 
 有些边界不能被改掉。生成的 JSON 永远不是权威记忆。API 密钥、provider 令牌、原始私人语料、在投稿件和本机路径都不进入受跟踪文件。私人或边界不清的材料不能写成公开文本。新材料类别不单独占一个顶层目录；没有模板、候选流和验证规则之前，不加命令或脚本。provider 的执行结果从来不是记忆写回的权威。
 

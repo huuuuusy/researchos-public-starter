@@ -548,7 +548,7 @@ class RosKernelTest(unittest.TestCase):
         from unittest import mock
         from researchos_kernel import rules as rule_table
         kind = "active_lead_commitment_without_question"  # missing_question's trigger
-        silent = (lambda *args: [], rule_table.EVALUATORS[kind][1])
+        silent = (lambda *args: [], *rule_table.EVALUATORS[kind][1:])
         with mock.patch.dict(rule_table.EVALUATORS, {kind: silent}):
             self.boundary()  # the previous boundary evaluated the rule and registered nothing
         self.boundary()
@@ -4892,6 +4892,72 @@ class R10LosslessParsingTest(RosKernelTest):
         self.assertIn(written.raw, err)
         self.assertLess(err.index(written.raw), err.index("准入 j-beta-next？"))
         self.assertIn(self.CARD, err)
+
+    def test_a_block_with_a_line_no_field_carries_is_not_written_again(self) -> None:
+        """Equation 3: what was accepted is not rewritten. A hand-written second line used to vanish on reconfirming."""
+        self.add_alpha_judgment()
+        card = self.tmp / "01_knowledge/papers/j.md"
+        plain = card.read_text(encoding="utf-8")
+        for extra in ("> but only while targets stay in view\n", "> 备注：only short clips\n", "> 结论：A second conclusion\n"):
+            text = plain.replace("the benchmark\n", "the benchmark\n" + extra)
+            self.write("01_knowledge/papers/j.md", text)
+            self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
+            for action in ("--reconfirm", "--history"):
+                with self.subTest(extra=extra, action=action):
+                    said = self.refusal("admit", action, "j-alpha-scope", answer="y")
+                    self.assertIn(extra.strip(), said)
+                    self.assertIn("j.md:8", said, "names the line")
+                    self.assertEqual(card.read_text(encoding="utf-8"), text)
+        self.write("01_knowledge/papers/j.md", plain)
+        self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
+        self.ros("admit", "--reconfirm", "j-alpha-scope", answer="y")
+
+    def test_a_judgment_whose_premise_is_not_settled_is_marked_where_an_assistant_reads_it(self) -> None:
+        self.write_pair()
+        self.ros("admit", "--confirm", "j-basis", answer="y")
+        self.ros("admit", "--confirm", "j-rec", answer="y")
+        marked = lambda: {j["id"]: j["premise"] for j in self.ros("state", "alpha")["J"]}
+        self.assertEqual(marked(), {"j-basis": False, "j-rec": False})
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nProtocol v2\n")
+        self.assertEqual(marked(), {"j-basis": False, "j-rec": True})
+        tag = "[a premise is not settled, so this does not hold yet]"
+        self.assertIn("j-rec: Recommend A", self.run_ros("--lang", "en", "state", "alpha", json_out=False)[1])
+        self.assertEqual(self.run_ros("--lang", "en", "state", "alpha", json_out=False)[1].count(tag), 1)
+        self.edit_config(language="en")
+        self.write(self.NOTES, (self.tmp / self.NOTES).read_text(encoding="utf-8").replace("title: Notes", "title: Notes\nsensitivity: internal"))
+        self.assertEqual(self.ros("context", "commitment:alpha")["pack"].count(tag), 1)
+        said = self.run_ros("--lang", "en", "admit", "--reconfirm", "j-rec", answer="y")[2]
+        self.assertIn("premise judgment j-basis is waiting to be re-checked", said)
+
+    def test_close_does_not_ask_again_for_a_field_already_answered(self) -> None:
+        self.ros("today")
+        path = self.tmp / self.PORTFOLIO_FILE
+        path.write_text(path.read_text(encoding="utf-8").replace("- priority: P0", "- priority: P2", 1), encoding="utf-8")
+        self.ros("today")
+        row = next(i for i, r in self.ledger().requirements().items() if r["binding"] == "field:alpha#priority")
+        self.ros("decide", row[:10], "confirm", answer="y")
+        out = self.run_ros("--lang", "en", "close", json_out=False)[1]
+        self.assertNotIn(f"decide {row[:10]}", out)
+        self.assertIn("P2 → confirmed by you", out)
+
+    def test_a_relayed_deferral_hands_over_a_command_that_runs(self) -> None:
+        question = self.question_of(self.undecidable())["short_id"]
+        out = self.run_ros("--lang", "en", "answer", question, "defer", "--until", "2026-09-30", json_out=False, expect=1)[1]
+        self.assertIn(f"ros answer {question} defer --until 2026-09-30 at the terminal", out)
+        out = self.run_ros("--lang", "en", "answer", question, "cancel", "--reason", "not needed", json_out=False, expect=1)[1]
+        self.assertIn(f'ros answer {question} cancel --reason "not needed" at the terminal', out)
+
+    def test_a_rule_declaring_a_check_the_kernel_does_not_run_is_refused(self) -> None:
+        """Equation 5: every declared check is met. The kernel runs one per rule, so another is not let in silently."""
+        from researchos_kernel.rules import load_registry
+        path = next(p for p in (self.tmp / "config/extensions/rules").glob("*.json")
+                    if json.loads(p.read_text(encoding="utf-8"))["id"] == "basis_recheck")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for checks in (data["check"] + ["no_such_check"], ["no_such_check"]):
+            path.write_text(json.dumps(dict(data, check=checks)), encoding="utf-8")
+            admitted, problems = load_registry(self.tmp)
+            self.assertNotIn("basis_recheck", admitted)
+            self.assertTrue(any("no_such_check" in row and "basis_versions_current" in row for row in problems), problems)
 
     def test_a_premise_waiting_for_its_recheck_is_said_before_the_judgment_is_written(self) -> None:
         self.write_pair()

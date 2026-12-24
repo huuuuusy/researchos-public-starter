@@ -28,7 +28,7 @@ The documents are listed in the order a newcomer needs them. Read the one that a
 
 ## Background
 
-- [Technical report](technical-report.en.md) ([English PDF](technical-report.en.pdf) · [Chinese PDF](technical-report.zh.pdf)): read it when you want to know why the architecture looks this way and what evidence supports it. It has Sections 1–8 and Appendices A–B, and [Supplementary Notes 1–7](technical-report-supplement.en.md) are kept outside the PDFs. The report describes the prototype and has not been peer reviewed; current contracts, the guides and the release gates govern actual behavior.
+- [Technical report](technical-report.en.md) ([English PDF](technical-report.en.pdf) · [Chinese PDF](technical-report.zh.pdf)): read it when you want to know why the architecture looks this way and what evidence supports it. It has Sections 1–8 and Appendices A–B, and [Supplementary Notes 1–7](technical-report-supplement.en.md) are kept outside the PDFs. The report describes the downloadable V1.9 and the author's private prototype and has not been peer reviewed; current contracts, the guides and the release gates govern actual behavior.
 - [V1.9 release notes](releases/v1.9.0.md) (draft, not released): judgments that can say which earlier one they change; fixes to what the ledger and `ros admit` record; the research grammar and four general skills; technical report V18.
 - [V1.8 release notes](releases/v1.8.0.md): judgment-class fields need a confirmation record; plugin wording renamed to extensions; `ros_page.py` removed; new logo; technical report V17.
 - [V1.0 release notes](releases/v1.0.0.md): what V1.0 includes and what remains limited.

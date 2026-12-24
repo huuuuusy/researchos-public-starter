@@ -103,7 +103,7 @@ A handover is only a note; it does not approve the candidates in it.
 
 ## Related
 
-- [A research grammar](../../docs/research-grammar.en.md): the nine kinds of sentence and seven rules behind Section 1
+- [A research grammar](../../docs/research-grammar.en.md): the nine kinds of element and seven rules behind Section 1
 - [Skills: how working methods divide the work](../../docs/skills.en.md)
 - [Cross-domain entry](cross-domain-scientific-entry-workflow.md): two people from different disciplines take one question
 - [Retrospective](../research_work/retrospective.md)

@@ -14,7 +14,7 @@ import re
 from datetime import date
 from pathlib import Path
 
-from researchos_kernel.judgments import SECTION, BasisRef, parse_judgments, render_judgment, revisit_parts
+from researchos_kernel.judgments import SECTION, BasisRef, lost_line, parse_judgments, render_judgment, revisit_parts
 from researchos_kernel.messages import t
 
 from .markdown_repo import split_frontmatter, commitment_block_span
@@ -108,12 +108,24 @@ def plan_admit(root: Path, snapshot, *, target: str, judgment_id: str, fields: d
     return path.relative_to(root).as_posix(), new_text, hashlib.sha256(before).hexdigest()
 
 
+def _refuse_lost_lines(judgment) -> None:
+    """A block written by hand may hold lines the fields do not carry. Writing it again would drop them, and with
+    them part of what was accepted, so it is refused until the researcher has put them in a field."""
+    seen: set = set()
+    for number, line in enumerate(judgment.raw.splitlines()[1:], judgment.line + 1):
+        why = lost_line(line, seen) if line.strip() != ">" else ""
+        if why:
+            raise WritebackError(f"{judgment.path}:{number}: judgment {judgment.id}: \"{line.strip()[:80]}\" {why}. "
+                                 f"The edited block then needs ros admit --confirm {judgment.id}")
+
+
 def plan_reconfirm(root: Path, snapshot, judgment_id: str, today: date, lang: str = "zh-CN", repin: bool = True) -> tuple:
     """Return (path, new text, preimage digest) for an explicit re-confirmation; with ``repin`` off only the
     confirmation line changes (a relayed admission the researcher now confirms as it stands)."""
     judgment = snapshot.judgments.get(judgment_id)
     if not judgment:
         raise WritebackError(f"judgment not found: {judgment_id}")
+    _refuse_lost_lines(judgment)
     path = root / judgment.path
     before = path.read_bytes()
     text = before.decode("utf-8")
@@ -145,6 +157,7 @@ def plan_history(root: Path, snapshot, judgment_id: str, today: date, lang: str 
     judgment = snapshot.judgments.get(judgment_id)
     if not judgment:
         raise WritebackError(f"judgment not found: {judgment_id}")
+    _refuse_lost_lines(judgment)
     path = root / judgment.path
     before = path.read_bytes()
     text = before.decode("utf-8")
