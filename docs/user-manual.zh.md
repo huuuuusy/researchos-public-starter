@@ -792,7 +792,7 @@ python3 scripts/ros.py --root personal_vault map
 | `answer` | 记下回答；每个选项都只有你在自己的终端回答时才生效；`satisfied` 与 `cancel` 会关闭这条请求；只有检查依据是研究者判断时才提供 `satisfied`，出厂规则里没有这样的检查 |
 | `state`、`context`、`rules`、`receipt` | 只读 |
 | `map` | 只读你的记录，在 `work_state/` 下画成一页并打开（[图上有什么](#把整体看成一张图)） |
-| `recheck` | 列出依据已变化的判断，按改动的来源分组；留有当时的文本或 Git 历史里有那个版本时，列出自所记版本以来改动的行；每组下面列出判断 id，以及仍成立时重新确认用的那一行（你自己的库是 `admit --reconfirm-source <来源>`，演示库是逐条的 `admit --reconfirm <判断 id>`）；`--card` 写出一张可勾选的卡 |
+| `recheck` | 列出依据已变化的判断，按改动的来源分组；留有当时的文本或 Git 历史里有那个版本时，列出自所记版本以来改动的行；每组下面列出判断 id，以及仍成立时重新确认用的那一行（你自己的库是 `admit --reconfirm-source <来源>`，演示库是逐条的 `admit --reconfirm <判断 id>`）；`--card` 写出一张可勾选的卡。在推进的研究排在前面，其余折成一行、`--all` 展开。`recheck <卡片>#<对照单>` 比较两边实际用的设置，列出单子上没写的每一处差别（[对照单怎样写](../05_workflows/research_management/ai-agent-collaboration-workflow.zh.md#三比较之前先填对照单)） |
 | `run` | 写出供复制的任务包，拒绝所有 provider |
 | `collect` | 把任务包的回答收回为候选 |
 

@@ -319,7 +319,7 @@ $$
 
 ![**复核关闭，只说明版本已经一致。** **a**，可下载版本 v1.9.0 在演示库设置下打印的内容，右侧的琥珀色文字是说明。重新确认只更换了依据的版本，结论仍写“两组都”；照原样贴入并确认之后，会话以完成收尾。**b**，同一次更正之后的三种做法。看过改动再确认，与没有看就确认，在卡片上留下的内容相同；只有收窄能从卡片上看出来。](figures/architecture/researchos-r18-closure-zh.png)
 
-每一步都符合设计。复核的关闭条件是判断记下的版本与来源的当前版本一致，而重新确认恰好使两者一致（判断被删除或标为历史等情形另计）。问题出在这个条件的含义上。围绕一次复核，至少有三件不同的事：**判断引用了来源的当前版本；有人确认了这条判断；有人对照改动，重新想过它是否成立。** 记录能够说明第一件；关于第二件，它知道确认经由哪个入口，不知道是谁在应答；关于第三件，它既不知道改动是否显示过，也不知道有没有人读。
+每一步都符合设计。复核的关闭条件是判断记下的版本与来源的当前版本一致，而重新确认恰好使两者一致（判断被删除或标为历史等情形另计）。问题出在这个条件的含义上。围绕一次复核，至少有三件不同的事：**判断引用了来源的当前版本；有人确认了这条判断；有人对照改动，重新想过它是否成立。** 记录能够说明第一件；关于第二件，它知道确认经由哪个入口，不知道是谁在应答；关于第三件，它既不知道改动是否显示过，也不知道有没有人读：先运行 `ros recheck` 看改动再确认，卡片与直接确认的相同；台账只多一行运行记录，不写明运行的是哪条命令。
 
 危险在于，前两件被记录以后，第三件看上去也像是发生过了。复核之前，系统至少会提示 $j$ 的依据已经变化；这样一次复核之后，提示消失，失去依据的结论反而带上了最新的版本号和确认日期。对后来的读者，它可能比从未复核过更难发现。
 
@@ -428,7 +428,7 @@ $$
 
 **把变化交回给人，在工程领域较为成熟。** 安全论证的维护中，早有工作提议给证据标上版本，自动找出过期的部分，再由开发者分析它是否仍支持主张 [Jaradat et al.](https://arxiv.org/abs/1404.6846)；后来的工作利用论证结构减少误标，并区分“需要修订”与“需要重新核查” [Kokaly et al.](https://doi.org/10.1007/978-3-319-66266-4_5)。需求管理工具在链接一端变化后，请团队标明链接是否仍然有效 [Link validity](https://www.ibm.com/docs/en/engineering-lifecycle-management-suite/lifecycle-management/7.0.3?topic=management-link-validity)。代码托管平台可以设置为：批准之后代码又有改动，原来的批准就作废，需要重新批准 [Protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)。动态系统综述则定期检索新研究，由作者判断结论是否需要修改 [Cochrane living systematic reviews](https://resources.cochrane.org/sites/resources.cochrane.org/files/uploads/inline-files/Transform/201912_LSR_Revised_Guidance.pdf)。
 
-**主张台账把这一做法带进研究，与 ReSearchOS 最接近。** 一个面向受监管领域的系统把主张绑定到证据段落，来源撤稿时沿链接找到受影响的主张 [Provenance-native wiki](https://doi.org/10.53941/aiet.2026.100010)；也有论文为自己的定量主张设了台账，数据指纹变化时把主张标为过期 [Provable discourse](https://arxiv.org/abs/2603.10450)（见该文第 5.9 节）。ClaimLedger 为主张建立稳定身份、证据绑定和生命周期，生成方只能提议，验证器检查是否合规，只有人控制的提交才能授权 [ClaimLedger](https://github.com/dgedge/claimledger)。ResearchLoop 记录主张的范围，可以按收窄后的范围接纳 [ResearchLoop](https://arxiv.org/abs/2605.28282)。论述图把问题、主张和证据记在研究者自己的笔记里 [Discourse graphs](https://arxiv.org/abs/2407.20666)。ReSearchOS 的不同在于把三件事放进同一套记录：判断是研究者笔记中的自然语言，复核跨会话保持为同一项，收窄后的判断与原判断并存。
+**主张台账把这一做法带进研究，与 ReSearchOS 最接近。** 一个面向受监管领域的系统把主张绑定到证据段落，来源撤稿时沿链接找到受影响的主张 [Provenance-native wiki](https://doi.org/10.53941/aiet.2026.100010)；也有论文为自己的定量主张设了台账，数据指纹变化时把主张标为过期 [Provable discourse](https://arxiv.org/abs/2603.10450)（见该文第 5.9 节）。ClaimLedger 可以直接读作者的 Markdown 笔记，为主张建立稳定身份、证据绑定和生命周期，生成方只能提议，验证器检查是否合规，只有人控制的提交才能授权 [ClaimLedger](https://github.com/dgedge/claimledger)。ResearchLoop 记录主张的范围，可以按收窄后的范围接纳 [ResearchLoop](https://arxiv.org/abs/2605.28282)。论述图把问题、主张和证据记在研究者自己的笔记里 [Discourse graphs](https://arxiv.org/abs/2407.20666)。ReSearchOS 的不同，主要在来源变化之后：变化不只留下一个过期标记，还会开出一项复核，跨会话保持为同一项，直到研究者处理。判断本身仍是研究者笔记中的自然语言，收窄后的判断与原判断并存。以上五个系统，没有一个报告三者齐备。
 
 **交回以后，人是否重新判断，证据最少。** 对自动化系统的研究早已表明，人会过度依赖机器给出的提示，专家也不例外，培训和说明并不能防止 [Parasuraman and Manzey](https://doi.org/10.1177/0018720810376055)。一项研究追踪了 400 位审阅者对 AI 所写代码的审阅，随着经验增加，批准率从前期的 30.1% 升到后期的 36.8%，逐行评论减少了约两成；作者认为这最符合习惯化，但不能排除代码本身变好 [Habituation at the Gate](https://arxiv.org/abs/2606.22721)。git-signoff 的应对是在合并之前由助手提问，审阅者讲清改了什么、为什么、接受了哪些风险，通过之后才留下签署；访谈可以跳过，但会留下记录 [git-signoff](https://arxiv.org/abs/2612.13894)。它守的是代码合并的一刻，本文关心的是一条早已作出的判断在依据变化以后的一刻。写明理由的要求也可能流于形式：在一项小规模试验中，来源的格式或规则一变，检查便不再放行，AI 智能体须修正检查程序，或写明理由重新签字；遇到计量单位改变，它们没有修正就重新签了字 [Certified Wrong](https://arxiv.org/abs/2612.23811)。
 
