@@ -300,6 +300,7 @@ Denario、OmniScientist、EvoScientist 与 MemOS 已组合多项职责，见下�
 | 带乐观并发的版本控制 | 每个版本；拒绝过期写入 | 合并，或报告冲突 | 分支，不说明它们的含义 |
 | 真值维护系统（JTMS、LTMS、ATMS） | 结论及其理由 | 沿理由自行重新标注；需要被撤前提的结论退出，另有有效理由的结论保留 | 未知标签或几个一致的语境，由系统维护，不交给人；信念和理由要事先编码 |
 | 安全论证维护与需求链接有效性 | 带制品版本和证据版本的论证元素，或追踪链接 | 标出变更可能影响的证据或链接（有一种方法还收窄标出的范围）；由人评估 | 一条链接、一项证据或一个论证元素 |
+| 代码审阅（受保护分支 [Protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)、git-signoff [git-signoff](https://arxiv.org/abs/2612.13894)、Assay [Assay](https://arxiv.org/abs/2609.36170)） | 批准、签署或主张，以及所针对的代码版本 | 批准之后代码又有改动，可以设置为批准作废；Assay 的主张随所涉代码及其依赖过期；git-signoff 在合并之前提问 | 一次批准或一条主张 |
 | 撤稿服务与动态综述 | 综述及其纳入的研究 | 标出撤稿的研究，由作者评估影响 | 一整篇综述 |
 | 主张台账（溯源层、定量主张台账 [Provable discourse](https://arxiv.org/abs/2603.10450)、ClaimLedger） | 与证据绑定的主张，有的带依赖与生命周期 | 数据变化时把主张标为过期，或按阈值标为有争议、暂停；ClaimLedger 由验证器报告过期绑定 | 一整条主张；接纳与提交经受治理的路径 |
 | 构建系统与科学工作流 | 结果及其输入 | 重建因变化而失效的部分 | 没有；人不在循环里 |
