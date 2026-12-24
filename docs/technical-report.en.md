@@ -12,7 +12,7 @@ landscape_checked: 2026-12-24
 
 # ReSearchOS: Maintaining the Continuity of Research Judgment
 
-Shiyu Hu[^author-note] · Technical report · [date] (prototype code as of [cut-off date]; downloadable version v1.9.0, Appendix B.1) · Not peer reviewed
+Shiyu Hu[^author-note] · Technical report · 24 December 2026 (prototype code as of the same day; downloadable version v1.9.0, Appendix B.1) · Not peer reviewed
 
 School of Physical and Mathematical Sciences, Nanyang Technological University, Singapore
 
@@ -527,9 +527,9 @@ This appendix says which code Sections 3 and 4 rest on, how the two versions dif
 
 ### B.1 Code and tests
 
-Sections 3 and 4 and the appendices describe the code in release v1.9.0 of the downloadable version, at commit [pending], and the author's private prototype at commit [pending] of [cut-off date]; later commits are not covered. The self-use counts of Sections 4.4 and 4.5 run to 20 December 2026. In CI, the downloadable version's [pending] Python regression tests ran without failures, [pending] of them skipped (run [pending], CPython 3.10 and 3.13); the [pending] tests of the prototype's default regression set ran without failures, [pending] of them skipped (run [pending], CPython 3.11). Tests of components not under development are outside the default sets. These are software checks of the stated commits and establish neither human acceptance nor scientific validity.
+Sections 3 and 4 and the appendices describe the code in release v1.9.0 of the downloadable version, at commit `7c12bc199fb3`, and the author's private prototype at commit `835d88be3566` of 24 December 2026; later commits are not covered. The self-use counts of Sections 4.4 and 4.5 run to 20 December 2026. In CI, the downloadable version's 661 Python regression tests ran without failures, 2 of them skipped (run 51573867065, CPython 3.10 and 3.13); the 989 tests of the prototype's default regression set ran without failures, 31 of them skipped (run 51574640688, CPython 3.11). Tests of components not under development are outside the default sets. These are software checks of the stated commits and establish neither human acceptance nor scientific validity.
 
-The output of Figure 11a was captured with v1.8.0 and rerun on [date] at the commit of this release; it matches the figure apart from the ids, which are random on each run. The states in Figure 5 were checked on the same day by a run at the same commit; the steps of Figure 10 were checked in the same way, and neither script ships with the downloadable version yet. The capture script for Figure 11a, `docs/figures/capture_tracking.py`, ships with the downloadable version; it simulates the answers at the terminal, so the record shows the terminal entry, not a person. The supplementary notes are released with this report under the same tag, v1.9.0.
+The output of Figure 11a was captured with v1.8.0 and rerun on 24 December 2026 at the commit of this release; it matches the figure apart from the ids, which are random on each run. The states in Figure 5 were checked on the same day by a run at the same commit; the steps of Figure 10 were checked in the same way, and neither script ships with the downloadable version yet. The capture script for Figure 11a, `docs/figures/capture_tracking.py`, ships with the downloadable version; it simulates the answers at the terminal, so the record shows the terminal entry, not a person. The supplementary notes are released with this report under the same tag, v1.9.0.
 
 ### B.2 The author's prototype and the downloadable version
 
