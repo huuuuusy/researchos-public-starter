@@ -16,20 +16,20 @@ exportable_to:
 
 ## Agent Summary
 
-This contract defines the minimal primitives used by ReSearchOS Public Starter: source, card, relation, candidate, confirmation, action, validation, and export. It keeps agents, generated data, and Markdown files aligned.
+There are two kinds of record. A **thing** will still be there tomorrow and may differ from today; a **step** happened on some day and is then settled. A **relation** is written inside a record and points to a particular version of another. The table lists the kinds this repository uses. The reasons are in the [research grammar](../../docs/research-grammar.en.md).
 
-## Primitives
+## Kinds of record
 
-| Primitive | Meaning |
+| Kind | Meaning |
 | --- | --- |
-| `source` | Original material or public/local source record. |
-| `card` | Structured Markdown representation of a person, paper, talk, project, decision, or plan. |
-| `relation` | Evidence-bounded link between cards. |
-| `candidate` | Unconfirmed interpretation, action, relation, or writeback. |
-| `confirmation` | User decision: accept, revise, reject, defer, or needs evidence. |
-| `action` | Next step with owner, target, output, and validation. |
-| `validation` | Link check, data build, safe-export check, browser smoke, or human review. |
-| `export` | Public-safe or external-agent package. |
+| `source` | Thing. Original material or public/local source record. |
+| `card` | Thing. Structured Markdown representation of a person, paper, talk, project, decision, or plan. |
+| `relation` | Relation. Evidence-bounded link between cards. |
+| `candidate` | Thing. Unconfirmed interpretation, action, relation, or writeback. |
+| `confirmation` | Step. User decision: accept, revise, reject, defer, or needs evidence. |
+| `action` | Thing; each time it is carried out, a step is recorded. Next step with owner, target, output, and validation. |
+| `validation` | Step. Link check, data build, safe-export check, browser smoke, or human review. |
+| `export` | Thing. Public-safe or external-agent package. |
 
 ## State Rules
 

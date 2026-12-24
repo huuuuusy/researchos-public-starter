@@ -1,6 +1,6 @@
 {
   "version": "researchos-primitive-contract-v1",
-  "purpose": "Compatibility role vocabulary and projection contract. Records carry identity, typed references and versioned attributes; rules specify operations, actions retain application histories, and views are derived observations. These role labels are not six irreducible entity types; source, authorization and execution owners remain separate.",
+  "purpose": "Records are things, which can change and have versions, and steps, which happened on some day and are then settled. A relation is written inside a record and points to a particular version of another. Pages, lists and maps are computed from the records. The six names in primitive_types are kept so that older files still read: atom is a thing, edge a relation, state an attribute of a record, action a thing while it is planned and a step each time it is carried out, rule a method kept as a thing, view a computed page. Source, authorization and execution owners remain separate.",
   "primitive_types": [
     "atom",
     "edge",
@@ -63,10 +63,10 @@
       "reverted"
     ],
     "Sensitivity": [
-      "public_safe",
+      "public",
       "internal",
-      "private",
-      "local_only"
+      "sensitive",
+      "private"
     ],
     "EvidenceKind": [
       "fact",
@@ -113,7 +113,7 @@
     "generated_projection_is_authority": false,
     "candidate_requires_confirmation": true,
     "relation_requires_evidence_boundary": true,
-    "public_export_requires_public_safe": true
+    "public_export_requires_public": true
   },
   "product_model": {
     "primary_interaction": "conversation",

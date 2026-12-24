@@ -94,7 +94,7 @@ class CrossDomainScientificEntryExtensionTest(unittest.TestCase):
         for path in paths:
             text = path.read_text(encoding="utf-8")
             self.assertTrue(text.startswith("---\n"), path)
-            self.assertIn("\nsensitivity: public_safe\n", text, path)
+            self.assertIn("\nsensitivity: public\n", text, path)
 
 
 if __name__ == "__main__":

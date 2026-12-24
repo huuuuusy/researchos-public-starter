@@ -4992,6 +4992,43 @@ class R10LosslessParsingTest(RosKernelTest):
         super().setUp()
         self.label_internal("01_knowledge/projects/alpha.md", "06_active_context/research-portfolio.md")
 
+    def map_records(self) -> None:
+        """A judgment resting on an internal card and on a sensitive one, both as they stand."""
+        self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\nsensitivity: internal\nrelated:\n"
+                   "  - 01_knowledge/papers/secret.md\n  - no such card\n---\n# Alpha\nEvidence v1 </script><!-- <script>\n")
+        self.write("01_knowledge/papers/held.md", "---\ntitle: Held Title\nid: held-id\nsensitivity: sensitive\n---\n# Held\n")
+        snapshot = build_snapshot(self.tmp, self.config())[0]
+        self.write("01_knowledge/projects/beta.md", "---\ntitle: Beta\nsensitivity: internal\nsource: alpha-project\n---\n# Beta\n"
+                   "> [!judgment] j-map\n> 结论：Method A transfers\n> 依据：" + "；".join(
+                       f"{ref}@{snapshot.resolve(ref)[1][:16]}" for ref in ("01_knowledge/projects/alpha.md", "01_knowledge/papers/held.md")) + "\n")
+
+    def test_recheck_finds_an_old_version_in_git_and_lists_the_smallest_change_first(self) -> None:
+        def git(*argv):
+            subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@t", *argv], check=True, capture_output=True)
+        git("init", "-q")
+        git("config", "maintenance.auto", "false")  # 80 commits start a background repack, and a read during it can fail
+        self.map_records()
+        self.write("01_knowledge/projects/delta.md", "---\ntitle: Delta\n---\n# Delta\none\n")
+        pin = build_snapshot(self.tmp, self.config())[0].resolve("01_knowledge/projects/delta.md")[1][:16]
+        self.write("01_knowledge/projects/gamma.md", "---\ntitle: Gamma\n---\n# Gamma\n> [!judgment] j-long\n> 结论：Long ago\n"
+                   f"> 依据：01_knowledge/projects/delta.md@{pin}\n")
+        git("add", "-A")
+        git("commit", "-qm", "base")
+        for number in range(82):  # further back than the 80 versions the recheck once stopped at
+            self.write("01_knowledge/projects/delta.md", f"---\ntitle: Delta\n---\n# Delta\n{number}\nand more\n")
+            git("commit", "-qam", str(number))
+        alpha = self.tmp / "01_knowledge/projects/alpha.md"
+        alpha.write_text(alpha.read_text(encoding="utf-8") + "v2\n", encoding="utf-8")
+        self.assertEqual([(group["source"], group["diff_from"], len(group["changed_lines"])) for group in self.ros("recheck")["groups"]],
+                         [("01_knowledge/projects/alpha.md", "git", 1), ("01_knowledge/projects/delta.md", "git", 3)])
+
+    def test_a_draft_resting_on_a_whole_card_is_told_which_sections_it_could_name(self) -> None:
+        self.write("01_knowledge/projects/parts.md", "---\ntitle: Parts\nsensitivity: internal\n---\n# Parts\n## Data\none\n```\n## not a heading\n```\n## Method\ntwo\n")
+        for number, (ref, told) in enumerate((("01_knowledge/projects/parts.md", True), ("01_knowledge/projects/parts.md#Method", False))):
+            self.write("draft.md", f"> [!judgment] j-whole-{number}\n> 结论：It holds\n> 依据：{ref}\n")
+            text = self.run_ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.CARD, lang="zh-CN", json_out=False)[1]
+            self.assertEqual("Data、Method" in text, told, text)
+
     def test_cards_list_only_what_they_say_and_the_commitment_they_belong_to(self) -> None:
         """The old catalogue guessed a level from keywords; the list shows written values and leaves the rest open."""
         from unittest import mock

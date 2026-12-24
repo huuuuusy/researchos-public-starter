@@ -1,6 +1,6 @@
 ---
 title: Codex Thread Handoff Bridge 合同
-sensitivity: public_safe
+sensitivity: public
 status: active
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Codex Thread Handoff bridge contract
-sensitivity: public_safe
+sensitivity: public
 status: active
 ---
 

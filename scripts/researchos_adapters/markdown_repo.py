@@ -527,7 +527,7 @@ def section_text(text: str, key: str, strip=without_judgments):
     lines, in_fence, found = text.splitlines(), False, []
     headings = []
     for index, line in enumerate(lines):
-        if re.match(r"^\s*(```|~~~)", line):
+        if ("```" in line or "~~~" in line) and re.match(r"^\s*(```|~~~)", line):
             in_fence = not in_fence
         match = None if in_fence else HEADING.match(line)
         if match:
@@ -539,6 +539,16 @@ def section_text(text: str, key: str, strip=without_judgments):
     start, level, _ = found[0]
     end = next((index for index, lvl, _ in headings if index > start and lvl <= level), len(lines))
     return strip("\n".join(lines[start:end])).strip()
+
+
+def card_sections(root: Path, ref: str) -> list:
+    """The second-level headings of a card named whole; [] for a section, a commitment or a judgment, or fewer than two."""
+    path = root / ref
+    if not ref.endswith(".md") or not path.is_file():
+        return []
+    body = re.sub(r"^(```|~~~).*?^\1", "", split_frontmatter(path.read_text(encoding="utf-8"))[2], flags=re.MULTILINE | re.DOTALL)
+    found = re.findall(r"^## +(.+?)\s*$", body, re.MULTILINE)
+    return found if len(found) > 1 else []
 
 
 def _strip_relations(text: str) -> str:

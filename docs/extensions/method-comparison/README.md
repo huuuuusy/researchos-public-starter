@@ -1,6 +1,6 @@
 ---
 title: Method Comparison plugin
-sensitivity: public_safe
+sensitivity: public
 status: active
 updated: 2026-09-11
 ---

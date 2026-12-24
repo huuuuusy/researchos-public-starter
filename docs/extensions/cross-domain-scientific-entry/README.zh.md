@@ -1,6 +1,6 @@
 ---
 title: 跨域科研入域
-sensitivity: public_safe
+sensitivity: public
 status: active
 ---
 

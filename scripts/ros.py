@@ -50,7 +50,7 @@ from researchos_adapters.change_view import (boundary_change_details as _boundar
                                              render_changes as _render_changes)
 from researchos_adapters.context_pack import build_context_pack, card_list, excluded_notes, pack_notes, terminal_channel  # noqa: E402
 from researchos_adapters.command_runner import commit_file  # noqa: E402
-from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
+from researchos_adapters.markdown_repo import build_snapshot, card_sections, load_config, portfolio_problems  # noqa: E402
 from researchos_adapters.writeback import (WritebackError, closed_episode, episode_state_of,  # noqa: E402
                                           landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm)
 from researchos_kernel import KERNEL_VERSION  # noqa: E402
@@ -774,6 +774,11 @@ def cmd_propose(ctx: Context, args) -> int:
     waits = {cid: note.strip() for cid in created
              if (note := premise_text(ctx.boundary(), ctx.config, ctx.lang, ctx.today, Judgment.from_dict(stored[cid]["payload"]["judgment"])))}
     lines += [f"  ! {line}" for note in waits.values() for line in note.splitlines() if line]
+    for cid in created:  # said, not refused: a whole card can be the basis
+        for ref, _ in stored[cid]["payload"]["judgment"]["basis"]:
+            if sections := card_sections(ctx.root, ref):
+                lines.append("  ! " + t(ctx.lang, "propose.whole_card", ref=ref, n=len(sections),
+                                        some="、".join(sections[:4]) if ctx.lang == "zh-CN" else ", ".join(sections[:4])))
     bound = stored[created[0]]["payload"].get("session_id", "") if created else ""
     if created and not bound:
         lines.append("  ! " + t(ctx.lang, "propose.unbound"))

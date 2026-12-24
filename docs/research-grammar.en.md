@@ -47,6 +47,8 @@ Taken apart as far as it goes, everything is one of two kinds, and one question 
 
 With things alone, the record says only "submitted", not which version or who decided. With steps alone, it is a running log that cannot say whether two edits were made to the same manuscript. The third version of a manuscript is what the manuscript was after a certain step. It no longer changes, so other records can point to it.
 
+A **relation** is one record pointing to a particular version of another: a judgment points to the version of the paper it rests on, and the step of submitting points to the draft that was sent. A relation is written inside a record and travels with it. It is not a third atom.
+
 ## Nine kinds of element
 
 One sentence may hold several of them, or only one.

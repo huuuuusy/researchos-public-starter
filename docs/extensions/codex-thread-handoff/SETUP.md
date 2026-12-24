@@ -1,6 +1,6 @@
 ---
 title: Codex Thread Handoff setup
-sensitivity: public_safe
+sensitivity: public
 status: active
 ---
 

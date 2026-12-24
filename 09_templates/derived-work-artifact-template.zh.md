@@ -35,7 +35,7 @@ status: draft # candidate | active | waiting | pending_confirmation
 lifecycle_stage: working
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
-sensitivity: local_only
+sensitivity: private
 current_consumer: ""
 next_action: ""
 closure_gate: ""
@@ -78,7 +78,7 @@ lifecycle_stage: archived
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 archived: YYYY-MM-DD
-sensitivity: local_only
+sensitivity: private
 archive_reason: ""
 retention_reason: ""
 superseded_by: []

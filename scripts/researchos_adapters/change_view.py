@@ -15,6 +15,8 @@ import re
 import shlex
 import subprocess
 from collections import Counter
+from datetime import datetime
+from pathlib import Path
 
 from researchos_kernel.judgments import strip_judgments, without_judgments
 from researchos_kernel.ledger import OPEN_STATUSES, digest
@@ -49,42 +51,109 @@ def keep_texts(ledger, snapshot, judgments) -> int:
     return ledger.keep_basis_texts(texts) if texts else 0
 
 
-def pinned_text(root, snapshot, ref: str, pins: list, kept: dict) -> tuple:
+def local_time(moment: str) -> datetime:
+    return datetime.fromisoformat(moment.replace("Z", "+00:00")).astimezone()
+
+
+class History:
+    """Every committed text of these files, oldest first, read from Git in one pass; the last one is what the disk holds now."""
+
+    def __init__(self, root: Path, paths: list):
+        self.root, self.parsed = root, {}
+        commits = self._commits(paths)
+        old = self._texts([spec for rows in commits.values() for _, _, spec in rows])
+        self.versions = {}
+        for path in paths:
+            rows = [(when, revision, old[spec]) for when, revision, spec in commits[path] if old.get(spec)]
+            now = (root / path).read_text(encoding="utf-8")
+            if not rows or rows[-1][2] != now:
+                rows.append((datetime.fromtimestamp((root / path).stat().st_mtime).astimezone(), "", now))
+            self.versions[path] = rows
+
+    def _git(self, *args: str, feed: bytes | None = None) -> bytes:
+        try:
+            return subprocess.run(["git", "-C", str(self.root), *args], input=feed, capture_output=True, timeout=120).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return b""  # no Git (a copied starter): only what the disk and the ledger say
+
+    def _commits(self, paths: list) -> dict:
+        """path -> [(when, short revision, blob spec)] in one walk, newest to oldest, following renames."""
+        found, names, revision, when = {path: [] for path in paths}, {path: [path] for path in paths}, "", None
+        log = self._git("-c", "core.quotepath=off", "log", "-M", "--relative", "--name-status", "--format=@%H %cI", "--", "*.md")
+        for line in log.decode("utf-8", "replace").splitlines():
+            if line.startswith("@"):
+                revision, moment = line[1:].split(" ")
+                when = local_time(moment)
+                continue
+            parts = line.split("\t")
+            if len(parts) > 1 and parts[0] != "D":
+                for path in names.get(parts[-1], []):
+                    found[path].append((when, revision[:8], f"{revision}:./{parts[-1]}"))
+                if parts[0][0] == "R" and parts[-1] in names:
+                    names.setdefault(parts[1], []).extend(names.pop(parts[-1]))
+        return {path: rows[::-1] for path, rows in found.items()}
+
+    def _texts(self, specs: list) -> dict:
+        raw = self._git("cat-file", "--batch", feed="\n".join(specs).encode() + b"\n") if specs else b""
+        found, at = {}, 0
+        for spec in specs:
+            end = raw.find(b"\n", at)
+            if end < 0:
+                break
+            head, at = raw[at:end].split(), end + 1
+            if head[-1] != b"missing":
+                size = int(head[-1])
+                found[spec] = raw[at:at + size].decode("utf-8", "replace")
+                at += size + 1
+        return found
+
+    def commitment(self, text: str, cid: str) -> str | None:
+        """The block of one commitment in an earlier portfolio. Most blocks are the same in most versions, so each is
+        parsed once."""
+        for block in re.split(r"^(?=### )", text, flags=re.MULTILINE):
+            if block not in self.parsed:
+                self.parsed[block] = {key: block[slice(*each.span)] for key, each in parse_portfolio(block).items()}
+            if cid in self.parsed[block]:
+                return self.parsed[block][cid]
+        return None
+
+
+def edit_size(before: str, after: str) -> dict:
+    """How much an edit added and removed and under which headings; a line that only moved does not count."""
+    old, new = before.splitlines(), after.splitlines()
+    plus, minus, where = Counter(new) - Counter(old), Counter(old) - Counter(new), {}
+    for lines, moved in ((new, plus), (old, minus)):
+        heading = ""
+        for line in lines:
+            if match := re.match(r"^#{1,6}\s+(.*)", line):
+                heading = match[1]
+            if heading and line.strip() and line in moved:
+                where[heading] = None
+    return {"plus": plus.total(), "minus": minus.total(), "in": list(where)[:2], "of": len(where)}
+
+
+def pinned_text(history, snapshot, ref: str, pins: list, kept: dict) -> tuple:
     """(text, "kept" | "git") of ``ref`` as one of ``pins`` saw it, or ("", "") when neither has it."""
     pins = [pin for pin in pins if pin]
+    commitment, (path, _, key) = ref.startswith("commitment:"), ref.partition("#")
     # a commitment is shown as a basis reads it now, without fact fields, whichever version its pin was taken under
-    as_basis = commitment_basis_text if ref.startswith("commitment:") else without_judgments
+    as_basis = commitment_basis_text if commitment else without_judgments
     for version, row in kept.items():
         if pins and row.get("ref") == ref and any(version.startswith(pin) for pin in pins):
             return as_basis(row.get("text", "")), "kept"
     if not pins:
         return "", ""
-    if ref.startswith("commitment:"):
-        path, key = snapshot.portfolio_path, ref.split(":", 1)[1]
-
-        def read(full: str, _strip):
-            commitment = parse_portfolio(full).get(key)
-            if not commitment:
-                return None
-            start, end = commitment.span
-            return re.sub(r"^- judgments:.*\n?", "", strip_judgments(full[start:end]), flags=re.MULTILINE).strip()
-    else:
-        path, _, key = ref.partition("#")
-
-        def read(full: str, strip):
-            return section_text(full, key, strip) if key else _strip_relations(strip(full))
-    try:
-        revisions = subprocess.run(["git", "-C", str(root), "log", "--format=%H", "-n", "80", "--", path],
-                                   capture_output=True, text=True, timeout=30).stdout.split()
-        for revision in revisions:
-            shown = subprocess.run(["git", "-C", str(root), "show", f"{revision}:{path}"],
-                                   capture_output=True, text=True, timeout=30)
-            for strip in (without_judgments, strip_judgments) if shown.returncode == 0 else ():  # as pinned now, or before 12-23
-                text = read(shown.stdout, strip)
-                if text is not None and any(sha256_text(each).startswith(pin) for each in (text, as_basis(text)) for pin in pins):
-                    return as_basis(text), "git"
-    except (OSError, subprocess.SubprocessError):
-        pass  # no Git here (a copied starter): the change can only be read as it stands now
+    seen = None
+    for _, revision, full in reversed(history.versions.get(snapshot.portfolio_path if commitment else path, [])):
+        raw = history.commitment(full, ref[11:]) if commitment else section_text(full, key, str) if key else full
+        if not revision or raw is None or raw == seen:  # most versions of a file leave a section as it was
+            continue
+        seen = raw
+        for strip in (without_judgments, strip_judgments):  # as pinned now, or before 12-23
+            text = re.sub(r"^- judgments:.*\n?", "", strip_judgments(raw), flags=re.MULTILINE).strip() if commitment else \
+                strip(raw).strip() if key else _strip_relations(strip(raw))
+            if any(sha256_text(each).startswith(pin) for each in (text, as_basis(text)) for pin in pins):
+                return as_basis(text), "git"
     return "", ""
 
 
@@ -104,13 +173,13 @@ def counts(result, ledger) -> dict:
     return {"groups": len(groups), "judgments": len({j.id for rows in groups.values() for j, _ in rows})}
 
 
-def pin_groups(root, snapshot, ref: str, rows: list, kept: dict) -> list:
+def pin_groups(history, snapshot, ref: str, rows: list, kept: dict) -> list:
     """The judgments on one changed source, split by what each one's own pin saw: [{pins, old, source, changed,
     blank_only, rows}]. Two pins on one source are two diffs; one old text must not stand in for both."""
     found: dict = {}
     for judgment, stale in rows:
         pins = [basis.version for basis in judgment.basis if basis.version and snapshot.resolve(basis.ref)[0] == ref]
-        old, source = pinned_text(root, snapshot, ref, pins, kept)
+        old, source = pinned_text(history, snapshot, ref, pins, kept)
         group = found.setdefault((source, old), {"pins": [], "old": old, "source": source, "rows": []})
         group["pins"] += [pin[:8] for pin in pins if pin[:8] not in group["pins"]]
         group["rows"].append((judgment, stale))
@@ -122,6 +191,14 @@ def pin_groups(root, snapshot, ref: str, rows: list, kept: dict) -> list:
         # (code, nested lists, paragraphs), so those changes are shown and not pre-ticked.
         group["blank_only"] = bool(group["source"]) and _trimmed(group["old"]) == _trimmed(now)
     return list(found.values())
+
+
+def changed_sources(root, snapshot, groups: dict, kept: dict) -> list:
+    """[(ref, rows, pin groups)], the smallest change first, since most take a moment to read; unknown ones last."""
+    paths = {snapshot.portfolio_path if ref.startswith("commitment:") else ref.partition("#")[0] for ref in groups}
+    history = History(root, sorted(path for path in paths if (root / path).is_file()))
+    found = [(ref, rows, pin_groups(history, snapshot, ref, rows, kept)) for ref, rows in groups.items()]
+    return sorted(found, key=lambda each: max(len(sub["changed"]) if sub["source"] else float("inf") for sub in each[2]))
 
 
 def _trimmed(text: str) -> list:
@@ -138,16 +215,17 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
     if not groups:
         return {"groups": [], "judgments": 0, "unresolved": lost}, "\n".join([t(lang, "recheck.none")] + footer)
     total, sep = counts(result, ledger), ", " if lang == "en" else "、"
+    waiting = _waiting(snapshot)
     lines, data = [t(lang, "recheck.header", n=total["judgments"], groups=total["groups"]), ""], []
-    for ref, rows in groups.items():
-        subgroups = pin_groups(root, snapshot, ref, rows, kept)
+    for ref, rows, subgroups in changed_sources(root, snapshot, groups, kept):
         title = snapshot.title_of(ref if ref.startswith("commitment:") else ref.partition("#")[0])
         lines.append(t(lang, "recheck.group", title=title, ref=ref, n=len(rows)))
         for sub in subgroups:
             if len(subgroups) > 1:
                 lines.append(t(lang, "card.pin_since", pins=sep.join(sub["pins"])))
             if sub["source"]:
-                lines.append(t(lang, "recheck.diff", source=t(lang, f"recheck.source.{sub['source']}")))
+                lines.append(t(lang, "recheck.same") if sub["blank_only"] else
+                             t(lang, "recheck.diff", source=t(lang, f"recheck.source.{sub['source']}")))
                 lines += ["    " + line[:160] for line in sub["changed"][:12]]
                 lines += [t(lang, "recheck.more", n=len(sub["changed"]) - 12)] * (len(sub["changed"]) > 12)
             else:
@@ -159,7 +237,7 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
                              + (t(lang, "recheck.other_basis" + "_copy" * copy_only, others=sep.join(others)) if others else ""))
                 lines += [t(lang, "recheck.unresolved", ref=basis.ref) for basis, _, _, state in _basis_rows(snapshot, judgment)
                           if state == "unresolved"]
-                lines += ["    " + t(lang, "basis.premise_waiting", id=later) for later in _waiting_on(snapshot, judgment)]
+                lines += ["    " + t(lang, "basis.premise_waiting", id=later) for later in waiting.get(judgment.id, [])]
         lines.append(t(lang, "recheck.command_copy" if copy_only else "recheck.command", ref=ref))
         if "#" not in ref and not ref.startswith("commitment:"):
             lines.append(t(lang, "recheck.section_hint", ref=ref))
@@ -169,14 +247,18 @@ def recheck_view(root, result, ledger, lang: str, copy_only: bool = False) -> tu
                      "subgroups": [{"pins": sub["pins"], "diff_from": sub["source"], "changed_lines": sub["changed"],
                                     "judgments": [j.id for j, _ in sub["rows"]]} for sub in subgroups],
                      "judgments": [{"id": j.id, "other_changed_sources": [o for o in stale if o != ref],
-                                    "waiting": _waiting_on(snapshot, j)} for j, stale in rows]})
+                                    "waiting": waiting.get(j.id, [])} for j, stale in rows]})
     return {"groups": data, "judgments": total["judgments"], "unresolved": lost}, "\n".join(lines + footer).rstrip()
 
 
-def _waiting_on(snapshot, judgment) -> list:
-    """Ids of the judgments that name this one as a premise (probe B, 12-13): they wait on it, and each needs its own reconfirmation once it is settled."""
-    return sorted(j.id for j in snapshot.judgments.values() if not j.historical and any(
-        snapshot.resolve(basis.ref)[0] == f"judgment:{judgment.id}" for basis in j.basis))
+def _waiting(snapshot) -> dict:
+    """judgment id -> the judgments that name it as a premise (probe B, 12-13): they wait on it, and each needs its own reconfirmation once it is settled."""
+    waiting: dict = {}
+    for judgment in snapshot.judgments.values():
+        for ref in {snapshot.resolve(basis.ref)[0] or "" for basis in judgment.basis} if not judgment.historical else ():
+            if ref.startswith("judgment:"):
+                waiting.setdefault(ref[9:], []).append(judgment.id)
+    return {jid: sorted(ids) for jid, ids in waiting.items()}
 
 
 # The labels of a commitment that a hand edit tends to change together: one line and one confirm per commitment
@@ -207,10 +289,9 @@ def recheck_card(root, result, ledger, lang: str, today: str) -> str:
     accepted = {jid: result.states["admitted_judgments"].get(jid, set()) | result.states.get("confirmed_judgments", {}).get(jid, set())
                 for jid in snapshot.judgments}
     first = {}
-    for number, (ref, rows) in enumerate(groups.items(), 1):
+    for number, (ref, rows, subgroups) in enumerate(changed_sources(root, snapshot, groups, kept), 1):
         title = snapshot.title_of(ref if ref.startswith("commitment:") else ref.partition("#")[0])
         lines += [f"## {number}. {title}", "", f"`{ref}`", ""]
-        subgroups = pin_groups(root, snapshot, ref, rows, kept)
         for sub in subgroups:
             if len(subgroups) > 1:
                 lines += [t(lang, "card.pin_since", pins=sep.join(sub["pins"])), ""]

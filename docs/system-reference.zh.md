@@ -87,11 +87,11 @@ ReSearchOS 不用一个含混的 status 同时表达所有含义：
 | 工作流 | `active`、`processed`、`archived`、`withdrawn` | 只说明操作进度。 |
 | 证据 | `candidate`、`needs_evidence`、`supported`、`contradicted`、`bounded` | 说明支持和不确定性，不代表已经写回。 |
 | 权威 | `proposed`、`approved`、`written_back`、`validated`、`reverted` | 说明 canonical memory 是否改变，以及改变是否通过验证。 |
-| 敏感性 | `public_safe`、`internal`、`private`、`local_only` | 说明材料或派生判断可以流向哪里。 |
+| 敏感性 | `public`、`internal`、`sensitive`、`private` | 说明材料有多敏感，决定 `ros context` 打包什么。 |
 
 来源路径表示输入证据，不是保存目标。任务完成后，证据仍是候选，除非另有证据判断记录；候选获批后，也必须有明确写回目标和验证结果，才成为 validated write-back。Workflow、EvidenceState、Authority、Sensitivity 和 EvidenceKind 只由 `researchos-primitive-contract-v1.json` 定义；view 和 app 不得维护另一套状态枚举。
 
-卡片 frontmatter 里的 `sensitivity` 是另一个字段，取 `public`、`internal`、`sensitive`、`private` 四值，决定 `ros context` 打包什么；能不能导出由 `public_boundary` 决定。
+敏感性就写在卡片 frontmatter 的 `sensitivity` 里。能不能导出是另一件事，由 `public_boundary` 决定。扩展描述符里的 `sensitivity_default` 和旧文件仍可写 `public_safe`、`local_only`，它们说的是材料能到哪里；卡片上若还写着这两个值，`ros context` 不会打包它。
 
 ## 中断后接续与 ReSearchOS 之外的修改
 

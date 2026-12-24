@@ -24,7 +24,7 @@ exportable_to:
 
 This workflow governs Markdown created for one bounded piece of work, such as presentation preparation, a meeting handoff, an application workbench, a temporary collaboration analysis, or a revision plan. Keep it in `06_active_context/` only while a named consumer, next action, or concrete waiting event still exists. At closeout, distill durable facts, decisions, or methods into layers `01–05`; move the complete artifact to `07_archive/task_artifacts/` only when its feedback trail or decision context still has independent value.
 
-Archiving is not a privacy or publication decision. Real people, unpublished work, applications, reviews, and local paths remain `local_only` or `not_exportable` and must not be committed to this repository.
+Archiving is not a privacy or publication decision. Real people, unpublished work, applications, reviews, and local paths remain `private` and must not be committed to this repository.
 
 ## Applies To
 
@@ -99,7 +99,7 @@ If the document says "how this project should proceed," it is usually a project 
 
 - The public repository may ship this workflow, templates, and fictional or sanitized examples.
 - Real task artifacts belong only in the user's own private/local vault unless separately approved for publication.
-- Moving a file into an archive never changes `sensitive`, `local_only`, or `not_exportable` into `public`.
+- Moving a file into an archive never changes `sensitive` or `private` into `public`.
 - Public-safe demonstrations must not contain real collaborators, submissions, applications, private review text, or machine-specific paths.
 
 ## Closeout Checklist

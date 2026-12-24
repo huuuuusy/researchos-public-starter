@@ -1,6 +1,6 @@
 ---
 title: Thread Handoff 插件（id codex_thread_handoff）
-sensitivity: public_safe
+sensitivity: public
 status: instrumented
 ---
 

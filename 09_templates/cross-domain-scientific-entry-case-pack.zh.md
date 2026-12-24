@@ -9,7 +9,7 @@ tags:
   - cross-disciplinary-collaboration
   - case-pack
   - task-extension
-sensitivity: public_safe
+sensitivity: public
 exportable_to:
   - public_template
 ---

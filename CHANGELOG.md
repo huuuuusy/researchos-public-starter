@@ -13,6 +13,8 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 - `ros state --cards paper|project|person|talk` lists the cards of one kind with the maturity level, importance and version each card states, and the next step of the commitment it belongs to. What a card does not state is shown as not written.
 - A `Revisit` line can end with a date, and a card can carry `review_date`; `ros today` lists either under To decide from that day on, through one rule (`written_date`). How long a card has gone without an edit does not remind.
 - `ros context <card>` names the commitments the card belongs to.
+- `ros propose` says when a basis is a whole card with several sections, and lists the sections it could name instead.
+- The research grammar, the system reference and Section 5.2 of the technical report say what a relation is: one record pointing to a version of another, written in the record that makes it.
 
 ### Changed
 
@@ -20,6 +22,8 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 - When three or more items shown by `ros today` are handled the same way, their options are written once at the end instead of under each item.
 - The draft format `ros close` prints asks for the section a judgment rests on (`card#heading`), so edits elsewhere on the card do not reopen it.
 - `ros` reads its ledger once per command, which makes `ros today` faster on a large vault.
+- `ros recheck` finds the version a judgment rested on through a rename and any number of commits, lists the smallest change first, and says so when only spaces or uncounted fields differ.
+- Sensitivity has four levels: `public`, `internal`, `sensitive` and `private`. Documents labelled `public_safe` are now `public`, and the old labels `local_only`, `not_exportable` and `no-export` are read as `private` instead of `internal`.
 
 ## [1.9.0] - 2026-12-24
 

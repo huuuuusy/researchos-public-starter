@@ -1,6 +1,6 @@
 ---
 title: Codex Thread Handoff 安全边界
-sensitivity: public_safe
+sensitivity: public
 status: active
 ---
 

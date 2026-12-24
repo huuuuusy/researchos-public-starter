@@ -1,6 +1,6 @@
 ---
 title: Cross-domain Scientific Entry
-sensitivity: public_safe
+sensitivity: public
 status: active
 ---
 

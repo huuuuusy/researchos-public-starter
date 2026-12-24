@@ -87,11 +87,11 @@ ReSearchOS does not use one overloaded status field to mean everything:
 | Workflow | `active`, `processed`, `archived`, `withdrawn` | Operational progress only. |
 | Evidence | `candidate`, `needs_evidence`, `supported`, `contradicted`, `bounded` | Support and uncertainty, not write-back. |
 | Authority | `proposed`, `approved`, `written_back`, `validated`, `reverted` | Whether canonical memory changed and whether that change passed validation. |
-| Sensitivity | `public_safe`, `internal`, `private`, `local_only` | Where the material or derived claim may travel. |
+| Sensitivity | `public`, `internal`, `sensitive`, `private` | How sensitive the material is; decides what `ros context` packs. |
 
 A source path identifies input evidence; it is not a save target. A completed task remains candidate evidence unless a separate evidence decision is recorded. Approval does not become validated write-back without an explicit target and validation result. Workflow, EvidenceState, Authority, Sensitivity and EvidenceKind are defined only by `researchos-primitive-contract-v1.json`; views and app orchestration must not own another state enumeration.
 
-The `sensitivity` field in a card's frontmatter is a separate field with four values, `public`, `internal`, `sensitive` and `private`. It decides what `ros context` packs; whether something may be exported is decided by `public_boundary`.
+Sensitivity is written in the `sensitivity` field of a card's frontmatter. Whether something may be exported is a separate matter, decided by `public_boundary`. The `sensitivity_default` of an extension descriptor and older files may still say `public_safe` or `local_only`; those values describe where material may travel, and `ros context` does not pack a card that still carries one.
 
 ## Resuming after an interruption and changes made outside ReSearchOS
 

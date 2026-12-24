@@ -169,9 +169,9 @@ class MetadataProfileContractTest(unittest.TestCase):
             "public": ("public", "public"),
             "public_safe": ("public", "allowlisted"),
             "internal": ("internal", "internal_only"),
-            "local_only": ("internal", "local_only"),
-            "not_exportable": ("internal", "no_export"),
-            "no-export": ("internal", "no_export"),
+            "local_only": ("private", "local_only"),
+            "not_exportable": ("private", "no_export"),
+            "no-export": ("private", "no_export"),
             "sensitive": ("sensitive", "no_export"),
             "private": ("private", "no_export"),
         }

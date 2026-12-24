@@ -1,6 +1,6 @@
 ---
 title: Codex Thread Handoff 排错
-sensitivity: public_safe
+sensitivity: public
 status: active
 ---
 

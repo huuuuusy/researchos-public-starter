@@ -6,7 +6,7 @@
 
 Defines public-safe field conventions across `ros`, exports, candidate records, relation explanations, and validation scripts.
 
-- `researchos-primitive-contract-v1.md/json`: basic objects such as source, card, relation, candidate, confirmation, action, validation, and export.
+- `researchos-primitive-contract-v1.md/json`: the kinds of record (things, steps and the relations between them) and the state axes.
 - `researchos-capability-registry-v1.md/json`: canonical `capability_claims` plus separate legacy implementation/action records; task projections must bind to registered claims.
 - `researchos-relation-semantics-contract-v1.md/json`: relation types, relation states, and people-relation safety rules.
 - `researchos-extension-contract-v1.md`: extension contract for new asset classes, resource objects, workflow objects, and export targets.
