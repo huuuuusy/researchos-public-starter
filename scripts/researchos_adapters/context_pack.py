@@ -168,6 +168,11 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
     limit = int(config.get("context", {}).get("max_chars", 40000))
     portfolio_label, context_fields = portfolio_sensitivity(root, snapshot)
     withheld_fields, released, owners = [], [], []
+    def unconfirmed(cid, fields):  # each judgment has its own confirmation, so the line that lists them is left out
+        names = sorted(f"{key} [{i[:10]}]" for i, r in result.requirements.items() if str(r.get("binding", "")).startswith(f"field:{cid}#")
+                       and (key := r["binding"].partition("#")[2]) in set(fields) - {"judgments"}
+                       and result.states["issues"].get(i, {}).get("status") != "resolved")
+        return t(config.get("language", "zh-CN"), "context.unconfirmed", fields=", ".join(names)) if names else ""
     cards, blocks = [], []  # (kind, ref, label, sensitivity, text)
     if target.startswith("commitment:") or target in snapshot.commitments:
         cid = target.split(":", 1)[-1]
@@ -179,7 +184,7 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
             # needs the researcher's terminal confirmation, an unrecognised label is excluded.
             cards.append(("commitment", f"commitment:{cid}", commitment.title, portfolio_label,
                           f"# commitment:{cid} {commitment.title}\n" +
-                          "\n".join(f"- {k}: {v}" for k, v in commitment.fields.items())))
+                          "\n".join(f"- {k}: {v}" for k, v in commitment.fields.items()) + unconfirmed(cid, commitment.fields)))
         else:
             # Only the fields the source itself declared; the title is a field like any other.
             shown = {k: v for k, v in commitment.fields.items() if k in context_fields}
@@ -188,7 +193,7 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
             title = commitment.title if "title" in context_fields else ""
             cards.append(("commitment", f"commitment:{cid}", title or f"commitment:{cid}", "declared_fields",
                           f"# commitment:{cid}" + (f" {title}" if title else "") + "\n" +
-                          "\n".join(f"- {k}: {v}" for k, v in shown.items())))
+                          "\n".join(f"- {k}: {v}" for k, v in shown.items()) + unconfirmed(cid, shown)))
         judgments = [j for j in snapshot.judgments.values() if snapshot.commitment_for_judgment(j) == cid]
         for judgment in judgments:
             host = snapshot.nodes.get(judgment.path)

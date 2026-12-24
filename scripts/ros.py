@@ -61,7 +61,7 @@ from researchos_kernel.boundary import (BUDGET_COMPONENTS, budget_problems, budg
                                        outcome, run_boundary)
 from researchos_kernel.judgments import draft_problems, parse_judgments  # noqa: E402
 from researchos_kernel.atomic_files import atomic_write_text  # noqa: E402
-from researchos_kernel.ledger import (OPEN_STATUSES, SCOPE_INTENT, binding, digest, landed_or_undone,  # noqa: E402
+from researchos_kernel.ledger import (NOT_ASKED, OPEN_STATUSES, SCOPE_INTENT, binding, digest, landed_or_undone,  # noqa: E402
                                      now_iso, requirement_binding)
 from researchos_kernel.messages import MESSAGES, language, name_list, t, unknowns_line  # noqa: E402
 from researchos_kernel.admission_state import initial_admission_state, transition_admission_state  # noqa: E402
@@ -233,35 +233,46 @@ def _field_digest(commitment_id: str, field: str, value) -> str:
     return digest({f"commitment:{commitment_id}": digest(value), "field": field})
 
 
+def _asks_confirmation(ctx: "Context", issues: dict, fields: dict, row: dict) -> bool:
+    """Whether a judgment-class value waits for the researcher or is only recorded. She is asked when an earlier value
+    changed: responsibility, always; on a commitment she leads (or led until a change she has not confirmed) the state,
+    and the question and priority while it is active. `judgments` never: each judgment is confirmed on its own."""
+    cid, key = row["commitment_id"], row["field"]
+    own, owner = (issues.get(digest([f"field:{cid}#{name}", PURPOSE_VERSION]), {}) for name in (key, "responsibility"))
+    if own.get("status") in {"deferred", "waiting"} or own.get("status") == "open" and own["reason"].endswith(":reopen"):
+        return True  # what she put off or reopened stays hers
+    if key == "judgments" or not own and not row["before"]:
+        return False
+    lead = fields.get("responsibility") == "lead" or owner.get("status") in OPEN_STATUSES \
+        or owner.get("read_digest") == _field_digest(cid, "responsibility", "lead")
+    return key == "responsibility" or lead and (key == "state" or fields.get("state") in ctx.config["active_states"])
+
+
 def _field_changes(ctx: "Context", started: dict, now: dict, session_id: str) -> tuple:
-    """(judgment-class field writes, fact-class field writes) since the session started; the judgment-class
-    ones that no admission covers open a confirmation (HJ-12), from `today` and `close` alike, so both list it.
-    Every judgment-class field with a value has a record pinning that value, so a change made between sessions
-    is not lost because the next session started from it: a field with no record is opened, one whose latest
-    record pins another value is refreshed (a cancelled one too, for another value only: she said no to this
-    one). `judgments` is left to admissions, which write it; only a confirmation of it that is still open is
-    refreshed, since an admission moves the line on and the old value could never be confirmed."""
-    judged, facts, judgment_fields = [], [], ctx.write_class()["commitment_fields"]
-    issues = ctx.boundary().states["issues"]
+    """(judgment-class, fact-class field writes) since the session started, for `today` and `close` alike. Each
+    judgment-class value has a record pinning it (HJ-12), so a change made between sessions is not lost, and an open
+    item that `_asks_confirmation` no longer asks about is set aside. `judgments` is left to admissions, which write it."""
+    judged, facts, quiet = [], [], []
+    judgment_fields, issues = ctx.write_class()["commitment_fields"], ctx.boundary().states["issues"]
     for cid, fields in sorted(now["commitments"].items()):
         before = started["commitments"].get(cid, {})
         for key in sorted(set(fields) | set(before)):
-            value = fields.get(key, "")
+            row = {"commitment_id": cid, "field": key, "before": before.get(key, ""), "after": fields.get(key, "")}
+            record = issues.get(digest([f"field:{cid}#{key}", PURPOSE_VERSION]), {})
             if fields.get(key) != before.get(key):
-                row = {"commitment_id": cid, "field": key, "before": before.get(key, ""), "after": value}
                 (judged if key in judgment_fields else facts).append(row)
-            elif key in judgment_fields:
-                record = issues.get(digest([f"field:{cid}#{key}", PURPOSE_VERSION]))
-                if key == "judgments" and (record is None or record["status"] not in OPEN_STATUSES):
-                    continue
-                if record is None and value or record and record["read_digest"] != _field_digest(cid, key, value):
-                    label = "field.unrecorded" if record is None else "field.last_confirmed" if record["status"] == "resolved" else "field.last_recorded"
-                    judged.append({"commitment_id": cid, "field": key, "before": t(ctx.lang, label), "after": value})
+            elif key not in judgment_fields or key == "judgments" and record.get("status") not in OPEN_STATUSES:
+                continue
+            elif record and record["read_digest"] != _field_digest(cid, key, row["after"]):
+                judged.append(dict(row, before=t(ctx.lang, "field.last_confirmed" if record["status"] == "resolved" else "field.last_recorded")))
+            elif record.get("status") == "open" or not record and row["after"]:
+                quiet.append(row if record else dict(row, before=""))
     judged = ctx.ledger.unadmitted_field_changes(judged, session_id)
+    held = {(r["commitment_id"], r["field"]) for r in judged + quiet if not _asks_confirmation(ctx, issues, now["commitments"][r["commitment_id"]], r)}
     registered = ctx.ledger.open_field_confirmations(
-        judged, ctx.boundary().states["issues"], ctx.boundary().requirements,
+        judged + quiet, issues, ctx.boundary().requirements, held=held,
         rule={"rule_id": FIELD_CONFIRMATION, "rule_version": KERNEL_VERSION, "purpose_version": PURPOSE_VERSION},
-        summary=lambda row: t(ctx.lang, "field.written" if row["before"] in ("", t(ctx.lang, "field.unrecorded")) else "field.unconfirmed", commitment=row["commitment_id"],
+        summary=lambda row: t(ctx.lang, "field.written" if not row["before"] else "field.unconfirmed", commitment=row["commitment_id"],
                               field=row["field"], after=str(row["after"])[:80] or t(ctx.lang, "empty")))
     return judged, facts, registered
 
@@ -1190,7 +1201,7 @@ def _write_through_staging(ctx: Context, relative: str, new_text: str, *, run_id
         raise
 
 
-def _copy_fallback(ctx: Context, args, how: str, relative: str, new_text: str, judgment_id: str = "", field_of: str = "") -> int | None:
+def _copy_fallback(ctx: Context, args, how: str, relative: str, new_text: str, judgment_id: str = "") -> int | None:
     """Soul §5: the public starter keeps canonical promotion off and offers a copy fallback.
     A write that would land in a source is shown as the planned change and not made; nothing is decided
     or recorded. A judgment's text to paste follows the diff. Returns None where promotion is allowed."""
@@ -1198,10 +1209,9 @@ def _copy_fallback(ctx: Context, args, how: str, relative: str, new_text: str, j
         return None
     before, diff = planned_diff(ctx.root, relative, new_text)
     reason = "public_starter: copy fallback only; nothing was written to or admitted into the durable sources"
-    field = t(ctx.lang, "admit.copy_field", commitment=field_of, issue=digest([f"field:{field_of}#judgments", PURPOSE_VERSION])[:10]) if field_of else ""
     steps, pasted = paste_plan(ctx.lang, relative, before, new_text, judgment_id) if judgment_id else ([], "")
     return emit(args, {"promoted": False, "how": how, "path": relative, "reason": reason, "planned_diff": diff, **({"paste": steps} if judgment_id else {})},
-                t(ctx.lang, "admit.copy_fallback", how=how, path=relative) + "\n" + diff + (pasted + "\n" + t(ctx.lang, "admit.copy_next", path=relative, id=judgment_id, field=field) if judgment_id else ""))
+                t(ctx.lang, "admit.copy_fallback", how=how, path=relative) + "\n" + diff + (pasted + "\n" + t(ctx.lang, "admit.copy_next", path=relative, id=judgment_id) if judgment_id else ""))
 
 
 def _decision_channel(lang: str, how: str, object_id: str, declinable: bool = False) -> tuple:
@@ -1439,7 +1449,7 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
         # after it is applied starts from it, so the hint names a confirmation only when one will be listed.
         tracked = field_change and any(started["commitments"].get(cid, {}).get("judgments") != after[cid].get("judgments")
                                        for sid in _open_today(ctx) if (started := _session_start(ctx, sid)))
-        fallback = _copy_fallback(ctx, args, "admit_candidate", relative, new_text, judgment.id, cid if tracked else "")
+        fallback = _copy_fallback(ctx, args, "admit_candidate", relative, new_text, judgment.id)
         if fallback is not None:
             return fallback
         decision = _record_decision(ctx, "admit_candidate", judgment.id, channel, candidate_id, **({"said": args.said} if args.said else {}))
@@ -1731,7 +1741,7 @@ def _decide_batch(ctx: Context, args) -> int:
     states, registry = ctx.boundary().states["issues"], ctx.boundary().requirements
     ids = list(dict.fromkeys(find_issue(ctx, prefix) for prefix in args.requirement))
     for issue_id in ids:
-        if args.action != "confirm" or states[issue_id]["status"] not in OPEN_STATUSES or not str(registry.get(issue_id, {}).get("binding", "")).startswith(("field:", "rule:")):
+        if args.action != "confirm" or states[issue_id]["status"] not in OPEN_STATUSES and states[issue_id]["reason"] != NOT_ASKED or not str(registry.get(issue_id, {}).get("binding", "")).startswith(("field:", "rule:")):
             raise SystemExit(f"several ids are only for confirm of open judgment-class field or rule file changes ({issue_id[:10]}); nothing moved")
         print(f"  {issue_id[:10]}  {states[issue_id].get('summary', '')[:70]}", file=sys.stderr)
     if (channel := _decision_channel(ctx.lang, "decide_batch:confirm", str(len(ids))))[0] != "researcher_decision":
@@ -1762,12 +1772,11 @@ def cmd_decide(ctx: Context, args) -> int:
     if args.action == "cancel" and not args.reason:
         raise SystemExit("cancel needs --reason")
     registry = ctx.boundary().requirements.get(issue_id, {})
-    if args.action == "confirm" and state["status"] not in OPEN_STATUSES:
+    if args.action == "confirm" and state["status"] not in OPEN_STATUSES and state["reason"] != NOT_ASKED:
         raise SystemExit(f"{issue_id[:10]} is {state['status']}: there is nothing open to confirm")
     if args.action == "confirm" and not str(registry.get("binding", "")).startswith(("field:", "rule:")):
-        # HJ-12: confirming is for a judgment-class field or a rule file written directly. A requirement that needs
-        # a check to hold is not closed by saying so (Soul §3); a judgment block is confirmed with
-        # `ros admit --confirm`, which records what block version was confirmed.
+        # HJ-12: confirming is for a judgment-class field or a rule file written directly. A requirement that needs a check to
+        # hold is not closed by saying so (Soul §3); `ros admit --confirm` records which version of a judgment block was confirmed.
         raise SystemExit("confirm is for a judgment-class field or rule file change (ros admit --confirm <judgment> "
                          "confirms a judgment block; other requirements close on their declared check)")
     bound = requirement_binding(issue_id, state, registry)

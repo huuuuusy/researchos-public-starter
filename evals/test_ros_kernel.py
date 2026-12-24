@@ -124,7 +124,7 @@ class RosKernelTest(unittest.TestCase):
 
     def confirm_fields(self, today: date = TODAY) -> None:
         """The portfolio's judgment-class field values as the first `ros` call finds them were confirmed before
-        it: since v1.8 a value no record pins is opened at the next today or close (HJ-12), and the tests that
+        it: a value no record pins is recorded, not confirmed, at the next today or close (HJ-12), and the tests that
         do not call this directly are about other things. It runs the boundary that call would have run first,
         so the confirmations are not mistaken for work of an unfrozen earlier spec (D5)."""
         from researchos_kernel.ledger import requirement_binding
@@ -2020,7 +2020,7 @@ class RosKernelTest(unittest.TestCase):
         self.admit_alpha_candidate("first")
         text = (self.tmp / "06_active_context/research-portfolio.md").read_text(encoding="utf-8")
         text = text.replace("- judgments: j-first", "- judgments: j-first, j-manual")
-        text = text.replace("- state: mainline", "- state: paused").replace("- priority: P0", "- priority: P1")
+        text = text.replace("- state: mainline", "- state: queued").replace("- priority: P0", "- priority: P1")
         text = text.replace("Does method A transfer under occlusion?", "A manually changed question?")
         self.write("06_active_context/research-portfolio.md", text)
         self.admit_alpha_candidate("second")  # a later legitimate admission cannot launder the manual delta
@@ -2029,7 +2029,7 @@ class RosKernelTest(unittest.TestCase):
                          {"judgments", "question", "state", "priority"})
         pending = [row for row in closed["completion"]["unfinished"]
                    if self.binding(row["issue_id"]).startswith("field:")]
-        self.assertEqual(len(pending), 4)
+        self.assertEqual(len(pending), 3, "the judgments line is recorded: each judgment has its own confirmation")
         from researchos_adapters.change_view import render_close
         ids = sorted(row["issue_id"][:10] for row in pending)
         batch = next(line for line in render_close("en", closed, "", True).splitlines() if "together" in line)
@@ -2040,34 +2040,21 @@ class RosKernelTest(unittest.TestCase):
         self.assertFalse([row for row in self.ros("today")["completion"]["unfinished"]
                           if self.binding(row["issue_id"]).startswith("field:")])
 
-    def test_an_open_judgments_confirmation_follows_a_later_admission(self) -> None:
-        """A hand edit of the judgments line waits; an admission in a later session changes the line again. The next
-        `today` binds the item to the line as it now stands, so it can be confirmed, and once confirmed a further
-        admission opens nothing."""
+    def test_a_hand_edit_of_the_judgments_line_is_listed_and_recorded_never_asked(self) -> None:
         path = "06_active_context/research-portfolio.md"
         self.ros("today")
         self.admit_alpha_candidate("first")
         self.write(path, (self.tmp / path).read_text(encoding="utf-8").replace("- judgments: j-first", "- judgments: j-first, j-manual"))
-        self.ros("close")
-        fields = lambda: [row["short_id"] for row in self.ros("today")["completion"]["unfinished"]
-                          if self.binding(row["issue_id"]) == "field:alpha#judgments"]
-        self.assertEqual(len(fields()), 1)
+        closed, text = self.capture_ros("--lang", "zh-CN", "close")
+        self.assertEqual([(r["field"], r["answered"]) for r in closed["judgment_fields"]], [("judgments", "not_asked")])
+        self.assertIn("只记录，不用你确认", text)
         self.admit_alpha_candidate("second")
-        self.ros("close")
-        waiting = fields()
-        self.assertEqual(len(waiting), 1)
-        self.ros("decide", waiting[0], "confirm", answer="y")
-        self.assertEqual(fields(), [])
-        self.ros("close")
-        self.ros("today")
-        self.admit_alpha_candidate("third")
-        self.ros("close")
-        self.assertEqual(fields(), [], "an admitted change is not a hand edit")
+        self.assertNotIn("field:alpha#judgments", self.listed_fields(self.ros("today")))
 
     def test_decide_confirms_several_field_changes_after_one_answer(self) -> None:
         self.ros("today")
         text = (self.tmp / "06_active_context/research-portfolio.md").read_text(encoding="utf-8")
-        text = text.replace("- state: mainline", "- state: paused").replace("- priority: P0", "- priority: P1")
+        text = text.replace("- state: mainline", "- state: waiting").replace("- priority: P0", "- priority: P1")
         self.write("06_active_context/research-portfolio.md", text)
         closed = self.ros("close")
         ids = [row["short_id"] for row in closed["completion"]["unfinished"]
@@ -3245,9 +3232,7 @@ class RosKernelTest(unittest.TestCase):
             self.paste(portfolio, shown["paste"], text)
             self.assert_pasted_as_planned(portfolio, shown)
             self.assertEqual(self.ros("admit", "--confirm", f"j-{name}", answer="y")["judgment_id"], f"j-{name}")
-            field = digest(["field:alpha#judgments", PURPOSE_VERSION])[:10]
-            self.assertIn(field, [row["short_id"] for row in self.ros("today")["completion"]["unfinished"]])
-            self.ros("decide", field, "confirm", answer="y")
+            self.assertNotIn("field:alpha#judgments", self.listed_fields(self.ros("today")))
         # A reconfirmation: the whole block is replaced, not single lines of it.
         self.write("01_knowledge/projects/alpha.md", "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v2\n")
         new_pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
@@ -4305,8 +4290,7 @@ class RosKernelTest(unittest.TestCase):
 
     def test_replacing_a_judgment_by_hand_names_its_field_confirmation_and_settles_the_candidate(self) -> None:
         """Option B after a source change, in the public starter: the judgments line edited by hand is a
-        judgment-class change of its own (HJ-12) that no block confirmation covers, so admit and close name
-        its confirmation by its real id; the candidate applied by hand and confirmed is not listed as undecided."""
+        judgment-class change that close lists and records without asking; the candidate applied by hand and confirmed is not listed as undecided."""
         from researchos_kernel.rules import PURPOSE_VERSION
         self.edit_config(runtime_scope="public_starter")
         pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
@@ -4322,9 +4306,7 @@ class RosKernelTest(unittest.TestCase):
                              "--target", "commitment:alpha")["candidates"][0]
         field_id = digest(["field:alpha#judgments", PURPOSE_VERSION])[:10]
         shown = self.run_ros("admit", candidate, json_out=False, lang="en")[1]
-        self.assertIn(f"The change also edits the judgments: line of commitment alpha, a judgment-class field that "
-                      f"is confirmed on its own: the next today and close of the session open today list it; then run "
-                      f"ros decide {field_id} confirm", shown)
+        self.assertNotIn(field_id, shown)
         new_block = f"> [!judgment] j-new\n> 结论：Occlusion results do not transfer yet\n> 依据：01_knowledge/projects/alpha.md@{pin}\n"
         self.write("06_active_context/research-portfolio.md", path.read_text(encoding="utf-8").replace(
             "- judgments: j-old", "- judgments: j-new").replace(old_block, new_block))
@@ -4335,19 +4317,13 @@ class RosKernelTest(unittest.TestCase):
         self.ros("admit", "--confirm", "j-new", answer="y")
         closed, text = self.capture_ros("--lang", "en", "close")
         self.assertEqual(closed["judgment_fields"],
-                         [{"commitment_id": "alpha", "field": "judgments", "before": "j-old", "after": "j-new"}])
-        self.assertIn(field_id, [row["short_id"] for row in closed["completion"]["unfinished"]],
-                      "by design: the hand edit, which also withdrew j-old, waits for its own confirmation")
-        self.assertIn(f"commitment alpha judgments: j-old → j-new → written directly, not through an admission, so "
-                      f"it needs its own confirmation (confirming a judgment block does not cover this line): run "
-                      f"ros decide {field_id} confirm in your own terminal", text)
+                         [{"commitment_id": "alpha", "field": "judgments", "before": "j-old", "after": "j-new", "answered": "not_asked"}])
+        self.assertNotIn(field_id, [row["short_id"] for row in closed["completion"]["unfinished"]])
+        self.assertIn("commitment alpha judgments: j-old → j-new → recorded, no answer needed", text)
         self.assertEqual(closed["pending_candidates"], [], "applied by hand and confirmed: not undecided")
         self.assertEqual(closed["confirmed_candidates"], [{"candidate_id": candidate, "judgment_id": "j-new"}])
         self.assertIn(f"whose judgment you then confirmed at the terminal (not an admission; nothing more to do):\n"
                       f"  · candidate {candidate}: judgment j-new", text)
-        self.ros("today")
-        self.ros("decide", field_id, "confirm", answer="y")
-        self.assertNotIn(field_id, [row["short_id"] for row in self.ros("today")["completion"]["unfinished"]])
 
     def test_a_judgment_block_written_during_the_session_is_in_its_scope(self) -> None:
         """HJ-12: the scope is frozen at `today`, but a judgment block written afterwards is this session's own
@@ -4460,7 +4436,7 @@ class RosKernelTest(unittest.TestCase):
 
     def test_today_and_close_of_one_session_list_the_same_field_confirmation(self) -> None:
         """HJ-12: a judgment-class field written by hand mid-session is listed by the session's next
-        `today` as well as by its `close`, under the same id, and admit names it only when one will be listed."""
+        `today` as well as by its `close`, under the same id."""
         from researchos_kernel.rules import PURPOSE_VERSION
         self.ros("today")
         path = self.tmp / "06_active_context/research-portfolio.md"
@@ -4475,18 +4451,6 @@ class RosKernelTest(unittest.TestCase):
         self.assertEqual({row["issue_id"] for row in closed["completion"]["unfinished"]},
                          {row["issue_id"] for row in again["completion"]["unfinished"]}, "today and close list the same work")
         self.assertIn(field_id, [row["short_id"] for row in self.ros("today")["completion"]["unfinished"]], "and the next today")
-        # The admit hint: shown only while a session is open whose start does not yet have the line.
-        self.ros("decide", field_id, "confirm", answer="y")
-        self.ros("close")
-        self.edit_config(runtime_scope="public_starter")
-        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
-        self.write("draft.md", self.RUN_DRAFT.format(id="hint", pin=pin))
-        candidate = self.run_ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", "commitment:alpha")[1]
-        candidate = json.loads(candidate)["candidates"][0]
-        quiet = self.run_ros("admit", candidate, json_out=False, lang="en")[1]
-        self.assertNotIn("judgments: line", quiet, "no session is open: the next today starts from the pasted line, nothing to list")
-        self.ros("today")
-        self.assertIn("judgments: line of commitment alpha", self.run_ros("admit", candidate, json_out=False, lang="en")[1])
 
     def test_close_lists_each_held_item_once_by_a_short_id(self) -> None:
         """The close header counts what is listed below it: a question waiting on the researcher is one line with
@@ -4812,15 +4776,74 @@ class RosKernelTest(unittest.TestCase):
         text = (self.tmp / self.PORTFOLIO_FILE).read_text(encoding="utf-8")
         self.write(self.PORTFOLIO_FILE, text.replace(old, new))
 
-    def test_k4_an_unrecorded_field_changed_between_sessions_is_listed_by_a_new_sessions_today_and_close(self) -> None:
+    def test_k4_a_first_value_is_pinned_without_asking_and_its_next_change_is_asked(self) -> None:
         self.ros("today")
         self.between_sessions("- next_step: Wait for reviews\n", "- next_step: Wait for reviews\n- question: Is the survey still needed?\n")
-        view = self.ros("today")  # a new session: it starts from the edited file
-        self.assertEqual(self.listed_fields(view), ["field:beta#question"], "新开会话的 today 也查字段")
-        self.assertIn("beta", self.decision_ids(view), "列在待判断里")
-        closed = self.ros("close")
-        self.assertEqual([(r["commitment_id"], r["field"], r["after"]) for r in closed["judgment_fields"]],
-                         [("beta", "question", "Is the survey still needed?")], "close 也列出，和 today 一致")
+        self.assertEqual(self.listed_fields(self.ros("today")), [])
+        state = self.field_state("beta", "question")
+        self.assertEqual((state["status"], state["reason"], state["read_digest"]),
+                         ("cancelled", "not_asked", ros._field_digest("beta", "question", "Is the survey still needed?")))
+        self.between_sessions("Is the survey still needed?", "Which survey is needed?")
+        view = self.ros("today")
+        self.assertEqual(self.listed_fields(view), ["field:beta#question"], "会话外的改动仍会问")
+        self.assertIn("beta", self.decision_ids(view))
+        self.assertEqual([(r["commitment_id"], r["field"], r["after"]) for r in self.ros("close")["judgment_fields"]],
+                         [("beta", "question", "Which survey is needed?")], "close 和 today 一致")
+
+    def test_k4_only_changes_to_a_commitment_she_leads_are_asked(self) -> None:
+        for case, old, new, asked in (
+                ("support", "- responsibility: support\n- state: queued\n- priority: P2", "- responsibility: support\n- state: paused\n- priority: P0", []),
+                ("closed lead", "- responsibility: lead\n- state: closed\n- priority: P2", "- responsibility: lead\n- state: closed\n- priority: P0", []),
+                ("closing a lead", "- responsibility: lead\n- state: queued\n- priority: P2", "- responsibility: lead\n- state: closed\n- priority: P0", ["state"]),
+                ("active lead", "- responsibility: lead\n- state: queued\n- priority: P2", "- responsibility: lead\n- state: waiting\n- priority: P0", ["priority", "state"]),
+                ("taking over", "- responsibility: support\n- state: queued\n- priority: P2", "- responsibility: lead\n- state: queued\n- priority: P2", ["responsibility"]),
+                ("handing over while closing", "- responsibility: lead\n- state: queued\n- priority: P2", "- responsibility: support\n- state: closed\n- priority: P2", ["responsibility", "state"])):
+            with self.subTest(case=case):
+                cid = "omega-" + case.replace(" ", "-")
+                item = f"### {cid}\n\n- id: {cid}\n%s\n\n### Beta Survey"
+                self.ros("today")
+                self.between_sessions("### Beta Survey", item % old)
+                self.assertEqual(self.listed_fields(self.ros("today")), [])
+                text = (self.tmp / self.PORTFOLIO_FILE).read_text(encoding="utf-8")
+                self.write(self.PORTFOLIO_FILE, text.replace(item % old, item % new))
+                closed = self.ros("close")
+                self.assertEqual([f for f in ("priority", "responsibility", "state") if self.field_state(cid, f)["status"] == "open"], asked)
+                changed = {line.split(":")[0][2:] for line in set(new.splitlines()) - set(old.splitlines())}
+                self.assertEqual({r["field"] for r in closed["judgment_fields"]}, changed, "改了什么照样列出")
+                self.assertEqual({r["field"] for r in closed["judgment_fields"] if r.get("answered") == "not_asked"}, changed - set(asked))
+                for field in asked:
+                    self.ros("decide", digest([f"field:{cid}#{field}", ros.PURPOSE_VERSION])[:10], "confirm", answer="y")
+
+    def test_k4_an_open_item_no_longer_asked_about_is_set_aside_unless_she_reopened_or_deferred_it(self) -> None:
+        self.ros("today")
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1"))
+        self.assertIn("field:alpha#priority", self.listed_fields(self.ros("today")))
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1").replace("- state: mainline", "- state: closed"))
+        self.assertEqual(self.listed_fields(self.ros("today")), ["field:alpha#state"])
+        aside, short = self.field_state("alpha", "priority"), digest(["field:alpha#priority", ros.PURPOSE_VERSION])[:10]
+        self.assertEqual((aside["status"], aside["reason"]), ("cancelled", "not_asked"))
+        self.ros("decide", short, "reopen", answer="y")
+        self.ros("today")
+        self.assertEqual(self.field_state("alpha", "priority")["status"], "open", "她重新打开的不收起")
+        self.ros("decide", short, "defer", "--until", (TODAY + timedelta(days=5)).isoformat(), answer="y")
+        self.ros("today")
+        self.assertEqual(self.field_state("alpha", "priority")["status"], "deferred")
+
+    def test_k4_a_recorded_value_is_marked_unconfirmed_in_context_until_she_confirms_it(self) -> None:
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("title: Portfolio", "title: Portfolio\nsensitivity: internal", 1))
+        self.ros("today")
+        self.between_sessions("- next_step: Wait for reviews\n", "- next_step: Wait for reviews\n- question: Is the survey still needed?\n")
+        marked = lambda: [line for line in self.ros("context", "commitment:beta")["pack"].splitlines()
+                          if "没有经研究者确认" in line or "not confirmed by the researcher" in line]
+        self.ros("today")
+        short = digest(["field:beta#question", ros.PURPOSE_VERSION])[:10]
+        self.assertRegex(marked()[0], rf"[：:] ?question \[{short}\][）)]$")
+        self.run_ros("decide", short, "confirm", expect=1)
+        self.assertEqual(self.field_state("beta", "question")["status"], "cancelled", "代理转述的确认不算数")
+        self.ros("decide", short, "confirm", answer="y")
+        self.assertEqual(marked(), [])
+        self.ros("today")
+        self.assertEqual(self.field_state("beta", "question")["status"], "resolved")
 
     def test_k4_an_open_confirmation_changed_outside_a_session_is_refreshed_and_can_be_confirmed(self) -> None:
         self.ros("today")
@@ -4837,28 +4860,31 @@ class RosKernelTest(unittest.TestCase):
         self.ros("today")
         self.assertEqual(self.ros("close")["judgment_fields"], [])
 
-    def test_k4_a_value_with_no_record_is_opened_once(self) -> None:
+    def test_k4_a_value_with_no_record_is_recorded_once(self) -> None:
         self.ros("today")
         self.between_sessions("### Beta Survey", "### Omega Draft\n\n- id: omega\n- responsibility: support\n"
                               "- state: queued\n- priority: P2\n\n### Beta Survey")
         self.ros("today")
-        opened = {f: self.field_state("omega", f) for f in ("responsibility", "state", "priority")}
-        self.assertEqual({f: s.get("status") for f, s in opened.items()}, dict.fromkeys(opened, "open"), "没有记录的值补开")
+        first = {f: self.field_state("omega", f) for f in ("responsibility", "state", "priority")}
+        self.assertEqual({f: s.get("reason") for f, s in first.items()}, dict.fromkeys(first, "not_asked"), "没有记录的值补记")
         for day in (TODAY, TODAY + timedelta(days=1)):
             self.ros("today", today=day)
             self.ros("close", today=day)
-        self.assertEqual({f: self.field_state("omega", f)["generation"] for f in opened},
-                         {f: s["generation"] for f, s in opened.items()}, "同值不重复开，也不刷新")
+        self.assertEqual({f: self.field_state("omega", f) for f in first}, first, "同值不重复记")
 
     def test_k4_a_commitment_in_an_unknown_state_with_a_field_to_confirm_is_still_shown(self) -> None:
         self.ros("today")
-        self.between_sessions("### Beta Survey", "### Omega Draft\n\n- id: omega\n- responsibility: lead\n- state: active\n\n### Beta Survey")
+        self.between_sessions("### Beta Survey", "### Omega Draft\n\n- id: omega\n- responsibility: lead\n- state: queued\n\n### Beta Survey")
+        self.ros("today")
+        self.between_sessions("- state: queued", "- state: active")
         for lang in ("en", "zh-CN"):
             self.assertIn("  ■ Omega Draft  ", self.run_ros("today", "--all", json_out=False, lang=lang)[1], "不认识的状态照原文显示，不崩")
 
     def test_k4_a_closed_commitment_with_a_field_to_confirm_is_listed_elsewhere(self) -> None:
         self.ros("today")
-        self.between_sessions("### Beta Survey", "### Omega Done\n\n- id: omega\n- responsibility: lead\n- state: closed\n\n### Beta Survey")
+        self.between_sessions("### Beta Survey", "### Omega Done\n\n- id: omega\n- responsibility: lead\n- state: queued\n\n### Beta Survey")
+        self.ros("today")
+        self.between_sessions("- state: queued", "- state: closed")
         view = self.ros("today", "--all")
         self.assertIn("omega", [group["commitment_id"] for group in view["needs_review"]], "关闭项的待确认字段列在别处，排序不崩")
 
@@ -4913,7 +4939,7 @@ class RosKernelTest(unittest.TestCase):
     def test_k4_one_line_per_commitment_for_state_priority_and_responsibility(self) -> None:
         self.ros("today")
         self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("priority: P0", "priority: P1").replace(
-            "- responsibility: lead\n- state: mainline", "- responsibility: support\n- state: paused", 1).replace(
+            "- responsibility: lead\n- state: mainline", "- responsibility: support\n- state: waiting", 1).replace(
             "occlusion?", "night scenes?"))
         ids = {f: digest([f"field:alpha#{f}", ros.PURPOSE_VERSION])[:10] for f in ("priority", "responsibility", "state", "question")}
         trio = " ".join(ids[f] for f in ("priority", "responsibility", "state"))
@@ -4928,17 +4954,8 @@ class RosKernelTest(unittest.TestCase):
             self.assertIn(f"ros decide {ids['question']} confirm", text, "question 照旧逐条")
         self.assertEqual(sorted((r["field"], r["after"]) for r in closed["judgment_fields"]),
                          [("priority", "P1"), ("question", "Does method A transfer under night scenes?"),
-                          ("responsibility", "support"), ("state", "paused")], "JSON 照旧逐条")
+                          ("responsibility", "support"), ("state", "waiting")], "JSON 照旧逐条")
         self.assertEqual({tuple(sorted(r)) for r in closed["judgment_fields"]}, {("after", "before", "commitment_id", "field")})
-
-    def test_k4_a_relayed_confirm_of_a_backfilled_value_still_does_not_count(self) -> None:
-        self.ros("today")
-        self.between_sessions("- next_step: Wait for reviews\n", "- next_step: Wait for reviews\n- question: Is the survey still needed?\n")
-        self.ros("today")
-        short = digest(["field:beta#question", ros.PURPOSE_VERSION])[:10]
-        relayed = json.loads(self.run_ros("decide", short, "confirm", expect=1)[1])
-        self.assertEqual((relayed["applied"], relayed["permission_state"]), (False, "invoker_asserted"))
-        self.assertEqual(self.field_state("beta", "question")["status"], "open", "代理转述的确认不算数")
 
     # -- K8 (v1.8): which clients came into a session -------------------------------------------------------
     def without_service_env(self):

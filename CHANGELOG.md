@@ -19,6 +19,7 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 
 ### Changed
 
+- Fewer commitment fields ask for a confirmation. `ros` asks when responsibility changes, when the state of a commitment you lead changes, and when the question or priority of an active one you lead changes. A first value and every other change are recorded, listed by `ros close`, and named by `ros context` as not confirmed by you. In an existing vault, open items for changes `ros` no longer asks about are set aside at the next `ros today`; a first value that was already waiting may stay open until you confirm or cancel it.
 - `ros today` keeps every lead commitment in mainline under Today and says how many of its items wait on you; the items are listed once, under To decide.
 - When three or more items shown by `ros today` are handled the same way, their options are written once at the end instead of under each item.
 - The draft format `ros close` prints asks for the section a judgment rests on (`card#heading`), so edits elsewhere on the card do not reopen it.

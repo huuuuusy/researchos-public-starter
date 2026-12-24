@@ -47,6 +47,7 @@ CAUSES = ("initial", "miss", "scope", "src", "ver", "evid", "time")
 CHECK_RESULTS = {"met", "unmet", "unknown", "not_evaluated"}
 OPERATIONS = {"inspect", "clarify", "defer", "revise_with_sources", "retain_if_consistent", "compose", "retire", "admit", "rollback", "ask"}
 OPEN_STATUSES = {"open", "deferred", "waiting"}
+NOT_ASKED = "not_asked"  # the reason of a cancelled field confirmation that was recorded and never put to the researcher
 ORIGIN = "researchos_kernel"
 SCOPE_INTENT = "scope"  # a session whose intent is the whole frozen scope, not one commitment
 
@@ -533,12 +534,13 @@ class Ledger:
         return [row for row in field_changes if (row["commitment_id"], row["field"]) not in covered
                 or digest(row["after"]) != expected[(row["commitment_id"], row["field"])]]
 
-    def open_field_confirmations(self, field_changes: list, states: dict, registry: dict, *, rule: dict, summary) -> list:
+    def open_field_confirmations(self, field_changes: list, states: dict, registry: dict, *, rule: dict, summary, held=frozenset()) -> list:
         """HJ-12: a judgment-class commitment field written directly leaves a requirement that stays open
         until the researcher confirms it. Listing the change once is not confirmation — the same rule as a
         judgment block written without admission (HJ-8); only the object differs. The read set names the
         object and the value that was written, so a later edit is a new generation and opens it again; the
         value she already confirmed or declined, seen again by a later session's close, is not asked again (R9 B3).
+        A (commitment, field) in ``held`` is not put to her: its value is recorded as not confirmed and not asked.
         ``rule`` holds rule_id, rule_version and purpose_version; ``summary(row)`` is the item's text."""
         registered = []
         with self.lock():
@@ -547,16 +549,20 @@ class Ledger:
                 issue_id = digest([subject, rule["purpose_version"]])
                 read_set = {f"commitment:{row['commitment_id']}": digest(row["after"]), "field": row["field"]}
                 state = states.get(issue_id)
-                if state and state["status"] in OPEN_STATUSES | {"resolved", "cancelled"} and state["read_digest"] == digest(read_set):
+                same = bool(state) and state["read_digest"] == digest(read_set)
+                aside = (row["commitment_id"], row["field"]) in held
+                if same and not (aside and state["status"] == "open"):
                     if state["status"] not in OPEN_STATUSES:
-                        row["answered"] = state["status"]  # close says so instead of asking again
+                        row["answered"] = NOT_ASKED if state["reason"] == NOT_ASKED else state["status"]  # close says so instead of asking again
                     continue  # the same value, unconfirmed, confirmed or declined: one requirement, not one per session
-                bound = binding(issue_id, (state or {}).get("generation", 0) + 1,
+                bound = binding(issue_id, (state or {}).get("generation", 0) + (not same),
                                 purpose_version=rule["purpose_version"], source_version_vector=digest(read_set))
-                self.transition(bound, "open", "opened" if state is None else "refreshed", requirement=None if issue_id in registry else {
+                if aside:
+                    row["answered"] = NOT_ASKED
+                self.transition(bound, "cancelled" if aside else "open", NOT_ASKED if aside else "opened" if state is None else "refreshed", requirement=None if issue_id in registry else {
                     **rule, "binding": subject, "commitment_id": row["commitment_id"], "kind": "maintenance",
-                    "executor": "human", "resolver": "human"}, summary=summary(row),
-                    read_set=read_set, cause="src", miss_status="not_applicable")
+                    "executor": "human", "resolver": "human"}, summary=state["summary"] if same else summary(row),
+                    read_set=read_set, cause="" if aside else "src", miss_status="not_applicable")
                 registered.append(issue_id)
         return registered
 
@@ -609,7 +615,7 @@ class Ledger:
                 decision = decisions.pop(payload["issue_id"], {})
                 state["decision"] = decision if decision.get("bindings") == bound else {}
                 state["history"] += 1
-                state["status"] = payload["to"]
+                state["status"], state["reason"] = payload["to"], payload.get("reason", "")
                 state["generation"] = bound.get("generation", state["generation"])
                 state["read_digest"] = bound.get("source_version_vector", state["read_digest"])
                 state["deferred_until"] = payload.get("until", "") if payload["to"] == "deferred" else ""

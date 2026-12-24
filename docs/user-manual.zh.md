@@ -235,7 +235,7 @@ python3 scripts/ros.py --root personal_vault admit --confirm j-baseline-split
 - **`--init` 说承诺清单已经存在**（`research-portfolio.md 已经存在；--init 只用于还没有承诺清单的文件夹`）。你以前建过库：直接改那一份，或者把它挪开再重建。
 - **`today` 出现「承诺清单问题」。** 每一行都写明是哪个字段、可以取哪些值，例如 `state「active」不是可用值（mainline, waiting, queued, conditional, closed, paused）`；卡片不在你写的路径上时，写的是 `source_path … 在这个文件夹里不存在`。照着改承诺清单即可，这项承诺不会悄悄从检查中消失。`python3 scripts/ros.py --root personal_vault rules --check` 报告同样的问题，一切就位时报告 `问题 0 条`。
 - **虚构承诺还在。** 它们还出现在「今日」或「待判断」下，说明两段虚构承诺还留在文件里。如果只出现在「待你回答的问题」下，写着「这条事项所指的判断已不在了」，说明你在替换之前运行过 `today`，那是虚构演示留下的记录：删掉 `personal_vault/06_active_context/work_state/`，再运行一次 `today`。只在还没确认过任何判断时这样做；这个文件夹以后还存着你的确认记录。
-- **多出几条「判断类字段……还没有确认」。** `today` 读过这项承诺之后，你又改了它的 `state`、`priority`、`question` 或 `responsibility`，比如为了改正承诺清单问题。`today` 跑过之后才加进清单的新承诺也一样，这四个字段各要确认一次。这几处都在 `close` 之后确认，做法见[附录 B](#手工改了承诺字段之后)。
+- **多出几条「判断类字段……还没有确认」。** `today` 读过这项承诺之后，你又改了它的 `responsibility`，或者改了你主责的承诺的 `state`、`priority` 或 `question`，比如为了改正承诺清单问题。这几处都在 `close` 之后确认，做法见[附录 B](#手工改了承诺字段之后)。
 - **`admit` 只打印了改动，没有写入。** 这个库还是只打印的设置：它建于 V1.9 之前，或是手工从演示库复制的。打开它的 `config/ros.json`，把 `runtime_scope` 改成 `"personal_vault"`，再运行一次。卡片和记录都不受影响。
 - **助手说它不能替你确认。** `admit --confirm`、`admit --reconfirm` 和 `decide … confirm` 只有你在自己的终端回答时才生效；由助手转述的只记为代理转述，这一条仍然开着。
 
@@ -490,7 +490,7 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
    cp 09_templates/basic/capsule.zh.md personal_vault/01_knowledge/capsules/thesis-ch2.md
    ```
 
-   这两页都写 `sensitivity: internal`。用助手走过首次上手的，这两页已经建好；新的方向照同样方式再加一份方向摘要；它有了自己的项目，就在承诺清单里照第 2 步的写法再加一项承诺。`today` 跑过之后才加的承诺，它的四个判断类字段各要确认一次，见[附录 B](#手工改了承诺字段之后)。助手每次先读它们：`plan_context.py` 会把它们列在任务文件前面。
+   这两页都写 `sensitivity: internal`。用助手走过首次上手的，这两页已经建好；新的方向照同样方式再加一份方向摘要；它有了自己的项目，就在承诺清单里照第 2 步的写法再加一项承诺。助手每次先读它们：`plan_context.py` 会把它们列在任务文件前面。
 
 3. **看一项任务该读哪些卡。** 把 `<任务>` 换成任务的名字，例如 `paper_writing`（写论文）；全部任务用 `python3 scripts/plan_context.py --list` 列出：
 
@@ -811,7 +811,7 @@ python3 scripts/ros.py --root personal_vault map
 | `lifecycle_phase` | `scoping`、`planned`、`experiment_preparation`、`production`、`gated_operation`、`writing`、`release_preparation`、`submitted`、`under_review`、`rebuttal`、`decision`、`revision`、`accepted`、`published`、`paused`、`completed` 之一。 |
 | `activation_trigger` | `lifecycle_phase` 取 `submitted`、`under_review` 或 `decision` 时还要写，即让这一项重新回到眼前的事件。 |
 
-`ros` 用不了的值会列在 `today` 输出的「承诺清单问题」一栏和 `ros rules --check` 里，这项承诺不会悄悄从检查中消失。`ros` 不读 `lifecycle_phase` 和 `activation_trigger`，阶段写错或缺少触发条件不会被标出。`question`、`judgments`、`responsibility`、`state` 和 `priority` 是判断类字段，手工改过之后要确认，做法见[附录 B](#附录-b替换一条判断以及改过承诺字段之后的确认)；`last_verified`、`current_stage`、`next_step` 这类事实不用确认。
+`ros` 用不了的值会列在 `today` 输出的「承诺清单问题」一栏和 `ros rules --check` 里，这项承诺不会悄悄从检查中消失。`ros` 不读 `lifecycle_phase` 和 `activation_trigger`，阶段写错或缺少触发条件不会被标出。`question`、`judgments`、`responsibility`、`state` 和 `priority` 是判断类字段，手工改过之后会留下记录，其中几种改动要你确认，做法见[附录 B](#附录-b替换一条判断以及改过承诺字段之后的确认)；`last_verified`、`current_stage`、`next_step` 这类事实不用确认。
 
 ### 入口命令
 
@@ -865,7 +865,9 @@ python3 scripts/plan_context.py first_run_onboarding --lang zh-CN
 
 ### 手工改了承诺字段之后
 
-手工改过的承诺字段要单独确认。`today` 读过这项承诺之后，你若改了 `state`、`priority`、`question`、`responsibility` 或 `judgments`，这次会话接下来的 `today` 和 `close` 都会把这次写入列为待确认的判断类字段，之后每次 `today` 也会列出。`today` 跑过之后才加进清单的新承诺也算：它的 `state`、`priority`、`question`、`responsibility` 四个字段各要确认一次。先运行 `close` 收尾，再在你自己的终端运行它打印的那一行，回答 `y`（下面的编号只是示例）：
+手工改过的判断类字段，`close` 都会列出，其中三种改动要你确认：任何承诺的 `responsibility`；你主责（`lead`）的承诺的 `state`，包括把它关闭；你主责、还在进行的承诺的 `question` 和 `priority`。确认之前，每次 `today` 都会列出它们。其余的只记录，不问你：第一次写下的值、协作承诺的状态和优先级、已暂停或关闭的承诺的问题和优先级，以及 `judgments` 一行（每条判断本来就单独确认）。只记录不等于你确认过，`ros context` 会写明哪些字段的现值没有经你确认，并给出编号；想确认时，运行 `ros decide <编号> confirm`。
+
+有要确认的，先运行 `close` 收尾，再在你自己的终端运行它打印的那一行，回答 `y`（下面的编号只是示例）：
 
 ```bash
 python3 scripts/ros.py --root personal_vault decide 1f43c540ed confirm
