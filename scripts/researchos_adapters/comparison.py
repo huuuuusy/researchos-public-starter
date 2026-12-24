@@ -79,7 +79,8 @@ def compare_sides(root: Path, snapshot, target: str, lang: str) -> tuple:
         groups["mixed" if mixed else "named" if on_sheet else "unnamed"].append(key)
     groups["unchanged"] = [name for name in names if not any(key == name or key.startswith(name + ".") for key in found)]
     slash, plus = (" / ", "+") if lang == "en" else ("／", "+")
-    shown = {key: f"{key} ({slash.join(plus.join(value if len(value) <= 40 else value[:18] + "…" + value[-18:] for value in side) for side in values)})" for key, values in found.items()}
+    short = lambda value: value if len(value) <= 40 else value[:18] + "…" + value[-18:]
+    shown = {key: f"{key} ({slash.join(plus.join(map(short, side)) for side in values)})" for key, values in found.items()}
     lines = [t(lang, "compare.head", n=len(found), sides=slash.join(label for label, _ in read))]
     lines += [t(lang, f"compare.{kind}", names=("; " if lang == "en" else "；").join(shown.get(key, key) for key in keys))
               for kind, keys in groups.items() if keys]
