@@ -442,7 +442,7 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
     return findings
 
 
-def _verified_age(commitment, today: date) -> tuple | None:
+def verified_age(commitment, today: date) -> tuple | None:
     """(last verified, age in days, limit) of a commitment; None when either field cannot be read."""
     try:
         verified = date.fromisoformat(commitment.get("last_verified"))
@@ -468,7 +468,7 @@ def _check_status(snapshot, config, rule, key, ledger_state, today):
     commitment = _commitment(snapshot, key)
     if not commitment:
         return UNKNOWN, "subject_absent", "subject_absent"
-    parsed = _verified_age(commitment, today)
+    parsed = verified_age(commitment, today)
     if parsed is None:
         return UNKNOWN, "last_verified or stale_after_days cannot be read", "unreadable_field"
     _, age, limit = parsed
@@ -487,7 +487,7 @@ def status_verify(snapshot, config, rule, ledger_state, today: date) -> list:
         if not _active(config, commitment) or _check_status(snapshot, config, rule, f"commitment:{commitment.id}",
                                                             ledger_state, today)[0] != UNMET:
             continue
-        verified, age, limit = _verified_age(commitment, today)
+        verified, age, limit = verified_age(commitment, today)
         changed = snapshot.changed_after(commitment.get("source_path"), verified) if age >= 0 else ""
         detail = (t(lang, "status.future", date=verified.isoformat()) if age < 0 else
                   t(lang, "status.source_changed", source=commitment.get("source_path"), date=changed) if changed

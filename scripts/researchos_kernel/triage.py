@@ -24,7 +24,7 @@ import re
 from datetime import date
 
 from .messages import t
-from .rules import _verified_age, awaiting_result, relayed_only
+from .rules import awaiting_result, relayed_only, verified_age
 
 INVESTED = "mainline"
 DEADLINE_SOON_DAYS = 7  # a deadline this close shows its day count on the Today line
@@ -115,16 +115,16 @@ def _date(commitment, key: str) -> date | None:
         return None
 
 
-def _priority(commitment) -> int:
+def priority_rank(commitment) -> int:
     """P0 < P1 < …; a priority without a P-number sorts last."""
     found = re.match(r"P(\d+)", commitment.get("priority"), re.IGNORECASE)
     return int(found.group(1)) if found else 10**3
 
 
-def _stale(commitment, today: date) -> bool:
+def is_stale(commitment, today: date) -> bool:
     """last_verified older than stale_after_days, unless a waiting item's target_date has not come; an
     unreadable field is a portfolio problem, reported there."""
-    parsed = _verified_age(commitment, today)
+    parsed = verified_age(commitment, today)
     return bool(parsed) and parsed[1] > parsed[2] and not awaiting_result(commitment, today)
 
 
@@ -143,7 +143,7 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
         if state == "closed":
             if items:
                 elsewhere.append({"commitment_id": cid, "commitment_title": commitment.title, "state": state, "items": items,
-                                  "deadline": "", "target_date": "", "_rank": _priority(commitment)})
+                                  "deadline": "", "target_date": "", "_rank": priority_rank(commitment)})
             continue
         deadline, target = _date(commitment, "deadline"), _date(commitment, "target_date")
         responsibility = commitment.get("responsibility").lower()
@@ -151,7 +151,7 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
         reasons = []
         if lead_mainline and not commitment.get("next_step"):
             reasons.append("no_next_step")
-        if lead_mainline and _stale(commitment, today):
+        if lead_mainline and is_stale(commitment, today):
             reasons.append("stale")
         if any(row["rule_id"] in JUDGMENT_RULES for row in items):
             reasons.append("judgment")
@@ -160,7 +160,7 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
                  "deadline": deadline.isoformat() if deadline else "",
                  "deadline_days": (deadline - today).days if deadline else None,
                  "target_date": target.isoformat() if target else "", "next_step": commitment.get("next_step"),
-                 "reasons": reasons, "items": items, "_rank": _priority(commitment)}
+                 "reasons": reasons, "items": items, "_rank": priority_rank(commitment)}
         if deadline and deadline <= today:  # a real event: it is in Today whatever else holds
             today_rows.append(group)
         elif reasons:

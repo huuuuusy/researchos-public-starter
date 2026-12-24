@@ -3939,12 +3939,12 @@ class RosKernelTest(unittest.TestCase):
         self.write("06_active_context/research-portfolio.md", PORTFOLIO.replace("target_date: continuous", f"target_date: {value}"))
 
     def beta_stale(self, today: date) -> bool:
-        from researchos_kernel.triage import _stale
+        from researchos_kernel.triage import is_stale
         result = self.boundary(today=today)
         open_now = any(state["status"] == "open" for issue, state in result.states["issues"].items()
                        if result.requirements[issue].get("binding") == "commitment:beta"
                        and result.requirements[issue].get("rule_id") == "status_verify")
-        self.assertEqual(open_now, _stale(result.snapshot.commitments["beta"], today), "规则与今日视图同口径")
+        self.assertEqual(open_now, is_stale(result.snapshot.commitments["beta"], today), "规则与今日视图同口径")
         return open_now
 
     def test_a_waiting_item_does_not_go_stale_before_its_target_date(self) -> None:
