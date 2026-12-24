@@ -8,7 +8,9 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 
 ## [Unreleased]
 
-Draft of V1.9. Your own vault writes the judgments you accept, judgments can say which earlier one they change, and what reaches the ledger or a card is checked more strictly. See the [V1.9 release notes](docs/releases/v1.9.0.md).
+## [1.9.0] - 2026-12-24
+
+Tagged `v1.9.0`. Your own vault writes the judgments you accept, judgments can say which earlier one they change, and what reaches the ledger or a card is checked more strictly. See the [V1.9 release notes](docs/releases/v1.9.0.md).
 
 ### Added
 

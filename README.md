@@ -100,7 +100,7 @@ The [documentation index](docs/README.md) lists the guides in the order a newcom
 
 ## Status
 
-This checkout is a draft of V1.9 and has not been released (see the [V1.9 release notes](docs/releases/v1.9.0.md) and the [changelog](CHANGELOG.md)). The latest release is `v1.8.0`, of 2026-12-20. The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
+This is V1.9, released as `v1.9.0` on 2026-12-24 (see the [V1.9 release notes](docs/releases/v1.9.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 

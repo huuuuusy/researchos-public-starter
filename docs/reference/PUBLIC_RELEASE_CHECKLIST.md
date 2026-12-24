@@ -26,7 +26,7 @@
 
 Before tagging a release:
 
-- [ ] Refresh the validation snapshot in `docs/releases/v1.0.0.md` and its Chinese counterpart against the final commit; do not reuse worktree counts or digests after a release-sensitive change.
+- [ ] Refresh the validation snapshot in `docs/releases/v<version>.md` and its Chinese counterpart against the final commit; do not reuse worktree counts or digests after a release-sensitive change.
 - [ ] On the final clean commit, run `python3 scripts/validate_release_metadata.py --release-date YYYY-MM-DD --expected-commit "$(git rev-parse HEAD)" --require-clean`; this binds final metadata, checked artifact digests, and release evidence to the exact ref without embedding a self-referential commit hash in generated files.
 - [ ] Confirm the GitHub description no longer names an obsolete version and add public-safe topics.
 - [ ] Record explicit maintainer decisions for the public project name, attribution, contact route, repository description/topics, and exact tag/Release.

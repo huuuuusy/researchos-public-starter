@@ -26,7 +26,7 @@
 
 打发布 tag 之前：
 
-- [ ] 根据最终 commit 刷新 `docs/releases/v1.0.0.md` 及其中文版本中的验证快照；发布敏感改动后不得沿用旧工作树的计数或摘要。
+- [ ] 根据最终 commit 刷新 `docs/releases/v<version>.md` 及其中文版本中的验证快照；发布敏感改动后不得沿用旧工作树的计数或摘要。
 - [ ] 在最终 clean commit 上运行 `python3 scripts/validate_release_metadata.py --release-date YYYY-MM-DD --expected-commit "$(git rev-parse HEAD)" --require-clean`；用外部参数把最终元数据、产物摘要与发布证据绑定到精确 ref，避免把 commit hash 自引用地写入生成文件。
 - [ ] 确认 GitHub description 不再使用陈旧版本名，并补充公开安全 topics。
 - [ ] 对公开项目名、署名、联系路线、仓库 description/topics 和确切 tag/Release 分别记录维护者明确决定。
