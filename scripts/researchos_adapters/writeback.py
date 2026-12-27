@@ -14,10 +14,10 @@ import re
 from datetime import date
 from pathlib import Path
 
-from researchos_kernel.judgments import SECTION, BasisRef, lost_line, parse_judgments, render_judgment, revisit_parts
+from researchos_kernel.judgments import SECTION, BasisRef, lost_line, parse_basis, parse_judgments, render_judgment, revisit_parts
 from researchos_kernel.messages import t
 
-from .markdown_repo import split_frontmatter, commitment_block_span
+from .markdown_repo import card_sections, commitment_block_span, split_frontmatter
 
 
 class WritebackError(ValueError):
@@ -39,6 +39,41 @@ def pin_basis(snapshot, basis: tuple, *, refresh: bool) -> tuple:
     if unresolved:
         raise WritebackError("unresolved basis: " + ", ".join(unresolved))
     return tuple(pinned)
+
+
+def basis_notes(root: Path, snapshot, judgment, opened: dict, lang: str) -> list:
+    """What to tell whoever registers a draft about its basis; said, not refused. A whole card can be the basis. A
+    draft written before its source moved looks the same as one written after, unless it carries the version it was
+    written from: without one, a card changed since the session opened (``opened``: card -> version) is named."""
+    notes = []
+    for item in parse_basis(judgment.fields.get("basis", "")):
+        ref = snapshot.resolve(item.ref)[0]
+        card = snapshot.nodes.get(ref.partition("#")[0])
+        if card and not item.version and opened.get(card.ref, card.basis_version) != card.basis_version:
+            notes.append(t(lang, "propose.basis_moved", ref=card.ref))
+        if sections := card_sections(root, ref):
+            notes.append(t(lang, "propose.whole_card", ref=ref, n=len(sections), some=("、" if lang == "zh-CN" else ", ").join(sections[:4])))
+    return notes
+
+
+def versions_seen(snapshot, judgment) -> dict:
+    """ref -> version of what a question about ``judgment`` is about: the block itself, each basis, the record a
+    revisit watches and the judgments it changes. Taken before the question is shown, because a section
+    (``card#heading``) is read from disk whenever it is resolved, so a snapshot kept until the answer would give
+    the newer text."""
+    if not judgment:
+        return {}
+    refs = [f"judgment:{item}" for item in (judgment.id, *judgment.changes[0]) if item in snapshot.judgments] \
+        + [item.ref for item in (*judgment.basis, judgment.revisit[1]) if item]
+    return {ref: snapshot.resolve(ref) for ref in refs}
+
+
+def refuse_moved(seen: dict, now, lang: str) -> None:
+    """Stop when something in ``seen`` changed while the question waited: an answer to one version does not pass
+    for the next."""
+    moved = [ref for ref, version in seen.items() if now.resolve(ref) != version]
+    if moved:
+        raise SystemExit(t(lang, "admit.moved", refs=", ".join(moved)))
 
 
 def _insert_into_card(text: str, block: str) -> str:
@@ -88,7 +123,7 @@ def plan_admit(root: Path, snapshot, *, target: str, judgment_id: str, fields: d
                            if str(lang).lower().startswith("en") else f"代理转述（{today.isoformat()}），待本人确认") if relayed \
         else fields.get("confirmed") or today.isoformat()
     if judgment_id in snapshot.judgments:
-        raise WritebackError(f"judgment id already exists: {judgment_id}")
+        raise WritebackError(t(lang, "judgment.id_taken", id=judgment_id))
     pinned = pin_basis(snapshot, basis, refresh=False)
     condition, record = revisit_parts(fields.get("revisit", ""))  # the record to watch is pinned like a basis
     if record:

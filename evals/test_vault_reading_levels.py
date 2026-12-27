@@ -153,6 +153,27 @@ class VaultReadingLevelsTest(unittest.TestCase):
         self.assertIn("Does A still beat B?", pack)
         self.assertNotIn("### Other", pack)
 
+    def test_chat_pack_says_which_judgments_wait_for_a_recheck(self) -> None:
+        card = self.vault / "01_knowledge" / "capsules" / "occlusion-tracking-capsule.md"
+        source = "01_knowledge/papers/example-benchmark.md"
+        block = lambda name, basis: f"\n> [!judgment] {name}\n> Conclusion: Keep {name}\n{basis}"
+        card.write_text(card.read_text(encoding="utf-8") + block("j-old", f"> Basis: {source}@00000000\n") + block("j-bare", ""), encoding="utf-8")
+        portfolio = self.vault / "06_active_context" / "research-portfolio.md"
+        portfolio.parent.mkdir(parents=True, exist_ok=True)
+        portfolio.write_text("---\ntitle: c\nsensitivity: internal\n---\n\n# c\n\n## Responsibility Items\n\n### Occlusion paper\n\n- id: occ\n"
+                             "- question: Does A still beat B?\n- source_path: 01_knowledge/capsules/occlusion-tracking-capsule.md\n"
+                             + block("j-gone", "> Basis: 01_knowledge/papers/no-such-card.md@00000000\n"), encoding="utf-8")
+        out = Path(self.tmp.name) / "pack.md"
+        before = {path: path.read_bytes() for path in self.vault.rglob("*") if path.is_file()}
+        for lang, stale, bare, gone in (("en", "[basis changed, awaiting recheck]", "[no basis registered]", "[a basis no longer resolves, a question for you]"),
+                                        ("zh-CN", "[依据已变，待复核]", "[依据未登记]", "[有依据已找不到，待你回答]")):
+            subprocess.run([sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard", "--lang", lang,
+                            "--vault", str(self.vault), "--pack", str(out)], capture_output=True, text=True, check=True)
+            pack = out.read_text(encoding="utf-8")
+            for marker, name in ((stale, "j-old"), (bare, "j-bare"), (gone, "j-gone")):
+                self.assertIn(f"{marker}\n> [!judgment] {name}\n", pack)
+        self.assertEqual(before, {path: path.read_bytes() for path in self.vault.rglob("*") if path.is_file()}, "the vault is only read")
+
     def test_an_empty_vault_falls_back_to_the_task_files(self) -> None:
         empty = Path(self.tmp.name) / "empty"
         empty.mkdir()

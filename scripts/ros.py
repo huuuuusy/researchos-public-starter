@@ -52,9 +52,9 @@ from researchos_adapters.change_view import (boundary_change_details as _boundar
                                              render_changes as _render_changes)
 from researchos_adapters.context_pack import build_context_pack, card_list, excluded_notes, pack_notes, terminal_channel  # noqa: E402
 from researchos_adapters.command_runner import commit_file  # noqa: E402
-from researchos_adapters.markdown_repo import build_snapshot, card_sections, load_config, portfolio_problems  # noqa: E402
-from researchos_adapters.writeback import (WritebackError, closed_episode, episode_state_of,  # noqa: E402
-                                          landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm)
+from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
+from researchos_adapters.writeback import (WritebackError, basis_notes, closed_episode, episode_state_of,  # noqa: E402
+                                          landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm, refuse_moved, versions_seen)
 from researchos_kernel import KERNEL_VERSION  # noqa: E402
 from researchos_kernel.boundary import (BUDGET_COMPONENTS, budget_problems, budget_spent,  # noqa: E402
                                        completion, declared_budget, exhausted, frozen_budget, ledger_for,
@@ -128,6 +128,7 @@ def session_snapshot(result, scope=None) -> dict:
     snapshot = result.snapshot
     return {
         "files": {ref: node.file_sha for ref, node in snapshot.nodes.items()},
+        "versions": {ref: node.basis_version for ref, node in snapshot.nodes.items()},  # what a basis pins (basis_notes)
         "judgments": {jid: j.block_hash for jid, j in snapshot.judgments.items()},
         "commitments": {cid: dict(c.fields) for cid, c in snapshot.commitments.items()},
         "scope": (scope or result.scope).to_dict() if (scope or result.scope) else {},
@@ -787,15 +788,14 @@ def cmd_propose(ctx: Context, args) -> int:
     waits = {cid: note.strip() for cid in created
              if (note := premise_text(ctx.boundary(), ctx.config, ctx.lang, ctx.today, Judgment.from_dict(stored[cid]["payload"]["judgment"])))}
     lines += [f"  ! {line}" for note in waits.values() for line in note.splitlines() if line]
-    for cid in created:  # said, not refused: a whole card can be the basis
-        for ref, _ in stored[cid]["payload"]["judgment"]["basis"]:
-            if sections := card_sections(ctx.root, ref):
-                lines.append("  ! " + t(ctx.lang, "propose.whole_card", ref=ref, n=len(sections),
-                                        some="、".join(sections[:4]) if ctx.lang == "zh-CN" else ", ".join(sections[:4])))
     bound = stored[created[0]]["payload"].get("session_id", "") if created else ""
+    opened = (_session_start(ctx, bound) or {}).get("versions", {}) if bound else {}
+    notes = [note for cid in created for note in
+             basis_notes(ctx.root, ctx.boundary().snapshot, Judgment.from_dict(stored[cid]["payload"]["judgment"]), opened, ctx.lang)]
+    lines += [f"  ! {note}" for note in notes]
     if created and not bound:
         lines.append("  ! " + t(ctx.lang, "propose.unbound"))
-    return emit(args, {"candidates": created, "session_id": bound, "premises": waits}, "\n".join(lines))
+    return emit(args, {"candidates": created, "session_id": bound, "premises": waits, "notes": notes}, "\n".join(lines))
 
 
 PROPOSE_EXECUTORS = ("session_agent", "script")
@@ -820,7 +820,7 @@ def _propose_judgments(ctx: Context, text: str, origin: str, target: str, *, exe
     ids = [judgment.id for judgment in found]
     for judgment in found:  # every block is checked before any is recorded: all or none
         if judgment.id in result.snapshot.judgments or ids.count(judgment.id) > 1:
-            raise SystemExit(f"judgment id already exists: {judgment.id}")
+            raise SystemExit(t(ctx.lang, "judgment.id_taken", id=judgment.id))
         earlier, whole = judgment.changes
         unknown = [item for item in earlier if item not in result.snapshot.judgments]
         if judgment.fields.get("changes") and (whole is None or not earlier or unknown):
@@ -1407,13 +1407,13 @@ def _block_to_write(ctx: Context, candidate: dict, snapshot) -> str:
 def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -> tuple:
     """Check, plan, write and record under the ledger lock, so two admissions cannot both land."""
     from researchos_kernel.judgments import Judgment
-    stored = ctx.ledger.candidates().get(candidate_id) or {}
-    object_id = stored.get("payload", {}).get("judgment", {}).get("id", candidate_id)
+    asked = Judgment.from_dict(_pending_candidate(ctx, candidate_id)["payload"]["judgment"])
+    seen, object_id = versions_seen(snapshot, asked), asked.id
     if ctx.runtime_scope != "public_starter" and not _CARD_CONFIRMED and terminal_channel()[0]:
         # the researcher is about to be asked; a review card has shown its blocks already
         sys.stderr.write(_block_to_write(ctx, _pending_candidate(ctx, candidate_id), snapshot) + "\n")
     elif not _CARD_CONFIRMED:  # a relay or the copy-only starter: no block is shown, the premise is still said
-        sys.stderr.write(premise_text(ctx.boundary(), ctx.config, ctx.lang, ctx.today, Judgment.from_dict(_pending_candidate(ctx, candidate_id)["payload"]["judgment"])))
+        sys.stderr.write(premise_text(ctx.boundary(), ctx.config, ctx.lang, ctx.today, asked))
     # The public starter only shows the planned change (copy fallback below), so it asks nothing first.
     channel = ("invoker_asserted", "copy_fallback") if ctx.runtime_scope == "public_starter" else \
         _decision_channel(ctx.lang, "admit_candidate", object_id, declinable=True)
@@ -1423,9 +1423,9 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
         stored = _pending_candidate(ctx, candidate_id)
         payload = stored.get("payload", {})
         judgment = Judgment.from_dict(payload["judgment"])
-        # The snapshot is older than her answer: another admission may have written this id since, on any card.
-        if judgment.id in build_snapshot(ctx.root, ctx.config)[0].judgments:
-            raise SystemExit(f"judgment id already exists: {judgment.id}")
+        # The snapshot is older than her answer: a basis may have moved, or another admission written this id, since.
+        now = build_snapshot(ctx.root, ctx.config)[0]
+        refuse_moved(seen, now, ctx.lang)
         if any(not item.version for item in judgment.basis):
             raise SystemExit("candidate has an unversioned basis; review current evidence and propose again")
         field_change = {}
@@ -1434,7 +1434,7 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
             cid = payload["target"].split(":", 1)[1]
             before = parse_portfolio((ctx.root / snapshot.portfolio_path).read_text(encoding="utf-8"))
         try:
-            relative, new_text, before_sha = plan_admit(ctx.root, snapshot, target=payload["target"], judgment_id=judgment.id,
+            relative, new_text, before_sha = plan_admit(ctx.root, now, target=payload["target"], judgment_id=judgment.id,
                                             fields=judgment.fields, basis=judgment.basis, today=ctx.today, lang=ctx.lang,
                                             relayed=channel[0] != "researcher_decision" and channel[1] != "copy_fallback")
         except WritebackError as error:
@@ -1496,7 +1496,7 @@ def _admit_by_source(ctx: Context, args) -> int:
             relayed.append(judgment_id)
             raise SystemExit(code)
         return json.loads(out.getvalue())["transaction_id"]
-    data, text = reconfirm_by_source(ctx.boundary(), ctx.ledger, args.reconfirm_source, args.except_ids, one, ctx.lang)
+    data, text = reconfirm_by_source(ctx.boundary(), ctx.ledger, args.reconfirm_source, args.except_ids, one, ctx.lang, lambda: ctx.boundary().snapshot)
     text = t(ctx.lang, "admit.source_needs_terminal", ids=", ".join(relayed)) if relayed else text  # the channel, not the sources
     return emit(args, data, text) if data["reconfirmed"] else emit(args, data, text) + 1
 
@@ -1566,8 +1566,7 @@ def cmd_admit(ctx: Context, args) -> int:
     if getattr(args, "reconfirm_source", ""):
         return _admit_by_source(ctx, args)
     result = ctx.boundary()
-    snapshot = result.snapshot
-    receipt: dict = {}
+    snapshot, receipt = result.snapshot, {}
     if args.said and not args.candidate:
         raise SystemExit(t(ctx.lang, "admit.said_unused"))
     if args.candidate:
@@ -1586,6 +1585,7 @@ def cmd_admit(ctx: Context, args) -> int:
     else:
         how = "confirm_existing_block" if args.confirm else "reconfirm_basis"
         judgment_id = args.confirm or args.reconfirm or args.history
+        seen = versions_seen(snapshot, snapshot.judgments.get(judgment_id))
         if args.reconfirm or args.history:
             # A reconfirm re-pins the basis of what was already accepted; it cannot promote a block.
             # An admitted judgment stays admitted; one only confirmed after the fact stays that; one
@@ -1637,8 +1637,8 @@ def cmd_admit(ctx: Context, args) -> int:
             return 1
         post_hoc = how in POST_HOC
         with ctx.ledger.lock():
-            decision = _record_decision(ctx, how, judgment_id, channel,
-                                        operation="retain_if_consistent" if post_hoc else "admit")
+            args.history or refuse_moved(seen, build_snapshot(ctx.root, ctx.config)[0], ctx.lang)
+            decision = _record_decision(ctx, how, judgment_id, channel, operation="retain_if_consistent" if post_hoc else "admit")
             if args.confirm and not relayed_only(judgment, result.states):
                 admission = initial_admission_state()  # not an admission: no decision axis is claimed
                 attempt = _attempt(ctx, decision, "confirmed_without_write", [judgment_id], transaction_id="")
@@ -1859,7 +1859,7 @@ def cmd_state(ctx: Context, args) -> int:
             "J": [{"id": j.id, "conclusion": j.conclusion, "path": j.path,
                    "admitted": j.block_hash in result.states["admitted_judgments"].get(j.id, set()),
                    "confirmed_post_hoc": j.block_hash in result.states.get("confirmed_judgments", {}).get(j.id, set()),
-                   **{name: judgment_status(snapshot, j, result.states) == name for name in ("stale", "unresolved", "historical", "premise")}}
+                   **{name: judgment_status(snapshot, j, result.states) == name for name in ("stale", "unresolved", "historical", "premise", "no_basis")}}
                   for j in judgments],
             "B": [{"id": r["short_id"], "summary": r["summary"]} for r in open_rows], "N": commitment.get("next_step")}
     L = ctx.lang
@@ -1868,7 +1868,7 @@ def cmd_state(ctx: Context, args) -> int:
     lines += [f"  · {ref}" for ref in evidence or [t(L, "none")]]
     lines += [t(L, "state.j")] + [f"  · {j['id']}: {j['conclusion']}" + (
         "" if j["admitted"] else t(L, "state.confirmed_post_hoc") if j["confirmed_post_hoc"] else t(L, "state.unadmitted"))
-                               + "".join("  " + t(L, f"context.{name}") for name in ("stale", "unresolved", "historical", "premise") if j[name])
+                               + "".join("  " + t(L, f"context.{name}") for name in ("stale", "unresolved", "historical", "premise", "no_basis") if j[name])
                                for j in data["J"]] + (["  " + t(L, "none")] if not data["J"] else [])
     lines += [t(L, "state.b")] + [f"  · [{b['id']}] {b['summary']}" for b in data["B"]] \
         + (["  " + t(L, "none")] if not data["B"] else [])

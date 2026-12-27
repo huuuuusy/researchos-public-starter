@@ -103,6 +103,6 @@ There is no need to assume that every study runs from hypothesis to experiment t
 
 - **It does not decide for anyone.** What a researcher says can set an assistant to work, but does not thereby become a lasting judgment. That still goes through `ros propose`, and the researcher confirms it in their own terminal.
 - **It does not guarantee a correct reading.** Taking a sentence apart relies on a model and can go wrong. The original words are always kept, unless the person withdraws them, and a wrong reading is corrected against them.
-- **It does not judge what is true.** Well-separated sentences show only who said what and what it rests on, and a complete comparison sheet shows only that the comparison is fair.
+- **It does not judge what is true.** Well-separated sentences show only who said what and what it rests on, and a complete comparison sheet shows only that the setup is stated; whether the comparison is fair still has to be checked.
 
 The grammar has been tried on only a small number of real instructions, with models doing both the taking apart and the assessment; no researcher has yet checked it independently. Whether it is more reliable than working without it remains to be tested. If working without it is just as reliable, this part of the design should go.

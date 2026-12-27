@@ -346,20 +346,22 @@ def card_items(text: str) -> list:
     return items
 
 
-def reconfirm_by_source(result, ledger, named: str, except_ids: str, reconfirm, lang: str) -> tuple:
+def reconfirm_by_source(result, ledger, named: str, except_ids: str, reconfirm, lang: str, current) -> tuple:
     """Reconfirm, through ``reconfirm(judgment_id)``, each judgment whose changed sources are all among
     ``named`` (comma-separated): the researcher has looked at each of them and says the judgments hold.
-    A refusal of one (edited since, unwritable) leaves it as it was; ``reconfirm`` returns its write's transaction
-    id. Returns (data, text)."""
+    A refusal of one (edited since, unwritable, or a named source that ``current()`` says has moved since this began)
+    leaves it as it was; ``reconfirm`` returns its write's transaction id. Returns (data, text)."""
     snapshot = result.snapshot
-    sources = {snapshot.resolve(part)[0] or part for part in re.split(r"\s*[,，]\s*", named) if part}
-    groups = open_groups(result, ledger)
-    rows = {judgment.id: stale for source in sources for judgment, stale in groups.get(source, [])}
+    seen = {ref or part: version for part in re.split(r"\s*[,，]\s*", named) if part for ref, version in [snapshot.resolve(part)]}
+    sources = set(seen)
+    rows = {judgment.id: stale for source, group in open_groups(result, ledger).items() if source in seen for judgment, stale in group}
     excluded = {part for part in re.split(r"[\s,，、]+", except_ids or "") if part}
     todo = sorted(jid for jid, stale in rows.items() if set(stale) <= sources and jid not in excluded)
     done, writes, skipped = [], [], sorted(jid for jid in rows if jid not in todo)
     for judgment_id in todo:
         try:
+            if any(current().resolve(ref)[1] != version for ref, version in seen.items()):
+                raise SystemExit("a named source changed since")
             writes.append((judgment_id, reconfirm(judgment_id)))
             done.append(judgment_id)
         except SystemExit:

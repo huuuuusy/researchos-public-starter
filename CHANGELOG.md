@@ -15,10 +15,12 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 - `ros context <card>` names the commitments the card belongs to.
 - `ros map` draws a layered time map from the records as they stand and opens it: judgments, commitments, cards and the sections they cite, their relations, and when each step was recorded. It changes nothing; sensitive cards are drawn only after the researcher answers in their own terminal, and private ones are only counted. `python3 scripts/ros_demo.py --map` draws one from four months of a fictional study, and `skills/time-map` tells an assistant how to open and explain it.
 - `ros propose` says when a basis is a whole card with several sections, and lists the sections it could name instead.
+- `ros propose` says when a card a draft rests on changed after the session opened and the draft does not name the version it was written from, so a draft agreed to before the change is not recorded as if it had been written after it. A draft that names an older version is still refused.
 - The research grammar, the system reference and Section 5.2 of the technical report say what a relation is: one record pointing to a version of another, written in the record that makes it.
 
 ### Changed
 
+- When a draft uses the id of an existing judgment, `ros` says how to change that judgment: a new id and a `Changes` line.
 - Fewer commitment fields ask for a confirmation. `ros` asks when responsibility changes, when the state of a commitment you lead changes, and when the question or priority of an active one you lead changes. A first value and every other change are recorded, listed by `ros close`, and named by `ros context` as not confirmed by you. In an existing vault, open items for changes `ros` no longer asks about are set aside at the next `ros today`; a first value that was already waiting may stay open until you confirm or cancel it.
 - `ros today` keeps every lead commitment in mainline under Today and says how many of its items wait on you; the items are listed once, under To decide.
 - When three or more items shown by `ros today` are handled the same way, their options are written once at the end instead of under each item.
@@ -26,6 +28,13 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 - `ros` reads its ledger once per command, which makes `ros today` faster on a large vault.
 - `ros recheck` finds the version a judgment rested on through a rename and any number of commits, lists the smallest change first, and says so when only spaces or uncounted fields differ.
 - Sensitivity has four levels: `public`, `internal`, `sensitive` and `private`. Documents labelled `public_safe` are now `public`, and the old labels `local_only`, `not_exportable` and `no-export` are read as `private` instead of `internal`.
+
+### Fixed
+
+- A judgment never leaves without its status. `ros context` on a whole card, the source cards it delivers with a commitment, and the paste-ready pack of `plan_context.py --pack` now put the status line of `ros context commitment:<id>` directly above each judgment block; the outline of a card that is too long lists the judgments that have one.
+- `ros admit` checks the basis again after the answer. If a source, a cited section or the judgment itself changed while the question waited, it records and writes nothing, names what changed and asks for a fresh look. An edit elsewhere is kept, as before.
+- A judgment without a basis can still be saved; `ros state` and `ros context` now mark it `[no basis registered]`.
+- The manual and `AGENTS.md` said that a commitment's version includes its dates and next step; it leaves them out. The guides also no longer say that a complete comparison sheet shows a comparison to be fair, and Appendix B of the technical report says which outputs of `ros context` mark judgments in 1.9.0.
 
 ## [1.9.0] - 2026-12-24
 

@@ -5254,6 +5254,28 @@ class R10LosslessParsingTest(RosKernelTest):
             text = self.run_ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.CARD, lang="zh-CN", json_out=False)[1]
             self.assertEqual("Data、Method" in text, told, text)
 
+    def test_a_draft_that_may_predate_a_change_to_its_basis_is_told(self) -> None:
+        def register(name: str, ref: str, expect=0) -> str:
+            self.write("draft.md", f"> [!judgment] {name}\n> 结论：It holds\n> 依据：{ref}\n")
+            return self.run_ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.ALPHA, lang="en", json_out=False, expect=expect)[0 if expect else 1]
+        self.ros("today")
+        old = self.boundary().snapshot.resolve(self.ALPHA)[1][:8]
+        self.assertNotIn("changed after this session opened", register("j-m1", self.ALPHA))
+        self.ros("admit", self.propose_draft(self.DRAFT, target=self.ALPHA), answer="y")
+        self.assertNotIn("changed after this session opened", register("j-m2", self.ALPHA), "写进卡里的判断不算来源改动")
+        self.append_alpha("The result was corrected.\n")
+        self.assertIn("changed after this session opened", register("j-m3", self.ALPHA))
+        self.assertIn("basis version changed", register("j-m4", f"{self.ALPHA}@{old}", expect=SystemExit))
+        now = self.boundary().snapshot.resolve(self.ALPHA)[1][:8]
+        self.assertNotIn("changed after this session opened", register("j-m5", f"{self.ALPHA}@{now}"), "写明了看的是哪一版")
+
+    def test_a_taken_judgment_id_says_how_to_change_that_judgment(self) -> None:
+        self.ros("admit", self.propose_draft(self.DRAFT), answer="y")
+        for lang, line in (("en", "Changes: j-beta-next · all or part"), ("zh-CN", "改了：j-beta-next · 全部 或 一处")):
+            message = self.run_ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.CARD, lang=lang, expect=SystemExit)[0]
+            self.assertIn("judgment id already exists", message)
+            self.assertIn(line, message)
+
     def test_the_map_shows_sensitive_cards_only_after_the_answer_and_then_deletes_the_page(self) -> None:
         from unittest import mock
         self.map_records()
@@ -5412,6 +5434,150 @@ class R10LosslessParsingTest(RosKernelTest):
         self.write("01_knowledge/papers/j.md", path.read_text(encoding="utf-8"))
         self.assertRegex(json.loads(self.run_ros("context", "commitment:alpha", lang="zh-CN")[1])["pack"], r"\[仅作历史\]\n> \[!judgment\] j-alpha-scope")
         self.assertTrue(self.ros("state", "alpha")["J"][0]["historical"])
+
+    # -- a judgment is never handed out without its status; an answer holds only for the version it was given on (12-27) --
+    BLOCKS = {"stale": "j-old", "": "j-now", "no_basis": "j-bare", "historical": "j-past"}
+
+    def judged_card(self, tail: str = "") -> str:
+        """One internal card whose four judgments are changed, current, without a basis and kept as history."""
+        old = self.boundary().snapshot.resolve(self.ALPHA)[1][:8]
+        self.append_alpha("Evidence v2\n")
+        now = self.boundary().snapshot.resolve(self.ALPHA)[1][:8]
+        rows = {"j-old": f"> 依据：{self.ALPHA}@{old}\n", "j-now": f"> 依据：{self.ALPHA}@{now}\n", "j-bare": "",
+                "j-past": f"> 依据：{self.ALPHA}@{old}\n> 状态：历史\n"}
+        self.write(self.NOTES, "---\ntitle: Notes\nsensitivity: internal\n---\n# Notes\n\n## Agent Summary\n\nShort.\n\n## Judgments\n\n"
+                   + "\n".join(f"> [!judgment] {name}\n> 结论：Keep {name}\n{rest}> 承诺：alpha\n" for name, rest in rows.items()) + tail)
+        return self.NOTES
+
+    def test_a_whole_card_carries_the_status_of_every_judgment_in_it(self) -> None:
+        card = self.judged_card("\n```\n> [!judgment] j-example\n> 结论：only an example\n```\n")
+        for lang in ("zh-CN", "en"):
+            for target in (card, "commitment:alpha"):
+                with self.subTest(lang=lang, target=target):
+                    pack = json.loads(self.run_ros("context", target, lang=lang)[1])["pack"]
+                    lines = pack.splitlines()
+                    for status, name in self.BLOCKS.items():
+                        above = lines[lines.index(f"> [!judgment] {name}") - 1]
+                        self.assertEqual(above if status else above.startswith("["), ros.t(lang, f"context.{status}") if status else False)
+                    if target == card:
+                        self.assertFalse(lines[lines.index("> [!judgment] j-example") - 1].startswith("["), "代码块里的例子不是判断")
+        self.assertNotIn("[依据", (self.tmp / card).read_text(encoding="utf-8"), "只标在交出去的文本上，不写进卡片")
+
+    def test_a_source_card_delivered_for_a_commitment_marks_the_judgments_of_others(self) -> None:
+        old = self.boundary().snapshot.resolve(self.ALPHA)[1][:8]
+        self.write(self.CARD, f"---\ntitle: Beta\nsensitivity: internal\n---\n# Beta\n\n> [!judgment] j-other\n> 结论：x\n> 依据：{self.ALPHA}@{old}\n")
+        self.confirmed_judgment("j-mine", self.CARD)
+        self.label_internal(self.NOTES)
+        self.append_alpha()
+        pack = json.loads(self.run_ros("context", "commitment:alpha", lang="zh-CN")[1])["pack"]
+        self.assertIn("[依据已变，待复核]\n> [!judgment] j-other", pack)
+
+    def test_a_card_over_the_limit_still_names_the_judgments_with_a_status(self) -> None:
+        card = self.judged_card("\n## Notes\n\n" + "long text\n" * 400)
+        self.edit_config(context={"max_chars": 2000})
+        said = json.loads(self.run_ros("context", card, lang="en")[1])
+        self.assertEqual(said["delivered"], [f"outline:{card}"])
+        for status, name in self.BLOCKS.items():
+            self.assertEqual(f"- {ros.t('en', f'context.{status}')} {name}" in said["pack"] if status else name in said["pack"], bool(status))
+        self.edit_config(context={"max_chars": 700})  # a trim keeps or drops a block together with its status
+        pack = json.loads(self.run_ros("context", "commitment:alpha", lang="en")[1])["pack"]
+        self.assertEqual("> [!judgment] j-old" in pack, "[basis changed, awaiting recheck]" in pack)
+
+    def test_a_judgment_without_a_basis_is_saved_and_says_so(self) -> None:
+        candidate = self.propose_draft("> [!judgment] j-bare\n> 结论：Keep it small\n> 承诺：alpha\n", target=self.CARD)
+        self.label_internal(self.CARD)
+        self.ros("admit", candidate, answer="y")
+        row, = [j for j in self.ros("state", "alpha")["J"] if j["id"] == "j-bare"]
+        self.assertEqual((row["no_basis"], row["stale"], row["admitted"]), (True, False, True))
+        self.assertIn("j-bare: Keep it small  [no basis registered]", self.run_ros("state", "alpha", json_out=False, lang="en")[1])
+        pack = json.loads(self.run_ros("context", "commitment:alpha", lang="zh-CN")[1])["pack"]
+        self.assertIn("[依据未登记]\n> [!judgment] j-bare", pack)
+
+    def test_a_basis_that_moves_while_the_admission_waits_admits_nothing(self) -> None:
+        draft = f"> [!judgment] j-wait\n> 结论：Method A transfers\n> 依据：{self.ALPHA}\n"
+        candidate = self.propose_draft(draft)
+        before = (self.tmp / self.CARD).read_bytes()
+        said = self.during(self.append_alpha, "--lang", "en", "admit", candidate, expect=SystemExit)[0]
+        self.assertIn(self.ALPHA, said)
+        self.assertIn("nothing was recorded", said)
+        self.assertEqual((self.tmp / self.CARD).read_bytes(), before)
+        self.assertEqual(self.boundary().states["admitted_judgments"].get("j-wait", set()), set())
+        self.assertFalse([r for r in self.ledger().trajectory() if r["kind"] == "decision" and r["payload"].get("detail", {}).get("object_id") == "j-wait"
+                          and r["payload"].get("permission_state") == "researcher_decision"])
+        self.assertIn("basis version changed", self.refusal("admit", candidate, answer="y"), "旧候选不能再准入")
+        again = self.propose_draft(draft)  # proposed again it names the new version, and is shown before it is asked
+        now = build_snapshot(self.tmp, self.config())[0].resolve(self.ALPHA)[1][:8]
+        self.assertIn(f"@{now}", self.run_ros("admit", again, answer="y")[2])
+        self.assertIn("j-wait", (self.tmp / self.CARD).read_text(encoding="utf-8"))
+
+    def test_an_edit_elsewhere_in_the_target_while_the_admission_waits_is_kept(self) -> None:
+        candidate = self.propose_draft(f"> [!judgment] j-wait\n> 结论：Method A transfers\n> 依据：{self.ALPHA}\n")
+        self.during(lambda: self.write(self.CARD, (self.tmp / self.CARD).read_text(encoding="utf-8") + "Another note\n"), "admit", candidate)
+        text = (self.tmp / self.CARD).read_text(encoding="utf-8")
+        self.assertIn("Another note", text)
+        self.assertIn("j-wait", text)
+
+    def test_a_basis_that_moves_while_a_confirmation_waits_confirms_nothing(self) -> None:
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.append_alpha()
+        before = (self.tmp / self.NOTES).read_bytes()
+        said = self.during(lambda: self.append_alpha("Evidence reversed again\n"), "admit", "--reconfirm", "j1", expect=SystemExit)[0]
+        self.assertIn(self.ALPHA, said)
+        self.assertEqual((self.tmp / self.NOTES).read_bytes(), before)
+        self.assertIn("basis_recheck", self.open_rules(self.boundary()), "复核项仍开着")
+        self.assertIn("Evidence reversed again", self.run_ros("recheck", json_out=False)[1], "重看时看得到这次的改动")
+        self.ros("admit", "--reconfirm", "j1", answer="y")
+        self.assertNotIn("basis_recheck", self.open_rules(self.boundary()))
+        self.add_alpha_judgment()  # a hand-written block, confirmed after the fact
+        for change in (self.append_alpha, lambda: self.write(self.NOTES, (self.tmp / self.NOTES).read_text(encoding="utf-8").replace("Do not extend", "Extend"))):
+            self.add_alpha_judgment()
+            self.during(change, "admit", "--confirm", "j-alpha-scope", expect=SystemExit)
+            self.assertEqual(self.boundary().states.get("confirmed_judgments", {}).get("j-alpha-scope", set()), set())
+        self.add_alpha_judgment()
+        self.ros("admit", "--confirm", "j-alpha-scope", answer="y")
+
+    def test_a_named_source_that_moves_between_two_answers_stops_the_rest(self) -> None:
+        from unittest import mock
+        self.confirmed_judgment("j1", self.ALPHA)
+        self.confirmed_judgment("j2", self.ALPHA)
+        self.append_alpha()
+        original = ros.cmd_admit
+
+        def then_edit(ctx, args):
+            code = original(ctx, args)
+            if getattr(args, "reconfirm", "") == "j1":
+                self.append_alpha("Evidence reversed again\n")
+                ctx.refresh()
+            return code
+        with mock.patch.object(ros, "cmd_admit", then_edit):
+            done = self.ros("admit", "--reconfirm-source", self.ALPHA, answer="y\ny\n")
+        self.assertEqual((done["reconfirmed"], done["skipped"]), (["j1"], ["j2"]))
+
+    def test_a_section_basis_is_held_at_the_version_the_question_was_about(self) -> None:
+        """A section is read from disk each time it is resolved, so the version asked about is taken before the question."""
+        beta = lambda limits, other: self.write(self.CARD, f"---\ntitle: Beta\n---\n# Beta\n\n## Limits\n{limits}\n\n## Log\n{other}\n")
+        section, by_source = f"{self.CARD}#Limits", ("--reconfirm-source", self.ALPHA)
+        for argv, name in ((("--reconfirm", "one"), "one"), (by_source, "by-source"), (("--reconfirm-source", section), "section-named")):
+            beta("Original", "a")
+            self.write(self.ALPHA, "---\ntitle: Alpha\nid: alpha-project\n---\n# Alpha\nEvidence v1\n")
+            (self.tmp / self.NOTES).unlink(missing_ok=True)
+            self.confirmed_judgment(name, f"{self.ALPHA} · {section}")
+            beta("Read once", "a") if "#" in argv[1] else self.append_alpha()
+            before = (self.tmp / self.NOTES).read_bytes()
+            with self.subTest(name, change="the same section"):
+                self.during(lambda: beta("Reversed", "a"), "admit", *argv, expect=1 if "source" in argv[0] else SystemExit)
+                self.assertEqual((self.tmp / self.NOTES).read_bytes(), before)
+            beta("Read once" if "#" in argv[1] else "Original", "a")
+            with self.subTest(name, change="another section"):
+                self.during(lambda: beta("Read once" if "#" in argv[1] else "Original", "b"), "admit", *argv)
+                self.assertNotEqual((self.tmp / self.NOTES).read_bytes(), before)
+                self.assertEqual(self.recheck_ids(), {})
+        for limits, refused in (("Reversed", True), ("Original", False)):
+            beta("Original", "a")
+            candidate = self.propose_draft(f"> [!judgment] j-{limits.lower()}\n> 结论：x\n> 依据：{section}\n", target="commitment:alpha")
+            with self.subTest("admission", change=limits):
+                said = self.during(lambda: beta(limits, "b"), "admit", candidate, expect=SystemExit if refused else 0)
+                self.assertEqual("Limits" in str(said[0]) or "limits" in str(said[0]), refused)
 
     # -- six code errors found by the 12-23 audit ------------------------------------------------
     def propose_draft(self, text: str, target: str = "", name: str = "draft.md") -> str:

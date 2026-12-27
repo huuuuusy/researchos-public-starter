@@ -68,25 +68,31 @@ def write_chat_pack(payload: dict[str, object], vault: Path, out: Path, language
     Only cards `ros context` would hand over without a terminal confirmation (public, internal) go in,
     with the task's workflow; sensitive, private and unlabeled cards are named as left out. The file
     goes outside the repository or under the git-ignored vault, never into tracked files."""
-    from researchos_adapters.context_pack import DELIVERABLE
+    from researchos_adapters.context_pack import DELIVERABLE, with_status
+    from researchos_adapters.markdown_repo import build_snapshot, load_config
+    from researchos_kernel.boundary import ledger_for
     zh = language == "zh-CN"
     target = out.resolve()
     if target.is_relative_to(ROOT) and not target.is_relative_to((ROOT / "personal_vault").resolve()):
         raise SystemExit("--pack 只能写到本仓库之外，或写在 personal_vault/ 下（Git 忽略）" if zh else
                          "--pack must write outside this repository or under personal_vault/ (git-ignored)")
+    relative = lambda card: Path(card).resolve().relative_to(vault.resolve()).as_posix()
     entry = payload["vault_entry"]
     cards = [path for path in [*payload["read_now"], *entry.get("named_cards", [])]
              if Path(path).resolve().is_relative_to(vault.resolve()) and Path(path).is_file()]
     workflows = [path for path in payload["read_now"] if str(path).startswith("05_workflows/") and (ROOT / path).is_file()]
+    # A vault without its own config is read by this repository's; the ledger is only read, no boundary runs.
+    config = {**load_config(ROOT), **(load_config(vault) if (vault / "config" / "ros.json").is_file() else {})}
+    snapshot, states = build_snapshot(vault, config)[0], ledger_for(vault, config).derive_states()
+    marked = lambda path: with_status(path.read_text(encoding="utf-8"), relative(path), snapshot, states, language)[0]
     labels = {"sensitive": "敏感", "private": "私密", "unlabeled": "没有标签"} if zh else {}
     kept, left_out = [], []
     for card in dict.fromkeys(cards):
-        text = Path(card).read_text(encoding="utf-8")
+        text = marked(Path(card))
         label = next((line.split(":", 1)[1].strip().lower() for line in text.split("\n---\n", 1)[0].splitlines()
                       if line.startswith("sensitivity:")), "") or "unlabeled"
         body = text.split("\n---\n", 1)[1] if text.startswith("---\n") and "\n---\n" in text else text
         (kept if label in DELIVERABLE else left_out).append((card, labels.get(label, label), body.strip()))
-    relative = lambda card: Path(card).resolve().relative_to(vault.resolve()).as_posix()
     head = (f"# 我的研究卡片：{payload['name']}\n\n"
             "下面是我自己写的几张研究卡片，请先读一遍，之后回答我时以它们为准。"
             "卡片里提到的文件路径在我的电脑上，你看不到；需要哪一份，请直接问我，我再上传或粘贴。"
@@ -102,7 +108,7 @@ def write_chat_pack(payload: dict[str, object], vault: Path, out: Path, language
     body = "".join(f"\n---\n\n{text}\n" for _, _, text in kept)
     # The commitments these cards belong to, with their questions, next steps and judgments.
     portfolio = vault / "06_active_context" / "research-portfolio.md"
-    portfolio_text = portfolio.read_text(encoding="utf-8") if portfolio.is_file() else ""
+    portfolio_text = marked(portfolio) if portfolio.is_file() else ""
     portfolio_label = next((line.split(":", 1)[1].strip().lower() for line in portfolio_text.split("\n---\n", 1)[0].splitlines()
                             if line.startswith("sensitivity:")), "")
     sources = {f"- source_path: {relative(card)}" for card, _, _ in kept}

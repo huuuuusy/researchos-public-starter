@@ -223,10 +223,13 @@ def _edge_parts(snapshot, rest: str) -> tuple:
 def judgment_status(snapshot, judgment, ledger_state=None) -> str:
     """"historical" (kept as history, not re-checked), "stale" (a basis changed or was never pinned, so it
     awaits a recheck — the same test ``basis_groups`` uses to open one), "unresolved" (a basis no longer
-    resolves, e.g. its card was deleted: a question for the researcher, R11 Q1-04) or "". Given the ledger's
+    resolves, e.g. its card was deleted: a question for the researcher, R11 Q1-04), "no_basis" (it names none, so
+    nothing can say when it stops holding; it may still be saved) or "". Given the ledger's
     states, "premise" when a judgment it rests on is not established now, so it does not hold yet either."""
     if judgment.historical:
         return "historical"
+    if not judgment.basis:
+        return "no_basis"
     states = {state for *_, state in _basis_rows(snapshot, judgment)}
     if states & {"changed", "unpinned"}:
         return "stale"

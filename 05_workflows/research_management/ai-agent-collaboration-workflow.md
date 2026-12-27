@@ -75,7 +75,7 @@ Before running an experiment, or setting several results side by side, add a sec
 
 When results come back, the first sentence says whether they support, partly support or do not support the prediction; then come the numbers, with their denominators. Write why it happened as several possible explanations, with the test that would tell them apart.
 
-A complete sheet shows only that the comparison is fair, not that the conclusion holds. A quick look that supports no conclusion does not need one.
+A complete sheet shows only that the setup is stated; whether the comparison is fair, and whether the conclusion holds, still have to be checked. A quick look that supports no conclusion does not need one.
 
 ## 4. Handing over
 

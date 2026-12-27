@@ -18,6 +18,7 @@ import uuid
 from pathlib import Path
 
 from researchos_kernel.context_receipt import AXIS_STATES, CONTEXT_RECEIPT_SCHEMA_ID, normalize_context_receipt
+from researchos_kernel.judgments import parse_judgments
 from researchos_kernel.messages import t
 from researchos_kernel.rules import judgment_status
 
@@ -71,6 +72,18 @@ def pack_notes(lang: str, delivered: list) -> str:
     return "".join(lines)
 
 
+def with_status(text: str, path: str, snapshot, states: dict, lang: str) -> tuple:
+    """(``text`` with the status of each judgment block on the line above it, the same statuses as a list).
+    The line sits in the text it is about, so whatever trims or drops the block takes its status along."""
+    lines, said = text.splitlines(), []
+    for judgment in reversed(parse_judgments(text, path)[0]):
+        status = judgment_status(snapshot, judgment, states)
+        if status:
+            lines.insert(judgment.line - 1, t(lang, f"context.{status}"))
+            said.insert(0, f"- {t(lang, f'context.{status}')} {judgment.id}")
+    return ("\n".join(lines) + "\n" if said else text), said
+
+
 def headings(text: str) -> list:
     """(line index, level, key, heading) of every heading outside a code fence."""
     found, in_fence = [], False
@@ -83,9 +96,9 @@ def headings(text: str) -> list:
     return found
 
 
-def outline(text: str, title: str, where: str, limit: int, lang: str) -> str:
-    """A card too long for the limit by itself: its header, its Agent Summary and its second-level headings
-    with their sizes, so the reader can ask for one section (`ros context <card>#<heading>`)."""
+def outline(text: str, title: str, where: str, limit: int, lang: str, said: list) -> str:
+    """A card too long for the limit by itself: its header, its Agent Summary, its second-level headings
+    with their sizes and the judgments that carry a status (``said``), so the reader can ask for one section (`ros context <card>#<heading>`)."""
     lines, found = text.splitlines(), headings(text)
     end = text.find("\n---", 3) if text.startswith("---") else -1
     keys = [key for _, level, key, _ in found if level == 2]
@@ -98,7 +111,7 @@ def outline(text: str, title: str, where: str, limit: int, lang: str) -> str:
     summary = section_text(text, "Agent Summary")
     return "\n".join(part for part in (
         f"# {title}{where} " + t(lang, "context.outline.head", chars=len(text), limit=limit),
-        text[:end + 4] if end != -1 else "", summary or "", t(lang, "context.outline.toc"), *toc) if part)
+        text[:end + 4] if end != -1 else "", summary or "", t(lang, "context.outline.toc"), *toc, *said) if part)
 
 
 def card_list(snapshot, kind: str, lang: str) -> tuple:
@@ -232,10 +245,11 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
             continue
         body = (root / node.path).read_text(encoding="utf-8")
         where = heading.format(f"{node.path}@{node.basis_version[:8]}")
-        cards.append(("node", resolved, node.title, node.sensitivity, f"# {node.title}{where}\n{body}"))
+        marked, said = with_status(body, node.path, snapshot, result.states, lang)
+        cards.append(("node", resolved, node.title, node.sensitivity, f"# {node.title}{where}\n{marked}"))
         if len(cards[-1][4]) > limit:  # never fits: it stays a not-delivered row, its outline is offered instead
             cards.append(("outline", f"outline:{resolved}", node.title, node.sensitivity,
-                          outline(body, node.title, where, limit, lang)))
+                          outline(body, node.title, where, limit, lang, said)))
     cards += sections  # after the whole cards, so a section of a card already delivered is skipped below
     sources = cards + blocks  # the cards a judgment rests on come before the judgments
     dropped = [ref for _, ref, *_ in sources[20:]]  # one receipt records at most 20 sources
