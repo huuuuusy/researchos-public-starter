@@ -84,7 +84,8 @@ def binding(issue_id: str = "", generation: int = 0, attempt_id: str = "", rule_
 
 # Requirements the kernel registers itself, closed by a decision and not by a rule's check: the previous spec that
 # cannot be recomputed (D5), a judgment-class field (HJ-12) and a rule file written without admission.
-SELF_REGISTERED = ("spec:", "field:", "rule:")
+CONFIRMABLE = ("field:", "rule:", "access:")  # a direct write the researcher confirms by saying so (`ros decide … confirm`)
+SELF_REGISTERED = ("spec:", *CONFIRMABLE)
 
 
 def held_by_date(state: dict, today: date) -> bool:
@@ -112,6 +113,10 @@ def requirement_binding(issue_id: str, state: dict, registration: dict) -> dict:
     """The binding of a requirement's current generation, as its state and registration record it."""
     return binding(issue_id, state["generation"], rule_version=registration.get("rule_version", ""),
                    purpose_version=registration.get("purpose_version", ""), source_version_vector=state["read_digest"])
+
+
+class IncompleteLedger(ValueError):
+    """A known missing ledger component must be restored before another boundary."""
 
 
 class Ledger:
@@ -145,9 +150,7 @@ class Ledger:
 
     @staticmethod
     def _lines(path: Path) -> list:
-        """The finished lines of an append-only JSON file, as bytes. Rows end at a newline byte and nowhere else: a
-        title may hold U+2028 or U+0085, which `str.splitlines` would also cut at. Bytes after the last newline are an
-        interrupted append, not a row (`_drop_torn_tail` cuts them before the next one)."""
+        """Split on LF only, preserving Unicode separators. Ignore a torn tail until the next append."""
         try:
             return path.read_bytes().split(b"\n")[:-1]
         except FileNotFoundError:
@@ -393,25 +396,81 @@ class Ledger:
     def read_cursor(self) -> dict:
         # A damaged ledger stops here, before the boundary appends anything it could not then save a cursor for.
         cursor = dict(self.read_ledger()["observation_cursors"].get(CURSOR_KEY) or {})
+        self._refuse_half_a_ledger(cursor)
         try:
             cache = json.loads(self.cache_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            cache = {}
-        if cache.get("digest") == cursor.get("digest"):
-            cursor.update(versions=cache.get("versions", {}), cache=cache.get("cache"), spec=cache.get("spec"))
-        return cursor  # a missing or mismatched cache only costs a full rescan
+            if self._cache_fits(cache, cursor.get("digest")):
+                cursor.update(versions=cache["versions"], cache=cache.get("cache"), spec=cache.get("spec"))
+        except (OSError, ValueError, TypeError, KeyError):
+            pass
+        return cursor  # a missing, damaged or mismatched cache only costs a full rescan
+
+    @staticmethod
+    def _cache_fits(cache, expected) -> bool:
+        """Whether the cache belongs to the cursor and has the shape its readers rely on. May raise on a damaged one."""
+        if not isinstance(cache, dict) or not expected or cache.get("digest") != expected:
+            return False
+        snapshot, spec = ({} if cache.get(key) is None else cache[key] for key in ("cache", "spec"))
+        if not all(isinstance(part, dict) for part in (cache.get("versions"), snapshot, spec)):
+            return False
+        if spec:
+            date.fromisoformat(spec["at"])
+        files, lists = snapshot.get("files", {}), [spec.get(key, []) for key in ("evaluated", "members", "covered", "unattributed")]
+        return (digest(cache["versions"]) == expected
+                and isinstance(files, dict) and all(isinstance(row, dict) for row in files.values())
+                and all(isinstance(spec.get(key, {}), dict) for key in ("rules", "sources", "owners"))
+                and all(isinstance(rows, list) and all(isinstance(item, str) for item in rows) for rows in lists))
+
+    def _refuse_half_a_ledger(self, cursor: dict) -> None:
+        """Reject proven loss. A first scan interrupted before saving its cursor must still replay."""
+        if cursor and not self.records():
+            lost, kept = self.records_path, self.path
+        elif not self.path.exists() and self._cursor_was_saved():
+            lost, kept = self.path, self.records_path
+        else:
+            return self._refuse_lost_rows(cursor)
+        raise IncompleteLedger(f"{lost.name} is missing or empty, but {kept.name} shows that it held records. Boundary stopped. "
+                         f"Restore the matching {lost.name} beside {kept.name} before retrying. Do not create an empty file.")
+
+    def _refuse_lost_rows(self, cursor: dict) -> None:
+        """Only completed rows count. Old cursors without a count establish no lower bound."""
+        least, held = cursor.get("records", 0), len(self.records())
+        if not isinstance(least, int) or isinstance(least, bool):
+            raise ValueError(f"{self.path.name}: invalid record count in {CURSOR_KEY}")
+        if held < least:
+            raise IncompleteLedger(f"{self.records_path.name} holds {held} records, but {self.path.name} was saved when it held {least}. "
+                             f"Boundary stopped. Restore the matching {self.records_path.name} beside {self.path.name} before retrying.")
+
+    def refuse_incomplete(self) -> None:
+        """Stop a command before its first record when the ledger has certainly lost some: what it appended would hide it."""
+        self._refuse_half_a_ledger(self.read_ledger()["observation_cursors"].get(CURSOR_KEY) or {})
+
+    def _cursor_was_saved(self) -> bool:
+        """Look for a session, delivered context or observation that required an earlier saved cursor."""
+        for row in self.records():
+            detail = row.get("detail") or (row.get("payload") or {}).get("detail") or {}
+            if row.get("collection") == "decision_points" and row.get("context_id"):
+                return True
+            if row.get("kind") == "decision" and detail.get("action") == "context_delivered":
+                return True
+            if row.get("collection") == "observations" and (
+                    detail.get("removed") or detail.get("added", row.get("state_count", 0)) < row.get("state_count", 0)):
+                return True
+        return False
 
     def write_cursor(self, cursor: dict) -> None:
         # The frozen spec of this boundary rides with the versions: the next boundary recomputes
         # `miss` against it. Losing this file costs a rescan and makes `miss` undefined once (D5).
+        ledger = self.read_ledger()
+        previous = ledger["observation_cursors"].get(CURSOR_KEY) or {}
+        self._refuse_lost_rows(previous)  # before anything is written: a lower count must not become the new bound
         atomic_write_text(self.cache_path, json.dumps({"digest": cursor["digest"], "versions": cursor.get("versions", {}),
                                                   "cache": cursor.get("cache"), "spec": cursor.get("spec")},
                                                  ensure_ascii=False))
-        ledger = self.read_ledger()
         saved = {"digest": cursor["digest"], "at": cursor.get("at", ""), "point_id": cursor.get("point_id", ""),
-                 "records": len(self.records()), "rule_files": cursor.get("rule_files", {})}
-        previous = ledger["observation_cursors"].get(CURSOR_KEY) or {}
-        if any(previous.get(k) != saved[k] for k in ("digest", "at", "rule_files")) \
+                 "records": len(self.records()), "rule_files": cursor.get("rule_files", {}),
+                 "rules_on": cursor.get("rules_on", {}), "access": cursor.get("access")}
+        if any(previous.get(k) != saved[k] for k in ("digest", "at", "rule_files", "rules_on", "access")) \
                 or "coordination_series" not in ledger:
             ledger["observation_cursors"][CURSOR_KEY] = saved
             self._write_ledger(ledger)
@@ -426,6 +485,16 @@ class Ledger:
             accepted.pop(name, None)
             accepted.update({name: sha} if sha else {})
             self._write_ledger(ledger)
+
+    def accepted_access(self) -> dict | None:
+        """What the last boundary left as accepted access (``access.settle``); None before the first one."""
+        return (self.read_ledger()["observation_cursors"].get(CURSOR_KEY) or {}).get("access")
+
+    def accept_access(self, value: dict) -> None:
+        """Kept in the ledger for the reason above. Caller holds the lock."""
+        ledger = self.read_ledger()
+        ledger["observation_cursors"][CURSOR_KEY]["access"] = value
+        self._write_ledger(ledger)
 
     # -- derived state -------------------------------------------------------------------------------
     def sessions(self) -> dict:
@@ -592,7 +661,9 @@ class Ledger:
 
     def derive_states(self, trajectory: list | None = None) -> dict:
         """Replay the trajectory into per-requirement state. Pure and deterministic."""
-        states, admitted, confirmed, relayed, own = {}, {}, {}, {}, {}
+        states, admitted, confirmed, relayed, own, history = {}, {}, {}, {}, {}, {}
+        last_history = {}  # judgment id -> the text last kept as history
+        asked = {}  # judgment id -> its confirmation requirement, which says what stood when an old history was recorded
         decisions, channels = {}, {}
         rows = trajectory if trajectory is not None else self.trajectory()
         # A rolled-back admission is not an admission: the same block pasted back needs confirming.
@@ -608,6 +679,9 @@ class Ledger:
                 channels[row.get("id", "")] = payload.get("permission_state", "")
             elif kind == "issue_transition":
                 bound = payload.get("binding", {})
+                if str(payload.get("requirement", {}).get("binding", "")).startswith("judgment:") \
+                        and payload["requirement"].get("rule_id") == "confirm_judgment_change":
+                    asked[payload["requirement"]["binding"][9:]] = payload["issue_id"]
                 state = states.setdefault(payload["issue_id"], {"status": "open", "generation": 0, "read_digest": "",
                                                                 "deferred_until": "", "history": 0})
                 # Only the decision bound to this transition can justify its waiting state.
@@ -635,7 +709,28 @@ class Ledger:
                     post_hoc = change.get("change") == "direct_change_confirmed" or (
                         change.get("change") == "judgment_admitted"
                         and payload.get("detail", {}).get("how") in {"confirm_existing_block", "reconfirm_confirmed"})
-                    if post_hoc:
+                    how, subject, content = payload.get("detail", {}).get("how", ""), change.get("object_id", ""), change.get("content_id", "")
+                    if how in {"mark_history", "mark_history_confirmed"}:
+                        # Keeping a judgment as history accepts nothing: the block has the acceptance its text had before,
+                        # or none. Older records do not name that text, so they count only as far as it is certain:
+                        # an admitted text as hers when no relay is among the versions, a confirmed one when its
+                        # confirmation requirement stood resolved. Keeping it as history closed that requirement too, so
+                        # after an earlier history a record keeps no more than that history had.
+                        previous, last_history[subject] = last_history.get(subject), content
+                        history.setdefault(subject, set()).add(content)
+                        if change.get("change") == "judgment_kept_as_history":
+                            before = change.get("from_content_id", "")
+                            keep = [group for group in (admitted, confirmed, relayed, own) if before in group.get(subject, set())]
+                        elif how == "mark_history":
+                            keep = [admitted, relayed if relayed.get(subject) else own] if admitted.get(subject) else []
+                        else:
+                            resolved = states.get(asked.get(subject, ""), {}).get("status") == "resolved"
+                            keep = [confirmed] if resolved and confirmed.get(subject) else []
+                        if change.get("change") != "judgment_kept_as_history" and previous is not None:
+                            keep = [group for group in keep if previous in group.get(subject, set())]
+                        for group in keep:
+                            group.setdefault(subject, set()).add(content)
+                    elif post_hoc:
                         confirmed.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
                     elif change.get("change") == "judgment_repinned":
                         # a mechanical re-pin to the same content (scripts/migrate_commitment_pins.py): the new
@@ -651,4 +746,4 @@ class Ledger:
                         else:
                             own.setdefault(change.get("object_id", ""), set()).add(change.get("content_id", ""))
         return {"issues": states, "admitted_judgments": admitted, "confirmed_judgments": confirmed,
-                "relayed_judgments": relayed, "own_admitted_judgments": own}
+                "relayed_judgments": relayed, "own_admitted_judgments": own, "history_judgments": history}

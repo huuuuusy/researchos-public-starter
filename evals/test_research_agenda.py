@@ -15,6 +15,21 @@ from query_research_agenda import _selected  # noqa: E402
 
 
 class ResearchAgendaProjectionTest(unittest.TestCase):
+    def test_pipe_returns_counts_without_personal_rows(self):
+        import subprocess, json
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "agenda.md"
+            text = (ROOT / "examples/scheduler-demo/06_active_context/research-portfolio.md").read_text()
+            path.write_text(text.replace("sensitivity: internal","sensitivity: private"))
+            cmd = [sys.executable, str(ROOT / "scripts/query_research_agenda.py"), "--path", str(path)]
+            for extra in ([], ["--json"]):
+                out = subprocess.check_output(cmd + extra, text=True)
+                self.assertNotIn("Occlusion Transfer Paper", out)
+                self.assertNotIn("occlusion-paper", out)
+                if extra:
+                    self.assertEqual(json.loads(out)["answer"]["lead_active"], 1)
+                    self.assertTrue(json.loads(out)["details_withheld"])
+
     def setUp(self) -> None:
         self.agenda = research_agenda_from_markdown(
             ROOT,

@@ -1,13 +1,4 @@
-"""Read the research graph G from Markdown cards and the commitment portfolio.
-
-A node has a stable reference (repository path, or ``commitment:<id>``), an id
-(frontmatter ``id`` or the file stem), a sensitivity, and a *version*: the hash
-of its content with judgment blocks removed. Judgment blocks and frontmatter
-``relations:`` are parsed here; nothing is written.
-
-Hashes are cached by (mtime_ns, size) so a boundary over thousands of cards stays
-fast. The cache lives in the kernel cursor and is safe to delete.
-"""
+"""Read versioned Markdown nodes and judgments. Cache by mtime_ns and size; the cache is disposable."""
 
 from __future__ import annotations
 
@@ -19,12 +10,19 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from researchos_kernel import access
 from researchos_kernel.judgments import Judgment, iso_date, parse_judgments, strip_judgments, without_judgments
+from researchos_kernel.ledger import Ledger
 from researchos_kernel.messages import t
+
+from .sensitivity import declared_sensitivity, recipients
 
 # Soul §4: a source without a sensitivity label is an unrecognized level, so it is not delivered as internal.
 UNLABELED = "unlabeled"
-CACHE_SCHEMA = "researchos-ros-snapshot-cache-v6"  # v2 containment and episode fields; v3 closure receipt; v4 unlabeled sensitivity; v5 basis version; v6 status and review date
+CACHE_SCHEMA = "researchos-ros-snapshot-cache-v9"  # v2 containment and episode fields; v3 closure receipt; v4 unlabeled sensitivity; v5 basis version; v6 status and review date; v7 one reading of the sensitivity label; v8 recipients; v9 the strictest reading of them
+# What a cached entry is read for; one that lacks any of them is damaged and its card is read again.
+ENTRY_FIELDS = frozenset(("file_sha", "version", "basis_version", "id", "title", "sensitivity", "to", "body", "status",
+                          "review_date", "relations", "judgments"))
 ITEM_FIELD = re.compile(r"^- ([a-z0-9_]+):[ \t]*(.*)$", re.MULTILINE)
 RESPONSIBILITIES = ("lead", "support")
 # The fact-class commitment fields (09_templates/data_contracts/researchos-write-class-v1.json, "fact"). A basis on a
@@ -50,6 +48,7 @@ class Node:
     status: str = ""             # frontmatter `status:`
     review_date: str = ""        # frontmatter `review_date:`, the day somebody wrote to look at this card again
     closure_receipt: str = ""    # frontmatter `episode_closure_receipt:`; written only by ros admit
+    to: list | None = None       # frontmatter `exportable_to:`: who it may go to; None when no limit is written
 
 
 @dataclass
@@ -88,6 +87,11 @@ class Snapshot:
     problems: list
     portfolio_path: str
     ambiguous_commitments: frozenset = frozenset()  # ids declared more than once: identity unknown
+    portfolio: tuple = ("unknown", [], None)  # (label, declared fields, recipients), as nodes carry theirs
+    access: dict = field(default_factory=dict)      # what the sources open now (kernel ``access``)
+    held: dict = field(default_factory=dict)        # what was opened and is not confirmed: the stricter setting is in use
+    remembered: dict = field(default_factory=dict)  # what the ledger keeps as accepted after this boundary
+    closed: frozenset = frozenset()                 # cards whose own limit keeps them from the reader at hand (``aim``)
 
     def resolve(self, ref: str) -> tuple:
         """Return (canonical_ref, version) or ("", "") when unresolved or ambiguous.
@@ -451,7 +455,7 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
         stat = path.stat()
         key = [stat.st_mtime_ns, stat.st_size]
         entry = old_files.get(relative)
-        if not entry or entry.get("stat") != key:
+        if not entry or entry.get("stat") != key or not ENTRY_FIELDS <= entry.keys():
             raw = path.read_bytes()
             try:
                 text = raw.decode("utf-8")
@@ -468,7 +472,8 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
                 "version": sha256_text(_strip_relations(strip_judgments(text))),
                 "basis_version": sha256_text(_strip_relations(without_judgments(text))),
                 "id": str(scalars.get("id") or Path(relative).stem), "title": _title(scalars, body, relative),
-                "sensitivity": str(scalars.get("sensitivity") or UNLABELED).lower(),
+                "sensitivity": declared_sensitivity(text) or UNLABELED, "to": recipients(text),
+                "body": sha256_text(split_frontmatter(text)[2].strip())[:12],
                 "declared_scope": str(scalars.get("scope") or "").strip(),
                 "episode_state": str(scalars.get("episode_state") or "").strip().lower(),
                 "status": str(scalars.get("status") or "").strip().lower(),
@@ -486,7 +491,7 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
             relations=entry["relations"], declared_scope=entry.get("declared_scope", ""),
             episode_state=entry.get("episode_state", ""), interface=bool(entry.get("interface", False)),
             closure_receipt=entry.get("closure_receipt", ""), basis_version=entry["basis_version"],
-            status=entry["status"], review_date=entry["review_date"],
+            status=entry["status"], review_date=entry["review_date"], to=entry["to"],
         )
         for data in entry["judgments"]:
             judgment = Judgment.from_dict(data)
@@ -508,9 +513,12 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
     snapshot = Snapshot(root=root, nodes=nodes, commitments=commitments, judgments=judgments,
                         problems=problems, portfolio_path=portfolio_path,
                         ambiguous_commitments=ambiguous_ids(text) if portfolio_entry else frozenset())
+    declared = str(split_frontmatter(text)[0].get("context_fields") or "") if portfolio_entry else ""
+    access.in_force(snapshot, files, config, declared, Ledger(root / config["requirement_ledger"]).accepted_access() if config.get("requirement_ledger") else None)
     for entry in files.values():
         entry["portfolio_text"] = None
     return snapshot, {"schema_id": CACHE_SCHEMA, "files": files}
+
 
 
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -521,23 +529,34 @@ def heading_key(heading: str) -> str:
     return re.sub(r"[\s·、，,；;:：@#`'\"“”()（）.。]", "", heading)
 
 
+FENCE = re.compile(r"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$")  # an info string after backticks holds no backtick
+
+
+def headings(text: str) -> list:
+    """(line index, level, key, heading) of every heading outside a code fence. A fence is closed by a bare run of
+    its own character at least as long as the one that opened it; one never closed runs to the end of the text."""
+    found, fence = [], ""
+    for index, line in enumerate(text.splitlines()):
+        mark = FENCE.match(line)
+        if fence:
+            if mark and mark.group(1).startswith(fence) and not mark.group(2).strip():
+                fence = ""
+        elif mark:
+            fence = mark.group(1)
+        elif match := HEADING.match(line):
+            found.append((index, len(match.group(1)), heading_key(match.group(2)), match.group(2)))
+    return found
+
+
 def section_text(text: str, key: str, strip=without_judgments):
     """The section whose heading matches ``key`` (see ``heading_key``), up to the next heading of the
     same or a higher level, with judgment blocks removed; None when no heading or more than one matches."""
-    lines, in_fence, found = text.splitlines(), False, []
-    headings = []
-    for index, line in enumerate(lines):
-        if ("```" in line or "~~~" in line) and re.match(r"^\s*(```|~~~)", line):
-            in_fence = not in_fence
-        match = None if in_fence else HEADING.match(line)
-        if match:
-            headings.append((index, len(match.group(1)), heading_key(match.group(2))))
-    want = heading_key(key)
-    found = [h for h in headings if h[2] == want]
+    lines, rows, want = text.splitlines(), headings(text), heading_key(key)
+    found = [row for row in rows if row[2] == want]
     if len(found) != 1:
         return None
-    start, level, _ = found[0]
-    end = next((index for index, lvl, _ in headings if index > start and lvl <= level), len(lines))
+    start, level = found[0][:2]
+    end = next((index for index, lvl, *_ in rows if index > start and lvl <= level), len(lines))
     return strip("\n".join(lines[start:end])).strip()
 
 
@@ -546,8 +565,9 @@ def card_sections(root: Path, ref: str) -> list:
     path = root / ref
     if not ref.endswith(".md") or not path.is_file():
         return []
-    body = re.sub(r"^(```|~~~).*?^\1", "", split_frontmatter(path.read_text(encoding="utf-8"))[2], flags=re.MULTILINE | re.DOTALL)
-    found = re.findall(r"^## +(.+?)\s*$", body, re.MULTILINE)
+    body = split_frontmatter(path.read_text(encoding="utf-8"))[2]
+    lines = body.splitlines()
+    found = [match.group(1) for index, *_ in headings(body) if (match := re.match(r"## +(.+?)\s*$", lines[index]))]
     return found if len(found) > 1 else []
 
 

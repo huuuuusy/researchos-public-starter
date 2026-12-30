@@ -1,12 +1,4 @@
-"""One on-demand decision boundary (plan v4 appendix §5; technical report Section 3).
-
-absorb observations -> evaluate rules on the current graph -> merge requirements
-by issue_id (generation advances when the read set changes) -> resolve only what
-its declared check establishes on the current subject -> advance the cursor last. There is no timer: most ``ros``
-commands run a boundary first (ros.py names the exceptions). Running it twice on the same sources appends
-nothing. Records go to the context-impact review ledger family (see ``ledger``).
-Dispatch and collection (steps 2 and 7) arrive with the executor port (D4).
-"""
+"""Evaluate current sources, merge requirements, resolve checked issues, then advance the cursor under lock."""
 
 from __future__ import annotations
 
@@ -39,6 +31,7 @@ class BoundaryResult:
     suppressed: int = 0        # findings on keys of closed episodes: no longer derived (report D0)
     placements: dict = field(default_factory=dict)
     rule_versions: dict = field(default_factory=dict)  # Ver of this boundary: rule id -> descriptor version
+    kept: dict = field(default_factory=dict)  # rules switched off by hand and not confirmed: still evaluated
     coverage_domains: dict = field(default_factory=dict)  # coverage requirement -> uncovered keys (None = unknown)
     source_digest: str = ""  # sv of this boundary
     point_id: str = ""       # its decision point
@@ -65,10 +58,17 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
     ledger = ledger_for(root, config)
     with ledger.lock():
         cursor = ledger.read_cursor()
-        snapshot, cache = snapshot_builder(root, config, cursor.get("cache"))
+        try:
+            snapshot, cache = snapshot_builder(root, config, cursor.get("cache"))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            if not cursor.get("cache"):
+                raise
+            # A nested cached judgment may be unreadable. The same error from the sources must propagate.
+            snapshot, cache = snapshot_builder(root, config, None)
         versions = snapshot.version_map()
         changed = diff_versions(cursor.get("versions", {}), versions)
-        rules, rule_problems = rule_table.load_rules(root, runtime_scope, install_root)
+        found_files, accepted_files, rules_on, kept = rule_files.standing(root, install_root, cursor)
+        rules, rule_problems = rule_table.load_rules(root, runtime_scope, install_root, kept)
         trajectory = ledger.trajectory()
         derived = ledger.derive_states(trajectory)
         registry = ledger.requirements(trajectory)
@@ -250,9 +250,9 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                                   read_set={"cursor": str(cursor.get("digest", "")), "point_id": point_id})
                 transitions.append(("opened", {"rule_id": "previous_spec"}))
 
-        found_files = rule_files.rule_files(root, install_root)
-        accepted_files = cursor.get("rule_files", found_files)
-        transitions += rule_files.register(ledger, found_files, accepted_files, states, registry, config, point_id)
+        stopped = rule_files.not_running(root, install_root, found_files, accepted_files, rules_on, rules)
+        transitions += rule_files.register(ledger, found_files, accepted_files, states, registry, config, point_id, kept=kept, stopped=stopped) \
+            + rule_files.register_access(ledger, snapshot, states, registry, config, point_id)
 
         executable = {rule_id for rule_id in evaluated if rule_table.evaluator_for(rules[rule_id])}
         for issue_id, state in sorted(states.items()):
@@ -373,15 +373,14 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 "covered": sorted(covered), "sources": sources, "unattributed": sorted(unattributed),
                 "owners": owners}
         ledger.write_cursor({"digest": cursor_digest, "versions": versions, "cache": cache, "at": today.isoformat(),
-                             "rule_files": accepted_files, "point_id": point_id, "spec": spec})
+                             "rule_files": accepted_files, "rules_on": rules_on, "access": snapshot.remembered, "point_id": point_id, "spec": spec})
         final_trajectory = ledger.trajectory()
         final_states = ledger.derive_states(final_trajectory)
         final_requirements = ledger.requirements(final_trajectory)
         unknowns = classify_unknowns(final_states["issues"], final_requirements, final_trajectory,
                                      ledger.asks(final_trajectory))
         return BoundaryResult(snapshot=snapshot, findings=findings, states=final_states,
-                              requirements=final_requirements, changed=changed,
-                              transitions=transitions,
+                              requirements=final_requirements, changed=changed, transitions=transitions, kept=kept,
                               problems=list(snapshot.problems) + rule_problems + scope_problems + problems_d5 + capped,
                               scope=frozen, coverage=coverage, suppressed=len(suppressed), placements=placements,
                               rule_versions=dict(spec["rules"]), coverage_domains=coverage_domains,
@@ -625,7 +624,7 @@ def completion(states: dict, requirements: dict, frozen, *, today, placements: d
             or bool((coverage_domains or {}).get(issue_id, frozenset()) & frozen.members))
         written_here = frozen_ok and judgments_at_start is not None and key.startswith("judgment:") \
             and key[len("judgment:"):] not in judgments_at_start and written_into(frozen, place, registered.get("commitment_id", ""))
-        in_scope = coverage_here or binding_key.startswith(("spec:", "rule:")) or (frozen_ok and key in frozen) or unverified or written_here
+        in_scope = coverage_here or binding_key.startswith(("spec:", "rule:", "access:")) or (frozen_ok and key in frozen) or unverified or written_here
         if not in_scope:
             (outside if place is not None and place.scope else unowned).append(row)
             continue

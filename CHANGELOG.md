@@ -27,7 +27,12 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 - The draft format `ros close` prints asks for the section a judgment rests on (`card#heading`), so edits elsewhere on the card do not reopen it.
 - `ros` reads its ledger once per command, which makes `ros today` faster on a large vault.
 - `ros recheck` finds the version a judgment rested on through a rename and any number of commits, lists the smallest change first, and says so when only spaces or uncounted fields differ.
-- Sensitivity has four levels: `public`, `internal`, `sensitive` and `private`. Documents labelled `public_safe` are now `public`, and the old labels `local_only`, `not_exportable` and `no-export` are read as `private` instead of `internal`.
+- Switching a card from a recorded local-only or no-export label to a standard level now needs confirmation, even for `private` with selected fields. Tightening access takes effect immediately.
+- `ros` stops when the history is shorter than the count saved in the ledger. Losses after that checkpoint may go undetected.
+- In a personal vault, pipes and agents receive agenda counts only. Use `ros context` for individual fields. Historical map text respects the recipients of each revision. An exact copy of a previously recorded restricted body inherits its restrictions until confirmed. An older ledger without an access baseline cannot reconstruct permissions from before the upgrade. Review labels and `exportable_to` before first use.
+- After an interrupted write, inspect the transaction ID in the local receipt and use `ros admit --rollback <transaction-id>` at the researcher's terminal. Recovery checks staged file identity. Earlier prepared receipts without this evidence require manual review. The copy-only starter cannot roll back writes.
+- Retry an interrupted `ros admit --rollback` with the same transaction ID. A mismatched receipt or a later edit blocks recovery. Replacing a card preserves file permission bits, and rolling back respects any tighter permissions.
+- `plan_context.py --pack` creates a new file with permissions no wider than `0600`. Existing files and links are refused.
 
 ### Fixed
 

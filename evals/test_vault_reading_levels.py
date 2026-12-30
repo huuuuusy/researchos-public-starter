@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import pty
+import select
 import shutil
 import subprocess
 import sys
@@ -23,6 +26,22 @@ def route(task: str, mode: str, vault: Path | None = None, lang: str = "en") -> 
     if vault is not None:
         command += ["--vault", str(vault)]
     return json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)
+
+
+def at_her_terminal(command: list, answer: str = "y", stdout=subprocess.PIPE) -> tuple:
+    """(what the command printed, the questions it asked) with the researcher at a real terminal, answering ``answer``."""
+    ours, theirs = pty.openpty()
+    env = {key: value for key, value in os.environ.items() if key not in ("CLAUDECODE", "CODEX_THREAD_ID", "GEMINI_CLI")}
+    os.write(ours, (answer + "\n").encode())
+    done = subprocess.run(command, stdin=theirs, stderr=theirs, stdout=stdout or theirs, text=True, env=env)
+    shown = b""
+    while select.select([ours], [], [], 0.05)[0]:  # read before the terminal closes: what is left in it would be lost
+        shown += os.read(ours, 65536)
+    os.close(theirs)
+    os.close(ours)
+    if done.returncode:
+        raise AssertionError(shown.decode())
+    return done.stdout or "", shown.decode()
 
 
 def text(task: str, mode: str, vault: Path, lang: str = "en") -> str:
@@ -106,8 +125,9 @@ class VaultReadingLevelsTest(unittest.TestCase):
         out = Path(self.tmp.name) / "pack.md"
         command = [sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard",
                    "--vault", str(self.vault), "--pack", str(out)]
-        printed = subprocess.run(command, capture_output=True, text=True, check=True).stdout
+        _, printed = at_her_terminal(command, stdout=None)
         self.assertIn("lin-ke.md (sensitive)", printed)
+        self.assertEqual(printed.count("[y/N]"), 1, "asked once for the whole packet")
         pack = out.read_text(encoding="utf-8")
         identity = (self.vault / "00_identity" / "research-identity.md").read_text(encoding="utf-8")
         self.assertIn(identity.split("\n---\n", 1)[1].strip()[:80], pack)
@@ -138,6 +158,45 @@ class VaultReadingLevelsTest(unittest.TestCase):
         self.assertNotEqual(refused.returncode, 0)
         self.assertFalse((ROOT / "docs" / "pack.md").exists())
 
+    def test_chat_pack_never_replaces_what_is_already_there(self) -> None:
+        folder = Path(self.tmp.name)
+        out, other = folder / "pack.md", folder / "other.md"
+        command = [sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard",
+                   "--vault", str(self.vault), "--pack", str(out)]
+        for case in ("file", "empty file", "link", "dangling link", "hard link", "folder"):
+            with self.subTest(case):
+                other.write_text("KEEP", encoding="utf-8")
+                if case == "folder":
+                    out.mkdir()
+                elif case == "hard link":
+                    os.link(other, out)
+                elif case.endswith("link"):
+                    out.symlink_to(other if case == "link" else folder / "absent.md")
+                else:
+                    out.write_text("KEEP" if case == "file" else "", encoding="utf-8")
+                before = out.read_bytes() if out.is_file() else b""
+                done = subprocess.run(command, capture_output=True, text=True)
+                after = (other.read_text(encoding="utf-8"), out.read_bytes() if out.is_file() else b"", (folder / "absent.md").exists())
+                out.rmdir() if case == "folder" else out.unlink()
+                (folder / "absent.md").unlink(missing_ok=True)
+                self.assertEqual(after, ("KEEP", before, False))
+                self.assertNotEqual(done.returncode, 0)
+                self.assertNotIn("Traceback", done.stderr)
+                self.assertIn(str(out), done.stderr)
+        subprocess.run(command, capture_output=True, text=True, check=True)
+        self.assertIn("# My research cards", out.read_text(encoding="utf-8"))
+
+    def test_chat_pack_is_readable_by_its_owner_only(self) -> None:
+        out = Path(self.tmp.name) / "pack.md"
+        for mask in (0o022, 0o000, 0o077):
+            with self.subTest(umask=oct(mask)):
+                previous = os.umask(mask)  # the command inherits it
+                try:
+                    self.pack()
+                finally:
+                    os.umask(previous)
+                self.assertEqual(oct(out.stat().st_mode & 0o777), oct(0o600))
+
     def test_chat_pack_carries_the_commitments_its_cards_belong_to(self) -> None:
         portfolio = self.vault / "06_active_context" / "research-portfolio.md"
         portfolio.parent.mkdir(parents=True, exist_ok=True)
@@ -146,8 +205,8 @@ class VaultReadingLevelsTest(unittest.TestCase):
                              "- source_path: 01_knowledge/projects/occlusion-tracking.md\n\n"
                              "### Other\n\n- id: other\n- source_path: 01_knowledge/projects/elsewhere.md\n", encoding="utf-8")
         out = Path(self.tmp.name) / "pack.md"
-        subprocess.run([sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard",
-                        "--vault", str(self.vault), "--pack", str(out)], capture_output=True, text=True, check=True)
+        at_her_terminal([sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard",
+                         "--vault", str(self.vault), "--pack", str(out)])
         pack = out.read_text(encoding="utf-8")
         self.assertIn("### Occlusion paper", pack)
         self.assertIn("Does A still beat B?", pack)
@@ -163,16 +222,102 @@ class VaultReadingLevelsTest(unittest.TestCase):
         portfolio.write_text("---\ntitle: c\nsensitivity: internal\n---\n\n# c\n\n## Responsibility Items\n\n### Occlusion paper\n\n- id: occ\n"
                              "- question: Does A still beat B?\n- source_path: 01_knowledge/capsules/occlusion-tracking-capsule.md\n"
                              + block("j-gone", "> Basis: 01_knowledge/papers/no-such-card.md@00000000\n"), encoding="utf-8")
+        for label in ("internal", "private"):  # two later judgments; only the one in a card that may be handed over is named
+            (self.vault / "01_knowledge" / "papers" / f"{label}-later.md").write_text(f"---\ntitle: {label}\nsensitivity: {label}\n---\n\n# {label}\n"
+                                                           + block(f"j-{label}-later", "> Changes: j-old · one part · new data\n"), encoding="utf-8")
         out = Path(self.tmp.name) / "pack.md"
         before = {path: path.read_bytes() for path in self.vault.rglob("*") if path.is_file()}
         for lang, stale, bare, gone in (("en", "[basis changed, awaiting recheck]", "[no basis registered]", "[a basis no longer resolves, a question for you]"),
                                         ("zh-CN", "[依据已变，待复核]", "[依据未登记]", "[有依据已找不到，待你回答]")):
-            subprocess.run([sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard", "--lang", lang,
-                            "--vault", str(self.vault), "--pack", str(out)], capture_output=True, text=True, check=True)
+            out.unlink(missing_ok=True)  # the last round's own pack: --pack writes only a new file
+            at_her_terminal([sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard", "--lang", lang,
+                             "--vault", str(self.vault), "--pack", str(out)])
             pack = out.read_text(encoding="utf-8")
             for marker, name in ((stale, "j-old"), (bare, "j-bare"), (gone, "j-gone")):
                 self.assertIn(f"{marker}\n> [!judgment] {name}\n", pack)
+            self.assertEqual(pack.count("so its confirmation cannot be checked" if lang == "en" else "无法核实是否确认"), 4, "no ledger: said, not guessed")
+            self.assertIn("j-internal-later", pack)
+            self.assertNotIn("private-later", pack)
         self.assertEqual(before, {path: path.read_bytes() for path in self.vault.rglob("*") if path.is_file()}, "the vault is only read")
+
+    def pack(self, answer: str = "y") -> str:
+        out = Path(self.tmp.name) / "pack.md"
+        out.unlink(missing_ok=True)  # --pack writes only a new file
+        at_her_terminal([sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard", "--lang", "en",
+                         "--vault", str(self.vault), "--pack", str(out)], answer)
+        return out.read_text(encoding="utf-8")
+
+    def test_chat_pack_made_by_an_agent_holds_only_public_cards_and_names_no_restricted_one(self) -> None:
+        """Where a chat pack goes is unknown (R1.5 B): an agent cannot decide that internal material enters it."""
+        out = Path(self.tmp.name) / "pack.md"
+        capsule = self.vault / "01_knowledge" / "capsules" / "occlusion-tracking-capsule.md"
+        written = capsule.read_text(encoding="utf-8") + "\nOnly-in-this-card, see 04_people/collaborators/lin-ke.md\n"
+        line = next(row for row in written.splitlines() if row.startswith("sensitivity:"))
+        for lang in ("en", "zh-CN"):
+            for label, theirs, hers in (("internal", False, True), ("public", True, True), ("internal\nexportable_to: [codex]", False, False),
+                                        ("internal\nexportable_to: [public_template]", False, False), ("internal\nexport_policy: no_export", False, False)):
+                with self.subTest(lang=lang, label=label):
+                    kept = [row for row in written.replace(line, "@@", 1).splitlines() if not row.startswith(("exportable_to:", "export_policy:"))]
+                    capsule.write_text("\n".join(kept).replace("@@", f"sensitivity: {label}"), encoding="utf-8")
+                    command = [sys.executable, str(ROOT / "scripts" / "plan_context.py"), "paper_writing", "--mode", "standard", "--lang", lang,
+                               "--vault", str(self.vault), "--pack", str(out)]
+                    out.unlink(missing_ok=True)
+                    done = subprocess.run(command, capture_output=True, text=True, check=True)
+                    pack = out.read_text(encoding="utf-8")
+                    self.assertEqual("Only-in-this-card" in pack, theirs)
+                    self.assertNotIn("lin-ke", pack + done.stdout + done.stderr)
+                    self.assertNotIn("[y/N]", done.stderr)
+                    if lang == "en":
+                        pack = self.pack()
+                        self.assertEqual("Only-in-this-card" in pack, hers)
+                        self.assertNotIn("lin-ke", pack, "the packet goes to an unknown place, whoever makes it")
+                        self.assertEqual("Only-in-this-card" in self.pack("n"), label == "public")
+
+    def test_chat_pack_reads_the_ledger_for_each_confirmation(self) -> None:
+        from researchos_adapters.context_pack import MARKS
+        from researchos_adapters.markdown_repo import build_snapshot, load_config
+        from researchos_kernel.boundary import ledger_for
+        card = self.vault / "01_knowledge" / "capsules" / "occlusion-tracking-capsule.md"
+        names = ("j-own", "j-both", "j-hist", "j-none")
+        card.write_text(card.read_text(encoding="utf-8") + "".join(f"\n> [!judgment] {n}\n> Conclusion: Keep {n}\n" for n in names), encoding="utf-8")
+        config = {**load_config(ROOT), **(load_config(self.vault) if (self.vault / "config" / "ros.json").is_file() else {})}
+        ledger, judgments = ledger_for(self.vault, config), build_snapshot(self.vault, config)[0].judgments
+        for name, change, content, how in (("j-own", "direct_change_confirmed", "", "confirm_existing_block"), ("j-hist", "judgment_kept_as_history", "", "mark_history"),
+                                           ("j-both", "direct_change_confirmed", "another-version", "confirm_existing_block")):
+            ledger.effect("attempt", [{"object_id": name, "content_id": content or judgments[name].block_hash, "change": change, "path": "x"}], detail={"how": how})
+        words, pack = MARKS["en"], self.pack()
+        above = lambda name: pack.split(f"> [!judgment] {name}\n")[0].splitlines()[-2:]
+        self.assertNotIn(f"[{words['none']}]", above("j-own"))
+        self.assertIn(f"[{words['history']}]", above("j-hist"))
+        self.assertIn(f"[{words['earlier']}]", above("j-both"))
+        self.assertIn(f"[{words['none']}]", above("j-none"))
+        for path in ledger.path.parent.glob(ledger.path.stem + "*"):
+            path.unlink()
+        self.assertEqual(self.pack().count(f"[{words['none']}]"), len(names), "without the ledger nothing reads as confirmed")
+
+    def test_chat_pack_leaves_out_a_card_whose_label_reads_two_ways(self) -> None:
+        card = self.vault / "01_knowledge" / "capsules" / "occlusion-tracking-capsule.md"
+        original = card.read_text(encoding="utf-8") + "\nOnly-in-this-card\n"
+        line = next(row for row in original.splitlines() if row.startswith("sensitivity:"))
+        card.write_text(original, encoding="utf-8")
+        self.assertIn("Only-in-this-card", self.pack())
+        for label in ("sensitivity: private\nsensitivity: public", "sensitivity: public\nsensitivity: private", "sensitivity: secret",
+                      "sensitivity: public\nreview:\n  sensitivity: private",
+                      "sensitivity: public\nreview:\n  sensitivity: [private]", "sensitivity: public\nsensitivity\uff1aprivate", "status: x"):
+            with self.subTest(label):
+                card.write_text(original.replace(line, label, 1), encoding="utf-8")
+                self.assertNotIn("Only-in-this-card", self.pack())
+
+    def test_chat_pack_reads_the_portfolio_label(self) -> None:
+        """A later judgment written in the portfolio is named only when the portfolio may be handed over."""
+        card = self.vault / "01_knowledge" / "capsules" / "occlusion-tracking-capsule.md"
+        card.write_text(card.read_text(encoding="utf-8") + "\n> [!judgment] j-old\n> Conclusion: Keep\n", encoding="utf-8")
+        portfolio = self.vault / "06_active_context" / "research-portfolio.md"
+        portfolio.parent.mkdir(parents=True, exist_ok=True)
+        for label, named in (("internal", True), ("private", False), ("private\nsensitivity: internal", False)):
+            portfolio.write_text(f"---\ntitle: c\nsensitivity: {label}\n---\n\n# c\n\n## Responsibility Items\n\n### Elsewhere\n\n- id: occ\n"
+                                 "\n> [!judgment] j-later\n> Conclusion: Later\n> Changes: j-old · one part · new data\n", encoding="utf-8")
+            self.assertEqual("j-later" in self.pack(), named, label)
 
     def test_an_empty_vault_falls_back_to_the_task_files(self) -> None:
         empty = Path(self.tmp.name) / "empty"

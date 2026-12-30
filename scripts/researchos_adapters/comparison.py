@@ -49,12 +49,14 @@ def _read(root: Path, named: str, lang: str) -> tuple:
     return _flat(value), f"{path}@{version[:8]}", t(lang, "compare.moved", path=path) if pin and not version.startswith(pin) else ""
 
 
-def compare_sides(root: Path, snapshot, target: str, lang: str) -> tuple:
+def compare_sides(root: Path, reader, target: str, lang: str) -> tuple:
     """(data, text): the settings that differ, split into those the sheet names and those it does not."""
-    ref = snapshot.resolve(target)[0] if "#" in target else ""
+    ref = reader.snapshot.resolve(target)[0] if "#" in target else ""
     if not ref or ref.startswith("commitment:"):
         raise SystemExit(t(lang, "compare.no_sheet", target=target))
-    text = snapshot.text_of(ref)
+    if not reader.ref(ref):
+        raise SystemExit(t(lang, "withheld.detail"))
+    text = reader.snapshot.text_of(ref)
     sides = [(re.split("`", part)[0].strip(" *，,") or str(number), re.findall(r"`([^`]+)`", part))
              for line in SIDES.findall(text) for number, part in enumerate(re.split("[；;]", line), 1) if "`" in part]
     if len(sides) < 2:

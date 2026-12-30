@@ -1,6 +1,6 @@
 # ResearchOS maintenance header.
-# 中文：公开版内建对话任务与有界读取层级的唯一 owner；Dashboard builder 与直接 Agent 路由共同消费。
-# English: Single owner for public built-in conversation tasks and bounded read tiers shared by the Dashboard builder and direct Agent route.
+# 中文：公开版内建对话任务与有界读取层级的唯一 owner；数据构建与直接 Agent 路由共同消费。
+# English: Single owner for public built-in conversation tasks and bounded read tiers shared by the data builder and direct Agent route.
 
 """Public conversation-first capability catalog."""
 
@@ -91,7 +91,7 @@ def _specs(language: str) -> list[dict[str, Any]]:
         {
             "id": "codex_handoff",
             "name": "交给 Codex 执行" if zh else "Codex handoff",
-            "goal": "把前端记录的意图整理成 Codex 可以读取、执行和验证的最小交接说明。" if zh else "Turn frontend intent into a minimal brief that Codex can read, execute, and verify.",
+            "goal": "把你说明的意图整理成 Codex 可以读取、执行和验证的最小交接说明。" if zh else "Turn your stated intent into a minimal brief that Codex can read, execute, and verify.",
             "user_input_hint": "写一句你希望 Codex 做什么；如果涉及写入，请说明目标文件和确认边界。" if zh else "Write one sentence about what Codex should do; include target path and confirmation boundary if writeback is involved.",
             "output": "交给 Codex 的简要说明 + 最少要读的文件 + 安全边界" if zh else "Codex handoff brief + minimal read path + safety boundary",
             "read_first": ["AGENTS.md", f"docs/reference/CONTEXT_BUDGET_PROTOCOL{suffix}", f"08_exports/public_starter/onboarding-step-by-step{suffix}"],
@@ -123,8 +123,8 @@ def _specs(language: str) -> list[dict[str, Any]]:
         {
             "id": "maintenance_check",
             "name": "内测前检查" if zh else "Beta readiness check",
-            "goal": "检查公开包的链接、配置、演示数据、Dashboard 和安全边界是否一致。" if zh else "Check links, config, demo data, dashboard behavior, and public-safe boundaries before sharing.",
-            "user_input_hint": "说明你要做快速检查、浏览器检查，还是发布前完整检查。" if zh else "Say whether this is a quick check, browser check, or release-level check.",
+            "goal": "检查公开包的链接、配置、演示数据和安全边界是否一致。" if zh else "Check links, config, demo data, and public-safe boundaries before sharing.",
+            "user_input_hint": "说明你要做快速检查、命令行冒烟检查，还是发布前完整检查。" if zh else "Say whether this is a quick check, CLI smoke check, or release-level check.",
             "output": "检查结果 + 挡住发布的问题 + 可以以后再改的地方" if zh else "Check result + blockers + can-wait improvements",
             "read_first": [f"08_exports/public_starter/browser-smoke-checklist{suffix}", f"scripts/README{suffix}", f"docs/reference/PUBLIC_RELEASE_CHECKLIST{suffix}"],
             "primary_read": f"08_exports/public_starter/browser-smoke-checklist{suffix}",

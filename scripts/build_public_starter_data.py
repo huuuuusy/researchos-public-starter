@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
 
+from researchos_adapters.sensitivity import declared_sensitivity, sensitivity_labels
 from researchos_data.repository_layout import PERSONAL_VAULT_LAYER_DIRS
 from researchos_data.vault_check_text import VAULT_CHECK_TEXT
 from researchos_data.vault_reminders import vault_reminders
@@ -183,7 +184,7 @@ def record_title(metadata: dict[str, Any], path: Path, text: str) -> str:
 
     Official cards intentionally use type-specific fields such as ``name`` and
     ``project_name``. Falling back through those fields keeps a filled template
-    from appearing under its filename in the dashboard.
+    from appearing under its filename in the generated data.
     """
     for key in ("title", "name", "project_name", "display_name"):
         value = str(metadata.get(key, "")).strip()
@@ -211,7 +212,7 @@ def starter_files() -> list[Path]:
 def personal_files(root: Path = ROOT) -> list[Path]:
     """Return agent-readable Markdown in a user's local vault layers.
 
-    The public demo and generated dashboard data are intentionally excluded.
+    The public demo and generated data are intentionally excluded.
     A personal vault may contain internal or local-only cards because the
     resulting projection is written to a git-ignored local data file.
     """
@@ -247,12 +248,19 @@ def selected_language_files(paths: list[Path], content_language: str) -> list[Pa
     return selected
 
 
+def public_label(text: str) -> str:
+    """The declared label. A page without frontmatter is a plain public document; frontmatter that names none is not,
+    nor is a page with a label line anywhere else (a header pushed down, or one that is not YAML)."""
+    stray = re.search(r"""(?im)^[\s\ufeff]*["']?sensitivity["']?\s*[:=\uff1a]""", text)
+    return declared_sensitivity(text) or ("missing" if has_frontmatter(text) or stray else "public")
+
+
 def validate_public_file(path: Path, text: str, metadata: dict[str, Any]) -> list[str]:
     failures: list[str] = []
     rel = path.relative_to(ROOT)
     if has_displaced_frontmatter(text):
         failures.append(f"{rel}: frontmatter must be the first block before language switches or HTML")
-    sensitivity = str(metadata.get("sensitivity", "public")).strip() or "public"
+    sensitivity = public_label(text)
     if sensitivity not in PUBLIC_SAFE_SENSITIVITY:
         failures.append(f"{rel}: sensitivity must be public")
     exportable_to = list_value(metadata, "exportable_to") or ["public_template"]
@@ -301,7 +309,7 @@ def build_public_starter_data(force_cases: bool | None = None, content_language:
                     "project_maturity": str(metadata.get("project_maturity", metadata.get("incubation_maturity", ""))),
                     "relationship_maturity": str(metadata.get("relationship_maturity", "")),
                     "group_level": str(metadata.get("group_level", "")),
-                    "sensitivity": str(metadata.get("sensitivity", "public")),
+                    "sensitivity": public_label(text),
                     "tags": list_value(metadata, "tags"),
                     "exportable_to": list_value(metadata, "exportable_to") or ["public_template"],
                     "agent_summary": agent_summary(text),
@@ -382,8 +390,9 @@ def vault_check(vault: Path, language: str = "en") -> list[str]:
             if re.search(r":\s*\S.*\s#\s", line):
                 problems.append(say["comment"].format(card=relative, line=line.strip()))
         sensitivity = str(meta.get("sensitivity", "")).strip()
-        if sensitivity not in VAULT_SENSITIVITY:
-            problems.append(say["sensitivity"].format(card=relative, value=sensitivity))
+        labels = [label for group in sensitivity_labels(text) for label in group]
+        if sensitivity not in VAULT_SENSITIVITY or len(labels) != 1:  # written twice, it is read as the stricter one
+            problems.append(say["sensitivity"].format(card=relative, value=sensitivity if len(labels) < 2 else ", ".join(labels)))
         if not agent_summary(text):
             problems.append(say["summary"].format(card=relative))
         for key in VAULT_LIST_KEYS:  # `[a, b]` on one line is the same list as `- a` / `- b` lines
@@ -489,7 +498,7 @@ def build_personal_vault_data(
                 "project_maturity": str(metadata.get("project_maturity", metadata.get("incubation_maturity", ""))),
                 "relationship_maturity": str(metadata.get("relationship_maturity", "")),
                 "group_level": str(metadata.get("group_level", "")),
-                "sensitivity": str(metadata.get("sensitivity", "internal")),
+                "sensitivity": declared_sensitivity(text) or "unlabeled",
                 "analysis_state": str(metadata.get("analysis_state", "M1_registered")),
                 "tags": list_value(metadata, "tags"),
                 "related_people": list_value(metadata, "related_people"),

@@ -163,14 +163,15 @@ def delegation_problems(rule: dict, classes: dict | None) -> list:
     return found
 
 
-def load_rules(root: Path, runtime_scope: str, fallback_root: Path | None = None) -> tuple:
+def load_rules(root: Path, runtime_scope: str, fallback_root: Path | None = None, kept=()) -> tuple:
     """Return (rules_by_id, problems): the descriptors this scope may schedule. A rule that asks to
-    be resolved by a script but is not delegable is still scheduled, resolved by a human (HJ-7)."""
+    be resolved by a script but is not delegable is still scheduled, resolved by a human (HJ-7).
+    ``kept``: rule ids switched off in their file without a confirmation, still scheduled (``rule_files.standing``)."""
     descriptors, problems = load_registry(root, fallback_root)
     # A personal vault runs the public edition's rules; a descriptor may also name personal_vault alone.
     scopes = {runtime_scope, "public_starter"} if runtime_scope == "personal_vault" else {runtime_scope}
-    rules = {rule_id: data for rule_id, data in descriptors.items()
-             if scopes.intersection(data["available_in"]) and data.get("enabled", True)}
+    rules = {rule_id: dict(data, enabled=True) if rule_id in kept else data for rule_id, data in descriptors.items()
+             if scopes.intersection(data["available_in"]) and (rule_id in kept or data.get("enabled", True))}
     classes = write_class(root, fallback_root)
     for rule_id, data in sorted(rules.items()):
         reasons = delegation_problems(data, classes)
@@ -504,9 +505,11 @@ def _check_revisit(snapshot, config, rule, key, ledger_state, today):
         # Soul §3: a trigger that disappears is not a check. The deleted field leaves the item to her (a question).
         return UNKNOWN, "revisit_withdrawn", "revisit_withdrawn"
     ref, version = snapshot.resolve(record.ref) if record else ("", "")
-    if not ref or not record.version:
-        # Unknown is not a change: no revisit is proposed for a record that cannot be followed.
+    if not record or not record.version:
         return UNKNOWN, "the revisit field names no record that resolves and is pinned", "no_record"
+    if not ref:
+        # Unknown is not a change: a pinned record that is gone, renamed or no longer unique is reported as lost.
+        return UNKNOWN, f"the watched record {record.ref} does not resolve", "record_lost"
     if snapshot.current(ref, version, record.version):
         return MET, "the watched record is unchanged", ""
     return UNMET, f"the watched record {ref} changed", ""
@@ -514,24 +517,28 @@ def _check_revisit(snapshot, config, rule, key, ledger_state, today):
 
 def revisit_when(snapshot, config, rule, ledger_state, today: date) -> list:
     """Probe C (12-13): propose another look at a set-aside option when the record its 重看 field watches
-    changes. A cause of its own, kept apart from basis_recheck; one item per judgment however often it changes."""
+    changes, or say that the pinned record can no longer be found. A cause of its own, kept apart from basis_recheck;
+    one item per judgment however often it changes."""
     findings, lang = [], _lang(config)
     for judgment in snapshot.judgments.values():
-        if _check_revisit(snapshot, config, rule, f"judgment:{judgment.id}", ledger_state, today)[0] != UNMET:
+        result, _, code = _check_revisit(snapshot, config, rule, f"judgment:{judgment.id}", ledger_state, today)
+        lost = "lost." if code == "record_lost" else ""
+        if result != UNMET and not lost:
             continue
         condition, record = judgment.revisit
-        ref, version = snapshot.resolve(record.ref)
+        ref, version = snapshot.resolve(record.ref) if not lost else (record.ref, "")
+        reads = {f"judgment:{judgment.id}": judgment.block_hash, ref.partition("#")[0] if lost else ref: version}
         commitment_id = snapshot.commitment_for_judgment(judgment)
         findings.append(Finding(
             rule_id=rule["id"], rule_version=rule["version"], binding_key=f"judgment:{judgment.id}",
-            summary=t(lang, "revisit.summary", title=judgment.conclusion or judgment.id),
-            read_set={f"judgment:{judgment.id}": judgment.block_hash, ref: version}, commitment_id=commitment_id,
-            earlier_read_set=_earlier(snapshot, {f"judgment:{judgment.id}": judgment.block_hash, ref: version}),
+            summary=t(lang, f"revisit.{lost}summary", title=judgment.conclusion or judgment.id),
+            read_set=reads, commitment_id=commitment_id, earlier_read_set=reads if lost else _earlier(snapshot, reads),
             consequence=TOUCHES_BASIS, judgment_id=judgment.id,
-            details=[t(lang, "revisit.condition", condition=condition, title=snapshot.title_of(ref.partition("#")[0]), ref=ref),
+            details=[t(lang, f"revisit.{lost}condition", condition=condition, title=snapshot.title_of(ref.partition("#")[0]), ref=ref),
                      *([t(lang, "revisit.rejected", rejected=judgment.fields["rejected"])] if judgment.fields.get("rejected") else [])],
             options=_options(
                 (t(lang, "revisit.opt.revise"), f"ros propose judgment --file {t(lang, 'ph.draft')} --target {t(lang, 'ph.target')}"),
+                (t(lang, "revisit.opt.fix"), t(lang, "revisit.opt.fix.action", path=judgment.path, id=judgment.id)) if lost else
                 (t(lang, "revisit.opt.keep"), f"ros admit --reconfirm {judgment.id}"),
                 (t(lang, "revisit.opt.drop"), t(lang, "revisit.opt.drop.action", path=judgment.path, id=judgment.id)),
             ),
@@ -595,6 +602,8 @@ def _check_confirmed(snapshot, config, rule, key, ledger_state, today):
         return MET, "this block version was admitted", ""
     if judgment.block_hash in ledger_state.get("confirmed_judgments", {}).get(judgment.id, set()):
         return MET, "this block version was confirmed after the fact (break-glass; not an admission)", ""
+    if judgment.block_hash in ledger_state.get("history_judgments", {}).get(judgment.id, set()):
+        return MET, "the researcher kept this block as history, which confirms nothing it says", ""
     return UNMET, "this block version was never admitted or confirmed", ""
 
 

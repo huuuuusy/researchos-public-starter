@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from researchos_adapters.sensitivity import declared_sensitivity, named_recipients
 from researchos_kernel.atomic_files import atomic_write_bytes
 
 
@@ -227,8 +228,8 @@ def read_metadata_profile(metadata: Mapping[str, object], *, profile_hint: str =
     record_state = LEGACY_RECORD_STATES.get(status, status if status in RECORD_STATES else "draft")
     authority = _text(raw.get("authority_role") or "none")
     authority = authority if authority in AUTHORITY_ROLES else "none"
-    legacy_sensitivity = _text(raw.get("sensitivity") or "internal")
-    sensitivity, default_export = LEGACY_SOURCE_BOUNDARIES.get(legacy_sensitivity, ("internal", "internal_only"))
+    # A label that is missing or not one of the known ones says nothing about who may read the file: it stays private.
+    sensitivity, default_export = LEGACY_SOURCE_BOUNDARIES.get(_text(raw.get("sensitivity")), ("private", "no_export"))
     explicit_export = _text(raw.get("export_policy"))
     export_policy = explicit_export if explicit_export in EXPORT_POLICIES else default_export
     owner = _text(raw.get("owner") or raw.get("current_consumer"))
@@ -260,7 +261,7 @@ def has_markdown_frontmatter(text: str) -> bool:
 def parse_frontmatter_raw(text: str) -> dict[str, object]:
     """Parse the bounded scalar/list subset of ResearchOS frontmatter; no compatibility aliases.
 
-    This is the one parser shared by metadata migration, the Dashboard data helpers, safe export
+    This is the one parser shared by metadata migration, the data builders, safe export
     and the public-release inventory. A blank line does not end a block list, so a list item after
     it (for example a `human-sensitive` tag) is still read. `[a, b]` stays a plain string: an inline
     list is never read as `exportable_to` targets.
@@ -293,37 +294,17 @@ def parse_frontmatter_raw(text: str) -> dict[str, object]:
 
 
 def read_export_frontmatter(text: str) -> dict[str, object]:
-    """parse_frontmatter_raw for privacy decisions, with `sensitivity` read from fixed positions only.
-
-    The first top-level `sensitivity:` line wins and a later repeat never overrides it. Without one,
-    only a direct child of a top-level `metadata:` block counts (where Agent Skills declare it). Any
-    other nested `sensitivity:` is ignored, so nesting can never relax the first declaration.
-    """
+    """parse_frontmatter_raw for privacy decisions, with `sensitivity` and `exportable_to` as every other reader sees it
+    (researchos_adapters.sensitivity): repeats and nesting only tighten it, and without a top-level
+    label a direct child of `metadata:` counts, where Agent Skills declare it."""
     data = parse_frontmatter_raw(text)
     data.pop("sensitivity", None)
-    if not has_markdown_frontmatter(text):
-        return data
-    block = text.split("\n---\n", 1)[0].removeprefix("---\n")
-    top_level = metadata_child = None
-    in_metadata, child_indent = False, None
-    for line in block.splitlines():
-        if not line.strip():
-            continue
-        indent = len(line) - len(line.lstrip(" "))
-        if indent == 0:
-            in_metadata = line.rstrip() == "metadata:"
-            child_indent = None
-            if top_level is None and line.startswith("sensitivity:"):
-                top_level = line.split(":", 1)[1].strip().strip('"')
-            continue
-        if in_metadata:
-            child_indent = indent if child_indent is None else child_indent
-            stripped = line.strip()
-            if indent == child_indent and metadata_child is None and stripped.startswith("sensitivity:"):
-                metadata_child = stripped.split(":", 1)[1].strip().strip('"')
-    value = top_level if top_level is not None else metadata_child
-    if value is not None:
-        data["sensitivity"] = value
+    if label := declared_sensitivity(text, skill_metadata=True):
+        data["sensitivity"] = label
+    written, names = data.get("exportable_to"), named_recipients(text)
+    if names is not None and not (isinstance(written, str) and written.startswith("[")):  # an inline list stays unread here and names no target
+        kept = [name for name in (written if isinstance(written, list) else [written]) if str(name).lower() in names]
+        data["exportable_to"] = written if [written] == kept else kept
     return data
 
 
@@ -380,7 +361,7 @@ def prepare_metadata_migration(
 ) -> MetadataMigrationReceipt:
     if not has_markdown_frontmatter(text):
         raise MetadataProfileError("missing_frontmatter", "migration requires a first-block frontmatter")
-    raw = parse_frontmatter_raw(text)
+    raw = read_export_frontmatter(text)
     record = build_v1_from_legacy(raw, profile_hint=profile_hint, owner=owner, overrides=overrides)
     body = text.split("\n---\n", 1)[1]
     after = f"---\n{render_metadata_record(record)}\n---\n{body}"

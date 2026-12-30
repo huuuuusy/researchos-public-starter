@@ -17,7 +17,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-from researchos_kernel.atomic_files import atomic_write_json, runtime_state_transaction
+from researchos_kernel.atomic_files import (append_text, atomic_write_json, file_identity, fsync_dir,
+                                             fsync_file, runtime_state_transaction)
 from researchos_kernel.ledger import digest as _json_digest
 
 
@@ -51,6 +52,15 @@ def _file_digest(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _live_digest(path: Path) -> str | None:
+    """The digest of the regular file at ``path``; None when nothing is there, "" when it is anything else."""
+    try:
+        metadata = path.lstat()
+    except FileNotFoundError:
+        return None
+    return _file_digest(path) if stat.S_ISREG(metadata.st_mode) else ""
 
 
 def _safe_root(root: Path) -> Path:
@@ -206,8 +216,7 @@ class ArtifactStaging:
             "operation": self.operation,
             "target": dict(self.target_spec),
             "status": status,
-            "authority_effect": "none",
-            "changes": changes,
+            "authority_effect": "none", "changes": changes,
             "rollback_ref": f"{ROLLBACK_RELATIVE.as_posix()}/{self.transaction_id}/receipt.json",
             "created_at": self.created_at,
             "completed_at": completed_at,
@@ -231,18 +240,15 @@ class ArtifactStaging:
         # whichever version happens to be present when promotion begins. None means
         # expected absence; omitting the map preserves the artifact creation API.
         if expected_preimages is not None:
-            paths = {relative.as_posix() if self.target_relative == Path(".")
-                     else f"{self.target_relative.as_posix()}/{relative.as_posix()}"
-                     for relative, _, _, _ in files}
+            paths = {(self.target_relative / relative).as_posix() for relative, _, _, _ in files}
             if (not isinstance(expected_preimages, dict) or set(expected_preimages) != paths
                     or any(value is not None and (not isinstance(value, str) or len(value) != 64
                            or any(c not in "0123456789abcdef" for c in value))
                            for value in expected_preimages.values())):
                 raise FilesystemStagingError("filesystem_staging_invalid")
         if self.allowed_files:
-            declared = set(self.allowed_files)
             staged = {relative.as_posix() for relative, _, _, _ in files}
-            if not staged or not staged <= declared:
+            if not staged or not staged <= set(self.allowed_files):
                 raise FilesystemStagingError("filesystem_staging_undeclared_target")
         _verify_existing_chain(self.root, self.target_relative)
         output_root = _ensure_directory_chain(self.root, self.target_relative)
@@ -257,19 +263,19 @@ class ArtifactStaging:
                 prior_digest: str | None = _file_digest(destination)
             else:
                 prior_digest = None
-            full_path = (relative.as_posix() if self.target_relative == Path(".")
-                         else f"{self.target_relative.as_posix()}/{relative.as_posix()}")
+            full_path = (self.target_relative / relative).as_posix()
             if expected_preimages is not None and prior_digest != expected_preimages[full_path]:
                 raise FilesystemStagingError("filesystem_staging_preimage_conflict")
             changes.append({
-                "path": (relative.as_posix() if self.target_relative == Path(".") else f"{self.target_relative.as_posix()}/{relative.as_posix()}"),
+                "path": full_path,
                 "disposition": "replaced" if prior_digest else "created",
                 "prior_digest": prior_digest,
                 "new_digest": new_digest,
                 "bytes": size,
             })
         self.rollback_root.mkdir(mode=0o700, parents=False, exist_ok=False)
-        prepared = self._receipt(status="prepared", changes=changes, completed_at="")
+        prepared = self._receipt(status="prepared", completed_at="", changes=[
+            dict(change, staged_file=file_identity(f[1])) for change, f in zip(changes, files)])
         with runtime_state_transaction(lock_path=self.rollback_root.parent / ".artifact-filesystem.lock"):
             for change, (relative, _, _, _) in zip(changes, files):
                 destination = output_root / relative
@@ -290,16 +296,22 @@ class ArtifactStaging:
                     relative = _relative_to_target(str(change["path"]), self.target_relative)
                     destination = output_root / relative
                     _ensure_directory_chain(output_root, relative.parent)
+                    mode = None
                     if change["prior_digest"]:
                         backup = self.rollback_root / "files" / relative
                         backup.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                         shutil.copy2(destination, backup, follow_symlinks=False)
                         if _file_digest(backup) != change["prior_digest"] or _file_digest(destination) != change["prior_digest"]:
                             raise FilesystemStagingError("filesystem_staging_conflict", prepared)
+                        fsync_file(backup)
+                        fsync_dir(backup.parent)
+                        mode = stat.S_IMODE(destination.lstat().st_mode)  # the new text is no more readable than the old
                     elif destination.exists() or destination.is_symlink():
                         raise FilesystemStagingError("filesystem_staging_conflict", prepared)
+                    fsync_file(source, mode)
                     os.replace(source, destination)
                     applied.append(change)
+                    fsync_dir(destination.parent)
                 receipt = self._receipt(status="committed", changes=changes, completed_at=_now())
                 self._write_receipt(receipt)  # inside the try: a change without its receipt is undone like any other failure
             except Exception as exc:
@@ -443,8 +455,9 @@ def finalize_artifact_staging(
     return True, project_promoted_artifact_result(projection, receipt), receipt
 
 
-def rollback_artifact_mutation(*, root: Path, receipt: object) -> dict[str, object]:
-    if not isinstance(receipt, dict) or receipt.get("schema_id") != FILESYSTEM_RECEIPT_SCHEMA_ID or receipt.get("status") != "committed":
+def _open_receipt(root: Path, receipt: object, *statuses: str) -> tuple[Path, Path, list[tuple[dict[str, object], Path, Path]]]:
+    """(root, rollback folder, [(change, relative path, live path)]) of a stored receipt that stands at one of ``statuses``."""
+    if not isinstance(receipt, dict) or receipt.get("schema_id") != FILESYSTEM_RECEIPT_SCHEMA_ID or receipt.get("status") not in statuses:
         raise FilesystemStagingError("filesystem_rollback_invalid")
     safe_root = _safe_root(root)
     transaction_id = str(receipt.get("transaction_id", ""))
@@ -453,7 +466,6 @@ def rollback_artifact_mutation(*, root: Path, receipt: object) -> dict[str, obje
         raise FilesystemStagingError("filesystem_rollback_invalid")
     rollback_root = safe_root / ROLLBACK_RELATIVE / transaction_id
     target_relative = OUTPUT_RELATIVE if prefix == "artifact-" else Path(".")
-    output_root = safe_root / target_relative
     stored_path = rollback_root / "receipt.json"
     _verify_existing_chain(safe_root, rollback_root.relative_to(safe_root))
     if stored_path.is_symlink():
@@ -465,65 +477,124 @@ def rollback_artifact_mutation(*, root: Path, receipt: object) -> dict[str, obje
     base = {key: value for key, value in receipt.items() if key != "receipt_id"}
     if stored != receipt or receipt.get("receipt_id") != f"filesystem:{_json_digest(base)}":
         raise FilesystemStagingError("filesystem_rollback_invalid")
-    changes = receipt.get("changes") if isinstance(receipt.get("changes"), list) else []
-    attempt_root = rollback_root / f"attempt-{uuid.uuid4().hex}"
-    with runtime_state_transaction(lock_path=rollback_root.parent / ".artifact-filesystem.lock"):
-        for change in changes:
-            if not isinstance(change, dict):
-                raise FilesystemStagingError("filesystem_rollback_invalid")
+    changes = []
+    for change in receipt.get("changes") if isinstance(receipt.get("changes"), list) else []:
+        if not isinstance(change, dict):
+            raise FilesystemStagingError("filesystem_rollback_invalid")
+        try:
+            relative = _relative_to_target(str(change.get("path", "")), target_relative)
+        except (ValueError, FilesystemStagingError) as exc:
+            raise FilesystemStagingError("filesystem_rollback_invalid") from exc
+        changes.append((change, relative, safe_root / target_relative / relative))
+    return safe_root, rollback_root, changes
+
+
+def _restored_by_an_attempt(rollback_root: Path, change: dict[str, object], relative: Path, live: Path) -> bool:
+    """Require the file identity journaled before the rename, not just matching content."""
+    for journal in rollback_root.glob("restoring-*.jsonl"):
+        for line in journal.read_text(encoding="utf-8").splitlines():
             try:
-                relative = _relative_to_target(str(change.get("path", "")), target_relative)
-            except (ValueError, FilesystemStagingError) as exc:
-                raise FilesystemStagingError("filesystem_rollback_invalid") from exc
-            destination = output_root / relative
-            _verify_existing_chain(safe_root, destination.parent.relative_to(safe_root))
-            if not destination.exists() or destination.is_symlink() or _file_digest(destination) != change.get("new_digest"):
+                row = json.loads(line)
+            except ValueError:
+                continue  # the append was interrupted, so the rename after it never ran
+            if not isinstance(row, dict) or row.get("path") != change["path"]:
+                continue
+            moved = live if change.get("prior_digest") else rollback_root / f"attempt-{journal.stem[10:]}" / relative
+            expected = change.get("prior_digest") or change.get("new_digest")
+            if _live_digest(moved) == expected and file_identity(moved) == row.get("file"):
+                return True
+    return False
+
+
+def _drop_attempts(rollback_root: Path, own: str = "", *, earlier: bool = False) -> None:
+    """Remove what the attempt ``own`` left, and with ``earlier`` every other one that kept a journal. The outcome is
+    settled by then: a leftover does not change it."""
+    try:
+        for name in [own] * bool(own) + [path.stem[10:] for path in rollback_root.glob("restoring-*.jsonl") if earlier]:
+            _safe_remove_tree(rollback_root / f"attempt-{name}", rollback_root)
+            for suffix in ("tmp", "jsonl"):
+                (rollback_root / f"restoring-{name}.{suffix}").unlink(missing_ok=True)
+    except (OSError, FilesystemStagingError):
+        pass
+
+
+def rollback_artifact_mutation(*, root: Path, receipt: object) -> dict[str, object]:
+    """A prepared write can be undone only where the staged file itself landed; prior versions stay untouched."""
+    safe_root, rollback_root, _ = _open_receipt(root, receipt, "committed", "prepared")
+    name = uuid.uuid4().hex
+    attempt_root, journal, restored = (rollback_root / each for each in (f"attempt-{name}", f"restoring-{name}.jsonl", f"restoring-{name}.tmp"))
+    with runtime_state_transaction(lock_path=rollback_root.parent / ".artifact-filesystem.lock"):
+        _, _, changes = _open_receipt(root, receipt, "committed", "prepared")  # again: its promotion may have finished while this waited
+        pending, prepared = [], receipt["status"] == "prepared"
+        for change, relative, live in changes:
+            _verify_existing_chain(safe_root, live.parent.relative_to(safe_root))
+            found = _live_digest(live)
+            if prepared and found == (change.get("prior_digest") or None):
+                continue
+            if found is not None and found == change.get("new_digest"):
+                if prepared and file_identity(live) != change.get("staged_file"):
+                    raise FilesystemStagingError("filesystem_rollback_conflict")
+                pending.append((change, relative, live))
+            elif prepared or found != (change.get("prior_digest") or None) or not _restored_by_an_attempt(rollback_root, change, relative, live):
                 raise FilesystemStagingError("filesystem_rollback_conflict")
-        for change in changes:
-            relative = _relative_to_target(str(change["path"]), target_relative)
+        for change, relative, _ in pending:
             if change.get("prior_digest"):
                 backup = rollback_root / "files" / relative
                 _verify_existing_chain(safe_root, backup.parent.relative_to(safe_root))
-                if not backup.exists() or backup.is_symlink() or _file_digest(backup) != change["prior_digest"]:
+                if _live_digest(backup) != change["prior_digest"]:
                     raise FilesystemStagingError("filesystem_rollback_invalid")
-        applied: list[tuple[dict[str, object], Path]] = []
+        applied: list[tuple[Path, Path]] = []
         try:
             attempt_root.mkdir(mode=0o700)
-            for change in reversed(changes):
-                relative = _relative_to_target(str(change["path"]), target_relative)
-                destination = output_root / relative
+            for change, relative, live in reversed(pending):
                 current = attempt_root / relative
                 current.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                shutil.copy2(destination, current, follow_symlinks=False)
+                source, destination = live, current  # a created file moves out; a replaced one is copied, then swapped
                 if change.get("prior_digest"):
-                    # Beside the live file, then swapped in: an interrupted copy leaves the live file whole.
-                    beside = destination.with_name(f".{destination.name}.{uuid.uuid4().hex}.tmp")
-                    try:
-                        shutil.copy2(rollback_root / "files" / relative, beside, follow_symlinks=False)
-                        os.replace(beside, destination)
-                    finally:
-                        beside.unlink(missing_ok=True)
-                else:
-                    destination.unlink()
-                applied.append((change, current))
+                    shutil.copy2(live, current, follow_symlinks=False)
+                    # Prepared whole in the private rollback folder: an interrupted copy leaves the live file whole.
+                    shutil.copy2(rollback_root / "files" / relative, restored, follow_symlinks=False)
+                    # No more readable than it was before the write, nor than it was made since.
+                    fsync_file(restored, stat.S_IMODE(restored.lstat().st_mode) & stat.S_IMODE(live.lstat().st_mode))
+                    source, destination = restored, live
+                append_text(journal, json.dumps({"path": change["path"], "file": file_identity(source)}) + "\n")
+                fsync_dir(rollback_root)
+                if _live_digest(live) != change["new_digest"] or (prepared and file_identity(live) != change["staged_file"]):
+                    raise FilesystemStagingError("filesystem_rollback_conflict")
+                os.replace(source, destination)
+                applied.append((live, current))
+                fsync_dir(live.parent)
         except Exception as exc:
             compensation_ok = True
-            for change, current in reversed(applied):
+            for live, current in (() if prepared else reversed(applied)):  # keep progress on a prepared undo; copies lose identity
                 try:
-                    relative = _relative_to_target(str(change["path"]), target_relative)
-                    destination = output_root / relative
-                    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                    os.replace(current, destination)
+                    live.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    os.replace(current, live)
                 except Exception:
                     compensation_ok = False
             if compensation_ok:
-                _safe_remove_tree(attempt_root, rollback_root)
+                _drop_attempts(rollback_root, name)
             raise FilesystemStagingError(
-                "filesystem_rollback_invalid" if compensation_ok else "filesystem_compensation_failed"
+                "filesystem_compensation_failed" if not compensation_ok
+                else exc.code if isinstance(exc, FilesystemStagingError) else "filesystem_rollback_invalid"
             ) from exc
-    _safe_remove_tree(attempt_root, rollback_root)
-    completed = {**receipt, "status": "rolled_back", "completed_at": _now()}
-    completed_base = {key: value for key, value in completed.items() if key != "receipt_id"}
-    completed["receipt_id"] = f"filesystem:{_json_digest(completed_base)}"
-    atomic_write_json(rollback_root / "receipt.json", completed, sort_keys=True)
+        finally:
+            restored.unlink(missing_ok=True)
+        completed = {**receipt, "status": "rolled_back", "completed_at": _now()}
+        completed["receipt_id"] = f"filesystem:{_json_digest({key: value for key, value in completed.items() if key != 'receipt_id'})}"
+        # The receipt first: until it is written, the attempts are the only proof of what restored the files.
+        atomic_write_json(rollback_root / "receipt.json", completed, sort_keys=True)
+        _drop_attempts(rollback_root, name, earlier=True)
     return completed
+
+
+def confirm_rolled_back(*, root: Path, receipt: object) -> dict[str, object]:
+    """The rolled-back receipt, once every file is checked to be as that rollback left it. Changes no live file."""
+    safe_root, rollback_root, changes = _open_receipt(root, receipt, "rolled_back")
+    with runtime_state_transaction(lock_path=rollback_root.parent / ".artifact-filesystem.lock"):
+        for change, _, live in changes:
+            _verify_existing_chain(safe_root, live.parent.relative_to(safe_root))
+            if _live_digest(live) != (change.get("prior_digest") or None):
+                raise FilesystemStagingError("filesystem_rollback_conflict")
+        _drop_attempts(rollback_root, earlier=True)
+    return receipt

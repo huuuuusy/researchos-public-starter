@@ -1,8 +1,8 @@
 # ResearchOS maintenance header.
-# 中文：Dashboard semantic receipt 的唯一安全投影 owner；只投影已归一化字段，不复制证据引用、路径或 transcript。
-# English: Sole safe Dashboard semantic-receipt projection owner; projects normalized fields without evidence refs, paths, or transcripts.
+# 中文：语义回执的唯一安全投影 owner；只投影已归一化字段，不复制证据引用、路径或 transcript。
+# English: Sole safe semantic-receipt projection owner; projects normalized fields without evidence refs, paths, or transcripts.
 
-"""Safe, read-only HandoffReceipt projections for dashboard clients."""
+"""Safe, read-only HandoffReceipt projections."""
 
 from __future__ import annotations
 

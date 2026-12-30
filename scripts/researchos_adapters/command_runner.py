@@ -1,6 +1,6 @@
 # ResearchOS maintenance header.
-# 中文：本地子进程执行与 CLI 环境投影的 owner；ros 派发、Dashboard runner、模型目录与重建／维护步骤共用。
-# English: Owner of local subprocess execution and the CLI environment projection; shared by ros dispatch, the Dashboard runner, model discovery and rebuild/maintenance steps.
+# 中文：本地子进程执行与 CLI 环境投影的 owner；ros 派发、保留的 Codex runner、模型目录与重建／维护步骤共用。
+# English: Owner of local subprocess execution and the CLI environment projection; shared by ros dispatch, the kept Codex runner, model discovery and rebuild/maintenance steps.
 
 """Local subprocess runner and the credential-free environment handed to the CLI runners."""
 

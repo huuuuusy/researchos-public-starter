@@ -50,7 +50,7 @@ class EvolutionPlanner:
             )
         except OSError:
             # No git executable (for example a Download-ZIP checkout): behave like an empty result so that
-            # detect() reports git_available=False instead of crashing the dashboard at import time.
+            # detect() reports git_available=False instead of crashing its caller.
             return subprocess.CompletedProcess(["git", *args], 127, b"", None)
 
     def head_sha(self) -> str:

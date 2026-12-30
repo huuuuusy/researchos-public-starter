@@ -360,7 +360,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
    python3 scripts/ros.py --root examples/scheduler-demo-zh run judgment --target commitment:occlusion-paper --executor copy_packet
    ```
 
-   `run` 把任务包写到库里 Git 忽略的 `06_active_context/work_state/ros/packets/` 下，并打印形如 `ros-run-…` 的运行编号和对应的 `collect` 命令：
+   `run` 先问要不要把内部材料放进任务包，回答 `y`；不放的话，包里没有内部材料，回答也就没有可核对的版本。然后它把任务包写到库里 Git 忽略的 `06_active_context/work_state/ros/packets/` 下，并打印形如 `ros-run-…` 的运行编号和对应的 `collect` 命令：
 
    ```text
    任务包已写到 …/06_active_context/work_state/ros/packets/ros-run-0406186c6e1b.md（运行 ros-run-0406186c6e1b）。把它交给你的 AI 助手；拿到回答后运行 ros collect ros-run-0406186c6e1b --file <回答文件>
@@ -377,7 +377,7 @@ ReSearchOS 不会自己去发现论文被更正。你知道了，就去更新那
      ros admit c-d6f6cfd9
    ```
 
-   `collect` 把回答回收为候选，并打印形如 `c-…` 的候选编号和 `admit` 命令。
+   `collect` 把回答回收为候选，并打印形如 `c-…` 的候选编号和 `admit` 命令。依据没写版本的，按任务包发出时的版本核对：卡片此后改过，或任务包里没有这张卡，`collect` 就退回草稿，这次运行仍开着，可以再交一次。
 
 4. 看这个候选会改什么，然后收尾。同样，候选编号换成你的终端里打印的：
 
@@ -682,7 +682,7 @@ python3 scripts/ros.py --root ~/ros-narrow propose judgment --file ~/ros-narrow/
 
 如果你在浏览器里用 ChatGPT 或 Claude，没法运行命令，`ros` 就跑不起来，来源变了把判断交回来复核的这一圈也就用不上。这是第一阶段的限制（见附录 D）。三层读法仍然有用。打开仓库的 GitHub 页面 <https://github.com/huuuuusy/researchos-public-starter>，点 **Code**，再点 **Download ZIP**，下载后解压。要用的骨架是 `09_templates/basic/research-identity.zh.md` 和 `09_templates/basic/capsule.zh.md`，填好的样子在 `examples/starter-cards/zh-CN/`。把骨架和你的发表清单一起贴进聊天，请 AI 帮你起草；方向摘要里「做什么任务读哪张卡」那张表，只列你会上传的卡。把这两页贴进聊天里项目的说明（project instructions），这是第一层；做某项任务时，只上传它需要的一两张卡，这是第二层；PDF、数据、原始笔记这类原件默认不放进聊天，这是第三层，只有要核对某个具体数字或引文时才上传一份。你贴进去和上传的内容都会发给服务商，所以[附录 C](#哪些不要交给助手)「哪些不要交给助手」清单上的东西一律不要上传。
 
-如果你自己或帮你的人偶尔能运行一条命令，`python3 scripts/plan_context.py <路线> --vault personal_vault --mode quick --pack <文件>` 会把这一档要读的卡拼成一份可以直接粘贴的文本，例如 `~/Desktop/chat-pack.md`；换成 `standard` 会再加上方向摘要点名的卡。卡片包开头有一段写给聊天里 AI 的话（这些卡是你写的，里面的路径在你电脑上，需要别的就问你），用 `standard` 时末尾还附上这类任务的做法说明。只有标为 public 或 internal 的卡会放进去；sensitive 和 private 的卡不放进来，命令会告诉你它们在哪里。它不会写进本仓库，除非写在 `personal_vault/` 下。
+如果你自己或帮你的人偶尔能运行一条命令，`python3 scripts/plan_context.py <路线> --vault personal_vault --mode quick --pack <文件>` 会把这一档要读的卡拼成一份可以直接粘贴的文本，例如 `~/Desktop/chat-pack.md`；换成 `standard` 会再加上方向摘要点名的卡。卡片包开头有一段写给聊天里 AI 的话（这些卡是你写的，里面的路径在你电脑上，需要别的就问你），用 `standard` 时末尾还附上这类任务的做法说明。放进去的只有 public 的卡，以及你在自己的终端答应后的 internal 卡；写明了去向的卡、sensitive 和 private 的卡都不放进来。在你自己的终端里，命令会告诉你没放进来的卡在哪里；对代理只报数量。它不会写进本仓库，除非写在 `personal_vault/` 下。
 
 ### 把整体看成一张图
 
@@ -724,7 +724,7 @@ python3 scripts/ros.py --root personal_vault map
 > 重看：定稿协议加入重度遮挡序列 · 01_knowledge/papers/example-benchmark.md#Protocol
 ```
 
-`admit` 会像钉住依据一样钉住这一节。这一节变了，`today` 会列出一项，说被搁置的方案也许值得重看。它只是提议，什么都不会自动恢复。仍要搁置，就在自己的终端运行 `ros admit --reconfirm <判断 id>`，它会重新钉住这一节；改了主意，就照附录 B 替换这条判断。这一项还开着时删掉 `重看` 一行，不会悄悄关掉它：`today` 会在「待你回答的问题」下问你，确认不再需要时用 `ros answer <问题 id> cancel --reason "…"` 回答。找不到的小节不提议。
+`admit` 会像钉住依据一样钉住这一节。这一节变了，`today` 会列出一项，说被搁置的方案也许值得重看。它只是提议，什么都不会自动恢复。仍要搁置，就在自己的终端运行 `ros admit --reconfirm <判断 id>`，它会重新钉住这一节；改了主意，就照附录 B 替换这条判断。这一项还开着时删掉 `重看` 一行，不会悄悄关掉它：`today` 会在「待你回答的问题」下问你，确认不再需要时用 `ros answer <问题 id> cancel --reason "…"` 回答。钉住的小节后来找不到了，或同名标题不止一处，`today` 会说地址失联；这不表示内容变了：把 `重看` 一行改指它现在的位置，保留 `@` 后的版本，再按提示确认这次改动。小节改过名的，版本也会不同，`today` 会再提出重看：核对那一节后运行 `ros admit --reconfirm <判断 id>`。没写小节也没写日期的 `重看` 不会提醒。
 
 等的是某一天而不是某处变化时，把小节换成日期：`> 重看：数据授权到期 · 2027-03-01`。从那天起，`today` 在「待判断」里列出这条判断。卡片也一样，在文件头写 `review_date: 2027-03-01`。卡片写上以后的日期、标成 `completed` 或归档，这一项就关闭；标成 `reference`、`closed`、`superseded`、`withdrawn` 或 `archived` 的卡片也不提醒。判断在自己的终端用 `ros decide <编号> defer --until <日期>` 推后；如果直接改判断块里的日期，再用 `ros admit --confirm` 确认这次改动。两者都可以用 `ros decide <编号> cancel --reason "…"` 不再提醒这个日期。只有你按 `YYYY-MM-DD` 写下的日期会提醒，多久没更新不会。
 
@@ -739,7 +739,7 @@ python3 scripts/ros.py --root personal_vault map
 > 改了：j-occlusion-moderate · 全部 · 定稿协议加入了重度遮挡序列
 ```
 
-写了找不到的判断，或没写改多少，`propose` 会拒收。你在终端确认之前，先前那条的结论会和新判断一起显示。确认了一条取代 `全部` 的判断以后，`today` 会一直列出先前那条，直到你用 `ros admit --history <先前的判断 id>` 把它只留作历史；系统不替你改。写 `一处` 时，先前那条仍然有效。
+写了找不到的判断，或没写改多少，`propose` 会拒收。你在终端确认之前，先前那条的结论会和新判断一起显示。确认了一条取代 `全部` 的判断以后，`today` 会一直列出先前那条，直到你用 `ros admit --history <先前的判断 id>` 把它只留作历史；系统不替你改。留作历史不等于确认它的文字：你确认过的仍算确认过，只有转述的仍是转述。写 `一处` 时，先前那条仍然有效。`ros context` 和 `ros state` 会列出每一条说自己改了它的判断，前提是那条所在的卡片可以交付；两条说法相反时都列出，不替你选。
 
 ### 中断了怎么接上
 

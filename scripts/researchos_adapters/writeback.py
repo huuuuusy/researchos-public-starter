@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
+from researchos_adapters.filesystem_staging import FilesystemStagingError
 from researchos_kernel.judgments import SECTION, BasisRef, lost_line, parse_basis, parse_judgments, render_judgment, revisit_parts
 from researchos_kernel.messages import t
 
@@ -39,6 +41,24 @@ def pin_basis(snapshot, basis: tuple, *, refresh: bool) -> tuple:
     if unresolved:
         raise WritebackError("unresolved basis: " + ", ".join(unresolved))
     return tuple(pinned)
+
+
+def as_sent(snapshot, judgment, sent: dict):
+    """A returned draft with every reference that carries no version pinned to the one in ``sent`` (ref -> version, as
+    the packet was built). One that was not sent, was sent without a version, or whose card changed since is refused:
+    pinning it to today's version would say the draft was written from a text its writer never saw."""
+    def pin(item):
+        ref, version = snapshot.resolve(item.ref)
+        if item.version or not ref:
+            return item
+        origin = ref if sent.get(ref) else ref.partition("#")[0]  # a section of a card sent whole goes by the card
+        if not sent.get(origin):
+            raise WritebackError(f"basis without a version cannot be checked against what was sent: {item.ref}; add the version it was written from")
+        pin_basis(snapshot, (BasisRef(origin, sent[origin]),), refresh=False)
+        return BasisRef(ref, version[:8])
+    condition, record = judgment.revisit
+    fields = dict(judgment.fields, revisit=f"{condition} · {pin(record).text()}") if record else judgment.fields
+    return replace(judgment, basis=tuple(pin(item) for item in judgment.basis), fields=fields)
 
 
 def basis_notes(root: Path, snapshot, judgment, opened: dict, lang: str) -> list:
@@ -315,3 +335,32 @@ def closed_episode(root: Path, relative: str, receipt_id: str) -> dict:
             or str(scalars.get("episode_closure_receipt") or "").strip() != receipt_id):
         raise WritebackError(f"written closure could not be parsed back: {relative}")
     return {"path": relative, "episode_state": "closed", "closure_receipt": receipt_id}
+
+
+def admitted_at_terminal(trajectory: list, transaction_id: str) -> bool:
+    """Whether the write of this transaction was decided by the researcher at the terminal; a write whose decision
+    cannot be traced counts as hers, so a relay never undoes what it cannot show was relayed."""
+    rows = trajectory
+    attempts = {row["id"]: row["payload"] for row in rows if row.get("kind") == "attempt"}
+    decisions = {row["id"]: row["payload"] for row in rows if row.get("kind") == "decision"}
+    states = {decisions.get(attempts.get(row["payload"].get("attempt_id"), {}).get("decision_id"), {}).get("permission_state", "")
+              for row in rows if row.get("kind") == "effect" and row["payload"].get("detail", {}).get("transaction_id") == transaction_id
+              and not any(c.get("change") == "writeback_rolled_back" for c in row["payload"].get("changes", []))}
+    return states != {"invoker_asserted"}
+
+
+def unbooked_rollback(trajectory: list, transaction_id: str, receipt: dict) -> tuple:
+    """(whether the files were rolled back and the ledger does not fully say so, the effect it already has if any).
+    The check is a rollback's last row; an undo recorded by `_land` is one effect and complete. Caller holds the lock."""
+    rows = [row for row in trajectory if row.get("kind") in {"effect", "check"}]
+    effects = [row for row in rows if row["kind"] == "effect"
+               and row["payload"].get("detail", {}).get("transaction_id") == transaction_id]
+    undone = [row for row in effects if any(c.get("change") == "writeback_rolled_back" for c in row["payload"].get("changes", []))]
+    if not isinstance(receipt, dict) or receipt.get("status") != "rolled_back":
+        return False, None
+    checked = {effect_id for row in rows if row["kind"] == "check" for effect_id in row["payload"].get("supports_effect_ids", [])}
+    if any("result" not in row["payload"]["detail"] or row["id"] in checked for row in undone):
+        return False, None
+    if any(row["payload"]["detail"].get("changes", receipt.get("changes")) != receipt.get("changes") for row in effects if row not in undone):
+        raise FilesystemStagingError("filesystem_rollback_invalid")  # not the write the ledger recorded
+    return True, undone[-1] if undone else None

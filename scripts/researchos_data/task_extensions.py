@@ -1,6 +1,6 @@
 # ResearchOS maintenance header.
-# 中文：声明式任务扩展加载器；让普通 DIY 通过配置接入现有任务/结果/确认链，而不修改 dashboard 编排内核。
-# English: Declarative task-extension loader; connects DIY routes to the existing task/result/confirmation chain without dashboard-core edits.
+# 中文：声明式任务扩展加载器；让普通 DIY 通过配置接入现有任务/结果/确认链，而不修改核心加载器。
+# English: Declarative task-extension loader; connects DIY routes to the existing task/result/confirmation chain without editing the core loader.
 
 """Load and validate versioned ResearchOS task extension descriptors."""
 
@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from researchos_adapters.sensitivity import declared_sensitivity
 from researchos_data.conversation_contract import authority_contract, with_conversation_contract
 from researchos_data.extension_docs import validate_documentation
 from researchos_data.extension_governance import validate_governance
@@ -72,12 +73,7 @@ def _relative_read_path(value: str, root: Path, source: Path, field: str) -> str
 def _frontmatter_sensitivity(path: Path) -> str:
     if path.suffix.lower() != ".md":
         return ""
-    text = path.read_text(encoding="utf-8", errors="replace")
-    if not text.startswith("---\n") or "\n---\n" not in text[4:]:
-        return ""
-    block = text.split("\n---\n", 1)[0].removeprefix("---\n")
-    match = re.search(r'^sensitivity:\s*["\']?([^\n"\']+)', block, flags=re.MULTILINE)
-    return _string(match.group(1)).lower() if match else ""
+    return declared_sensitivity(path.read_text(encoding="utf-8", errors="replace"))
 
 
 def _normalize_read_tiers(read: Any, *, root: Path, source: Path, field: str) -> dict[str, list[str]]:

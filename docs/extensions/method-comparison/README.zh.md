@@ -78,7 +78,7 @@ python3 docs/extensions/method-comparison/build_adapter.py --check
 | 证据与退役 | 对照对象／状态、证据、准入检查依据和退役条件 |
 | 分发与效果 | 适用范围、来源／改造／许可记录、依赖和声明效果 |
 
-使用唯一标识，不覆盖已有路由。派生描述符放在 `config/extensions/<your-name>.example.json`，专属说明放在 `docs/extensions/<id-with-hyphens>/README.md`；保留英文示例中的必需说明节。quick 最多一个入口文件，standard 最多五个，evidence 最多八个，后档包含前档。用户选择的研究来源是另一项任务输入。存储 owner 保留为 `researchos_core`，写回路线保留为 `review`。本例只改方法与装配，无须给 Dashboard、Inbox 或核心加载器增加专用分支。
+使用唯一标识，不覆盖已有路由。派生描述符放在 `config/extensions/<your-name>.example.json`，专属说明放在 `docs/extensions/<id-with-hyphens>/README.md`；保留英文示例中的必需说明节。quick 最多一个入口文件，standard 最多五个，evidence 最多八个，后档包含前档。用户选择的研究来源是另一项任务输入。存储 owner 保留为 `researchos_core`，写回路线保留为 `review`。本例只改方法与装配，无须给核心加载器增加专用分支。
 
 接入已有外部 skill 时，先检查指令、脚本、依赖、许可与副作用，在贡献 lineage 中记录真实来源与版本，再将输入、保留条件、结果及检查映射到任务合同。本例脚本只适配已审阅的纯文本方法，不能给任意 skill 判定 public-safe。需要联网、本地执行或不同权限的 skill，应先完成对应宿主集成；无法忠实映射时可以保持独立。
 

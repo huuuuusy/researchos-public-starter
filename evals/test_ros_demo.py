@@ -197,7 +197,7 @@ class RosDemoTest(unittest.TestCase):
             shutil.copytree(ros_demo.DEMO, root, ignore=shutil.ignore_patterns("work_state"))
             ros_demo.run(root, "today")
             packet = ros_demo.run(root, "run", "judgment", "--target", "commitment:occlusion-paper",
-                                  "--executor", "copy_packet")
+                                  "--executor", "copy_packet", answer="y")  # the material is internal: without her yes nothing is sent
             run_id = re.search(r"\(run (ros-run-[0-9a-f]+)\)", packet).group(1)
             collected = ros_demo.run(root, "collect", run_id, "--file", str(sample))
             self.assertIn("returned 1 candidate(s)", collected)

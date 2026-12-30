@@ -72,19 +72,14 @@ class PublicSafetyTest(unittest.TestCase):
             self.assertEqual(MODULE.text_files(root), [public_note])
             self.assertNotIn(runtime_log, LINK_MODULE.iter_markdown_files(root=root))
 
-    def test_public_dashboard_service_link_uses_public_port(self) -> None:
+    def test_retired_dashboard_is_rejected_regardless_of_port(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)
             dashboard = root / "dashboard"
             dashboard.mkdir()
-            index = dashboard / "index.html"
-            index.write_text('<a href="http://127.0.0.1:8878/">Open</a>', encoding="utf-8")
-            self.assertIn(
-                "dashboard/index.html: public service link must use port 8880",
-                MODULE.validate(root),
-            )
-            index.write_text('<a href="http://127.0.0.1:8880/">Open</a>', encoding="utf-8")
-            self.assertEqual(MODULE.validate(root), [])
+            for port in (8878, 8880):
+                (dashboard / "index.html").write_text(f'<a href="http://127.0.0.1:{port}/">Open</a>', encoding="utf-8")
+                self.assertIn("dashboard: retired client must not be shipped", MODULE.validate(root))
 
     def test_rejects_private_integration_runtime_surface(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:

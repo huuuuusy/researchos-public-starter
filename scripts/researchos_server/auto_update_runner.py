@@ -1,8 +1,8 @@
 # ResearchOS maintenance header.
-# 中文：ResearchOS 本地 dashboard server 中关于「auto update runner」的辅助 owner；保持 serve_dashboard.py 只做 HTTP 编排。
-# English: Helper owner for auto update runner in the local ResearchOS dashboard server; keeps serve_dashboard.py HTTP-orchestration-only.
+# 中文：本地维护步骤的编排与执行 owner；由 plan_evolution.py 调用。
+# English: Owner of the local maintenance steps and how they run; called by plan_evolution.py.
 
-"""Auto-update orchestration for the local ResearchOS dashboard server."""
+"""Orchestration of the local ResearchOS maintenance steps."""
 
 from __future__ import annotations
 

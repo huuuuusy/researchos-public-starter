@@ -133,16 +133,16 @@ def edit_size(before: str, after: str) -> dict:
 
 
 def pinned_text(history, snapshot, ref: str, pins: list, kept: dict) -> tuple:
-    """(text, "kept" | "git") of ``ref`` as one of ``pins`` saw it, or ("", "") when neither has it."""
+    """(text, "kept" | "git", the whole file it came from) of ``ref`` as one of ``pins`` saw it, or empty when neither has it."""
     pins = [pin for pin in pins if pin]
     commitment, (path, _, key) = ref.startswith("commitment:"), ref.partition("#")
     # a commitment is shown as a basis reads it now, without fact fields, whichever version its pin was taken under
     as_basis = commitment_basis_text if commitment else without_judgments
     for version, row in kept.items():
         if pins and row.get("ref") == ref and any(version.startswith(pin) for pin in pins):
-            return as_basis(row.get("text", "")), "kept"
+            return as_basis(row.get("text", "")), "kept", ""
     if not pins:
-        return "", ""
+        return "", "", ""
     seen = None
     for _, revision, full in reversed(history.versions.get(snapshot.portfolio_path if commitment else path, [])):
         raw = history.commitment(full, ref[11:]) if commitment else section_text(full, key, str) if key else full
@@ -153,8 +153,8 @@ def pinned_text(history, snapshot, ref: str, pins: list, kept: dict) -> tuple:
             text = re.sub(r"^- judgments:.*\n?", "", strip_judgments(raw), flags=re.MULTILINE).strip() if commitment else \
                 strip(raw).strip() if key else _strip_relations(strip(raw))
             if any(sha256_text(each).startswith(pin) for each in (text, as_basis(text)) for pin in pins):
-                return as_basis(text), "git"
-    return "", ""
+                return as_basis(text), "git", full
+    return "", "", ""
 
 
 def open_groups(result, ledger) -> dict:
@@ -179,8 +179,8 @@ def pin_groups(history, snapshot, ref: str, rows: list, kept: dict) -> list:
     found: dict = {}
     for judgment, stale in rows:
         pins = [basis.version for basis in judgment.basis if basis.version and snapshot.resolve(basis.ref)[0] == ref]
-        old, source = pinned_text(history, snapshot, ref, pins, kept)
-        group = found.setdefault((source, old), {"pins": [], "old": old, "source": source, "rows": []})
+        old, source, full = pinned_text(history, snapshot, ref, pins, kept)
+        group = found.setdefault((source, old), {"pins": [], "old": old, "source": source, "full": full, "rows": []})
         group["pins"] += [pin[:8] for pin in pins if pin[:8] not in group["pins"]]
         group["rows"].append((judgment, stale))
     now = snapshot.text_of(ref) or ""
@@ -193,16 +193,16 @@ def pin_groups(history, snapshot, ref: str, rows: list, kept: dict) -> list:
     return list(found.values())
 
 
-def changed_sources(root, snapshot, groups: dict, kept: dict) -> list:
-    """[(ref, rows, pin groups)], the smallest change first, since most take a moment to read; unknown ones last."""
+def changed_sources(root, snapshot, groups: dict, kept: dict, reader, place: dict) -> list:
+    """[(ref, rows, pin groups)] as ``reader`` may see them, by ``place`` and then the smallest change first, since most take a moment to read; unknown ones last."""
     paths = {snapshot.portfolio_path if ref.startswith("commitment:") else ref.partition("#")[0] for ref in groups}
     history = History(root, sorted(path for path in paths if (root / path).is_file()))
     found = [(ref, rows, pin_groups(history, snapshot, ref, rows, kept)) for ref, rows in groups.items()]
-    return sorted(found, key=lambda each: max(len(sub["changed"]) if sub["source"] else float("inf") for sub in each[2]))
+    found.sort(key=lambda each: (min(place.get(j.id, 0) for j, _ in each[1]), max(len(sub["changed"]) if sub["source"] else float("inf") for sub in each[2])))
+    return list(reader.sources(found, history))
 
 
-def _trimmed(text: str) -> list:
-    return [line.rstrip() for line in text.rstrip().splitlines()]
+_trimmed = lambda text: [line.rstrip() for line in text.rstrip().splitlines()]
 
 
 def _set_aside(snapshot, config: dict, judgment) -> int:
@@ -214,7 +214,7 @@ def _set_aside(snapshot, config: dict, judgment) -> int:
     return 1 if refs & {name for cid in active for name in (f"commitment:{cid}", snapshot.commitments[cid].get("source_path"))} else 2
 
 
-def recheck_view(root, result, ledger, lang: str, config: dict, copy_only: bool = False, everything: bool = False) -> tuple:
+def recheck_view(root, result, ledger, lang: str, config: dict, reader, copy_only: bool = False, everything: bool = False) -> tuple:
     """(data, text) for `ros recheck`: each changed source, what changed since a pin, the judgments on it.
     The copy-only public starter reconfirms one judgment at a time, so its hints name `--reconfirm <id>`."""
     snapshot, kept, groups = result.snapshot, ledger.basis_texts(), open_groups(result, ledger)
@@ -229,8 +229,8 @@ def recheck_view(root, result, ledger, lang: str, config: dict, copy_only: bool 
     place = {j.id: _set_aside(snapshot, config, j) for rows in groups.values() for j, _ in rows}
     aside = [] if everything or min(place.values()) == 2 else sorted(jid for jid, rank in place.items() if rank == 2)
     groups = {ref: kept_rows for ref, rows in groups.items() if (kept_rows := [row for row in rows if row[0].id not in aside])}
-    for ref, rows, subgroups in sorted(changed_sources(root, snapshot, groups, kept), key=lambda each: min(place[j.id] for j, _ in each[1])):
-        title = snapshot.title_of(ref if ref.startswith("commitment:") else ref.partition("#")[0])
+    for ref, rows, subgroups in changed_sources(root, snapshot, groups, kept, reader, place):
+        title = reader.title(ref)
         lines.append(t(lang, "recheck.group", title=title, ref=ref, n=len(rows)))
         for sub in subgroups:
             if len(subgroups) > 1:
@@ -251,9 +251,7 @@ def recheck_view(root, result, ledger, lang: str, config: dict, copy_only: bool 
                           if state == "unresolved"]
                 lines += ["    " + t(lang, "basis.premise_waiting", id=later) for later in waiting.get(judgment.id, [])]
         lines.append(t(lang, "recheck.command_copy" if copy_only else "recheck.command", ref=ref))
-        if "#" not in ref and not ref.startswith("commitment:"):
-            lines.append(t(lang, "recheck.section_hint", ref=ref))
-        lines.append("")
+        lines += [t(lang, "recheck.section_hint", ref=ref)] * ("#" not in ref and not ref.startswith("commitment:")) + [""]
         first = subgroups[0]
         data.append({"source": ref, "title": title, "diff_from": first["source"], "changed_lines": first["changed"],
                      "subgroups": [{"pins": sub["pins"], "diff_from": sub["source"], "changed_lines": sub["changed"],
@@ -284,12 +282,13 @@ CARD_ACTIONS = {"重新确认": "reconfirm", "reconfirm": "reconfirm", "作历�
                 "confirm and reconfirm": "confirm_reconfirm"}
 
 
-def card_marker(snapshot, judgment) -> str:
-    """The block and the versions of its basis as a card shows them: what a ticked item is checked against when it runs."""
-    return f"b={judgment.block_hash[:8]} v={','.join(version[:8] for _, _, version, _ in _basis_rows(snapshot, judgment))}"
+def card_markers(snapshot, judgment) -> tuple:
+    """What a ticked item is checked against when it runs: the block and its basis versions, as one digest (one may be of a restricted card); then as cards before 12-28 listed them."""
+    versions = [version for _, _, version, _ in _basis_rows(snapshot, judgment)]
+    return tuple(f"b={judgment.block_hash[:8]} v={shown}" for shown in (digest(versions)[:16], ",".join(version[:8] for version in versions)))
 
 
-def recheck_card(root, result, ledger, lang: str, today: str) -> str:
+def recheck_card(root, result, ledger, lang: str, today: str, reader) -> str:
     """A Markdown card of every judgment whose basis re-check is open: what changed in each source since each
     judgment's own pin, one tick box per judgment. The researcher ticks or changes the action; `ros admit --card`
     runs the ticked ones after one confirmation at their terminal (one question per judgment, as bare ids, could not
@@ -302,8 +301,8 @@ def recheck_card(root, result, ledger, lang: str, today: str) -> str:
     accepted = {jid: result.states["admitted_judgments"].get(jid, set()) | result.states.get("confirmed_judgments", {}).get(jid, set())
                 for jid in snapshot.judgments}
     first = {}
-    for number, (ref, rows, subgroups) in enumerate(changed_sources(root, snapshot, groups, kept), 1):
-        title = snapshot.title_of(ref if ref.startswith("commitment:") else ref.partition("#")[0])
+    for number, (ref, rows, subgroups) in enumerate(changed_sources(root, snapshot, groups, kept, reader, {}), 1):
+        title = reader.title(ref)
         lines += [f"## {number}. {title}", "", f"`{ref}`", ""]
         for sub in subgroups:
             if len(subgroups) > 1:
@@ -317,6 +316,9 @@ def recheck_card(root, result, ledger, lang: str, today: str) -> str:
                 lines += [t(lang, "card.changed"), "", "```diff", *[line[:200] for line in changed[:20]],
                           *([t(lang, "recheck.more", n=len(changed) - 20).strip()] if len(changed) > 20 else []), "```", ""]
             for judgment, stale in sub["rows"]:
+                if judgment.id == reader.gap:  # not this reader's to tick
+                    lines.append(f"- {reader.gap}{colon}{t(lang, 'withheld.detail')}")
+                    continue
                 if judgment.id in first:
                     lines.append(t(lang, "card.seen", id=judgment.id, n=first[judgment.id]))
                     continue
@@ -327,7 +329,7 @@ def recheck_card(root, result, ledger, lang: str, today: str) -> str:
                 tick = "x" if sub["blank_only"] and confirmed and not others and not unresolved else " "
                 conclusion = judgment.conclusion if len(judgment.conclusion) <= 120 else judgment.conclusion[:120] + "…"
                 action = t(lang, "card.act.reconfirm" if confirmed else "card.act.confirm_reconfirm")
-                lines.append(f"- [{tick}] {action} `{judgment.id}`{colon}{conclusion} <!--ros {card_marker(snapshot, judgment)}-->")
+                lines.append(f"- [{tick}] {action} `{judgment.id}`{colon}{conclusion} <!--ros {card_markers(snapshot, judgment)[0]}-->")
                 lines += [t(lang, "card.also_changed", others=sep.join(others))] * bool(others)
                 lines += [t(lang, "card.unresolved", ref=ref_) for ref_ in unresolved]
         lines.append("")
@@ -335,8 +337,7 @@ def recheck_card(root, result, ledger, lang: str, today: str) -> str:
 
 
 def card_items(text: str) -> list:
-    """(action, id, marker) for each ticked line of a review card, in order; unticked and unknown lines are ignored.
-    ``marker`` is what the card recorded of the block and its basis versions ("" on an old card)."""
+    """(action, id, marker) for each ticked line of a review card, in order, other lines ignored; marker: see card_markers ("" on an old card)."""
     items = []
     for line in text.splitlines():
         match = CARD_ITEM.match(line.strip())
@@ -458,8 +459,8 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
     for row in data["judgment_changes"]:
         if row.get("admitted"):
             hint = t(L, "close.admitted") + (t(L, "close.relayed_confirmed" if row.get("confirmed_post_hoc") else "close.relayed") if row.get("relayed") else "")
-        elif row.get("confirmed_post_hoc"):
-            hint = t(L, "close.confirmed_post_hoc")
+        elif row.get("confirmed_post_hoc") or row.get("history"):
+            hint = t(L, "close.confirmed_post_hoc" if row["confirmed_post_hoc"] else "close.history")
         elif row["change"] == "removed":
             hint = t(L, "close.removed")
         else:
@@ -496,8 +497,7 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
                   for row in data["pending_candidates"]]
     if data["confirmed_candidates"]:
         lines += ["", t(L, "close.confirmed_by_hand")] + ["  · " + t(L, "close.confirmed_row", candidate=row["candidate_id"], judgment=row["judgment_id"]) for row in data["confirmed_candidates"]]
-    lines += ["", t(L, "close.template")]
-    return "\n".join(lines)
+    return "\n".join([*lines, "", t(L, "close.template")])
 
 
 # -- propose / admit / decide ------------------------------------------------------------------

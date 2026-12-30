@@ -13,7 +13,7 @@ lives in a keychain only the researcher's own config directory can read; then ``
 and the variable stays unset, because setting it, even to the default directory, makes the CLI look
 for a different keychain entry. ``--bare`` is not used: it accepts only an API key and never reads a
 subscription login. A run that cannot be bounded
-is refused, never run unbounded; the Dashboard runner is unchanged and remains Codex-only.
+is refused, never run unbounded; the kept Codex runner never starts it.
 """
 
 from __future__ import annotations

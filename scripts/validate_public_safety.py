@@ -133,11 +133,8 @@ def public_report_citation_view(text: str) -> str:
 
 def validate(root: Path = ROOT) -> list[str]:
     failures: list[str] = []
-    dashboard_index = root / "dashboard" / "index.html"
-    if dashboard_index.exists():
-        index_text = dashboard_index.read_text(encoding="utf-8", errors="replace")
-        if 'href="http://127.0.0.1:8880/"' not in index_text:
-            failures.append("dashboard/index.html: public service link must use port 8880")
+    if (root / "dashboard").exists() or (root / "dashboard").is_symlink():
+        failures.append("dashboard: retired client must not be shipped")
     corpus = root / "corpus"
     if corpus.exists():
         for path in corpus.rglob("*"):

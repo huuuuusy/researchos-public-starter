@@ -60,6 +60,22 @@ def runtime_state_transaction(*, lock_path: Path | None = None) -> Iterator[None
             os.close(descriptor)
 
 
+def fsync_file(path: Path, mode: int | None = None) -> None:
+    """Give the file ``mode`` and flush it: its content is on disk before a rename makes it the live file."""
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        if mode is not None:
+            os.fchmod(descriptor, mode)
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def file_identity(path: Path) -> list[int]:
+    metadata = path.lstat()
+    return [metadata.st_dev, metadata.st_ino, metadata.st_mtime_ns]
+
+
 def fsync_dir(path: Path) -> None:
     """Flush a directory so a rename, link or unlink inside it survives a crash."""
     descriptor = os.open(path, os.O_RDONLY)

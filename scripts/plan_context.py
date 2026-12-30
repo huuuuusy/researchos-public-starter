@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -65,17 +66,25 @@ LEVELS = ("quick", "standard", "evidence")
 def write_chat_pack(payload: dict[str, object], vault: Path, out: Path, language: str) -> str:
     """One paste-ready file of the vault cards this level reads, for a chat in the browser.
 
-    Only cards `ros context` would hand over without a terminal confirmation (public, internal) go in,
-    with the task's workflow; sensitive, private and unlabeled cards are named as left out. The file
+    Where the file goes next is the researcher's to decide and cannot be checked, so public cards go in,
+    internal ones after one answer at their terminal, and nothing that is limited to named recipients,
+    sensitive, private or unlabeled. What was left out is named in their own terminal and counted elsewhere. The file
     goes outside the repository or under the git-ignored vault, never into tracked files."""
-    from researchos_adapters.context_pack import DELIVERABLE, with_status
+    from researchos_adapters.context_pack import DELIVERABLE, judgment_marker, portfolio_sensitivity, terminal_channel, with_status
     from researchos_adapters.markdown_repo import build_snapshot, load_config
+    from researchos_adapters.reader_view import Reader, whole_view
+    from researchos_adapters.sensitivity import declared_sensitivity, recipients
     from researchos_kernel.boundary import ledger_for
+    from researchos_kernel.messages import t
     zh = language == "zh-CN"
     target = out.resolve()
     if target.is_relative_to(ROOT) and not target.is_relative_to((ROOT / "personal_vault").resolve()):
         raise SystemExit("--pack 只能写到本仓库之外，或写在 personal_vault/ 下（Git 忽略）" if zh else
                          "--pack must write outside this repository or under personal_vault/ (git-ignored)")
+    taken = (f"{out} 已经存在，没有写入；请换一个新文件名，或自己先移走它" if zh else
+             f"{out} already exists, so nothing was written; give a new file name, or move that one away yourself")
+    if os.path.lexists(out):  # before anything is read or asked; the exclusive open below is what guarantees it
+        raise SystemExit(taken)
     relative = lambda card: Path(card).resolve().relative_to(vault.resolve()).as_posix()
     entry = payload["vault_entry"]
     cards = [path for path in [*payload["read_now"], *entry.get("named_cards", [])]
@@ -84,15 +93,32 @@ def write_chat_pack(payload: dict[str, object], vault: Path, out: Path, language
     # A vault without its own config is read by this repository's; the ledger is only read, no boundary runs.
     config = {**load_config(ROOT), **(load_config(vault) if (vault / "config" / "ros.json").is_file() else {})}
     snapshot, states = build_snapshot(vault, config)[0], ledger_for(vault, config).derive_states()
-    marked = lambda path: with_status(path.read_text(encoding="utf-8"), relative(path), snapshot, states, language)[0]
-    labels = {"sensitive": "敏感", "private": "私密", "unlabeled": "没有标签"} if zh else {}
+    reader = Reader(None, language, snapshot=snapshot, whole=False, service="")
+    # The labels in force: a card opened by hand stays as it was until that is confirmed.
+    def label_of(path: str) -> str:
+        if path in snapshot.nodes:
+            return "limited" if path in snapshot.closed else snapshot.nodes[path].sensitivity
+        text = (vault / path).read_text(encoding="utf-8")  # a card outside the folders the graph reads
+        return "limited" if recipients(text) is not None else declared_sensitivity(text) or "unlabeled"
+
+    portfolio_label, asked = portfolio_sensitivity(vault, snapshot)[0], []
+
+    def allowed(label: str) -> bool:
+        if label == "internal" and not asked:
+            asked.append(False)
+            if terminal_channel()[0]:
+                print(t(language, "run.ask.internal"), end="", file=sys.stderr, flush=True)
+                asked[0] = sys.stdin.readline().strip().lower() in {"y", "yes"}
+        return label == "public" or (label == "internal" and asked[0])
+
+    mark = judgment_marker(snapshot, states, language, portfolio_label)
+    marked = lambda path: with_status(path.read_text(encoding="utf-8"), relative(path), mark)[0]
+    labels = {"internal": "内部", "limited": "写明了去向", "sensitive": "敏感", "private": "私密", "unlabeled": "没有标签"} if zh else {}
     kept, left_out = [], []
     for card in dict.fromkeys(cards):
-        text = marked(Path(card))
-        label = next((line.split(":", 1)[1].strip().lower() for line in text.split("\n---\n", 1)[0].splitlines()
-                      if line.startswith("sensitivity:")), "") or "unlabeled"
+        text, label = marked(Path(card)), label_of(relative(card))
         body = text.split("\n---\n", 1)[1] if text.startswith("---\n") and "\n---\n" in text else text
-        (kept if label in DELIVERABLE else left_out).append((card, labels.get(label, label), body.strip()))
+        (kept if allowed(label) else left_out).append((card, labels.get(label, label), reader.scrub(body.strip())))
     head = (f"# 我的研究卡片：{payload['name']}\n\n"
             "下面是我自己写的几张研究卡片，请先读一遍，之后回答我时以它们为准。"
             "卡片里提到的文件路径在我的电脑上，你看不到；需要哪一份，请直接问我，我再上传或粘贴。"
@@ -109,13 +135,11 @@ def write_chat_pack(payload: dict[str, object], vault: Path, out: Path, language
     # The commitments these cards belong to, with their questions, next steps and judgments.
     portfolio = vault / "06_active_context" / "research-portfolio.md"
     portfolio_text = marked(portfolio) if portfolio.is_file() else ""
-    portfolio_label = next((line.split(":", 1)[1].strip().lower() for line in portfolio_text.split("\n---\n", 1)[0].splitlines()
-                            if line.startswith("sensitivity:")), "")
     sources = {f"- source_path: {relative(card)}" for card, _, _ in kept}
     commitments = [block.strip() for block in portfolio_text.split("\n### ")[1:] if sources & set(block.splitlines())]
-    if commitments and portfolio_label in DELIVERABLE:
+    if commitments and allowed(portfolio_label):
         body += ("\n---\n\n## 我的承诺与当前判断\n\n" if zh else "\n---\n\n## My commitments and current judgments\n\n") + \
-            "\n\n".join(f"### {block}" for block in commitments) + "\n"
+            reader.scrub("\n\n".join(f"### {block}" for block in commitments)) + "\n"
     # Of each workflow, only what a chat can follow: its summary, steps and result (no commands or vault paths).
     keep = {"Agent Summary", "Steps", "步骤", "What you get", "产出"}
     for path in workflows:
@@ -124,8 +148,23 @@ def write_chat_pack(payload: dict[str, object], vault: Path, out: Path, language
         parts = [part for part in text.split("\n## ")[1:] if part.split("\n", 1)[0].strip() in keep]
         body += f"\n---\n\n{title}\n\n" + "\n\n".join(f"## {part.strip()}" for part in parts) + "\n"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(head + body, encoding="utf-8")
-    note = "".join(f"\n- {(vault / relative(card)).resolve()} ({label})" for card, label, _ in left_out)
+    try:
+        # A new file only: never through a link, never over another file. It may hold internal cards: 0600 from the start.
+        handle = os.fdopen(os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8")
+    except FileExistsError:
+        raise SystemExit(taken) from None
+    try:
+        with handle:
+            handle.write(head + body)
+    except BaseException:
+        out.unlink(missing_ok=True)  # created here and unfinished
+        raise
+    note = "".join(f"\n- {(vault / relative(card)).resolve()} ({label})" for card, label, _ in left_out if whole_view() or label_of(relative(card)) in DELIVERABLE)
+    hidden = len(left_out) - note.count("\n- ")
+    note += t(language, "context.hidden", n=hidden) * bool(hidden)
+    if any(label_of(relative(card)) == "internal" for card, _, _ in left_out):
+        note += "\n  内部卡片要你在自己的终端运行同一条命令并答应，才会放进来" if zh else \
+            "\n  Internal cards go in when you run the same command in your own terminal and agree to it"
     return ((f"已写入 {out}：{len(kept)} 张卡" + (f"、{len(workflows)} 份做法说明" if workflows else "") +
              (f"。这些卡没有放进来（要用就自己挑出需要的几句粘贴）：{note}" if left_out else "。")) if zh else
             (f"Wrote {out}: {len(kept)} card(s)" + (f" and {len(workflows)} workflow(s)" if workflows else "") +
@@ -434,7 +473,7 @@ def main() -> int:
     parser.add_argument("--expected-extension-version", help="Fail closed when resuming a missing or changed task extension.")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--vault", metavar="FOLDER", help="Read the user's own cards in this vault first: the working-style card or research identity page at quick, plus the direction summary and named cards at standard.")
-    parser.add_argument("--pack", metavar="FILE", help="With --vault: write the vault cards this level reads (public and internal only) into one paste-ready file for a browser chat.")
+    parser.add_argument("--pack", metavar="FILE", help="With --vault: write the vault cards this level reads (public ones, and internal ones once you agree in your own terminal) into one new paste-ready file for a browser chat; an existing file or link is never replaced.")
     parser.add_argument("--reroute-intent", action="store_true", help="Explicitly reclassify an intent in this runtime; discard prior profile classification and identity, never grant effects.")
     args = parser.parse_args()
     if args.lang is None:

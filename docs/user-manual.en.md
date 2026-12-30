@@ -360,7 +360,7 @@ You run the three commands above yourself. When you want an assistant to read th
    python3 scripts/ros.py --root examples/scheduler-demo run judgment --target commitment:occlusion-paper --executor copy_packet
    ```
 
-   `run` writes the task packet under the vault's git-ignored `06_active_context/work_state/ros/packets/`, and prints a run id of the form `ros-run-…` with the `collect` command for it:
+   `run` first asks whether internal material may go into the packet; answer `y`, or the packet carries none and an answer cannot be checked against it. It then writes the task packet under the vault's git-ignored `06_active_context/work_state/ros/packets/`, and prints a run id of the form `ros-run-…` with the `collect` command for it:
 
    ```text
    Task packet written to …/06_active_context/work_state/ros/packets/ros-run-b503d1e3ad91.md (run ros-run-b503d1e3ad91). Hand it to your AI assistant; when the answer comes back run ros collect ros-run-b503d1e3ad91 --file <answer file>
@@ -377,7 +377,7 @@ You run the three commands above yourself. When you want an assistant to read th
      ros admit c-ef5dd875
    ```
 
-   `collect` reads the answer back as a candidate and prints its id, of the form `c-…`, with the `admit` command.
+   `collect` reads the answer back as a candidate and prints its id, of the form `c-…`, with the `admit` command. A basis written without a version is checked against the version the packet carried: if the card has changed since, or was not in the packet, `collect` refuses the draft and the run stays open for another answer.
 
 4. See what the candidate would change, then close. Again, use the candidate id your terminal printed:
 
@@ -682,7 +682,7 @@ This section collects the uses outside the five-step main line. Its parts are in
 
 If you use ChatGPT or Claude in a browser and cannot run commands, `ros` does not run, so the loop that brings a judgment back when its source changes is not available to you. That is a limit of this first stage (see Appendix D). The three layers in a card still help. On the repository's GitHub page, <https://github.com/huuuuusy/researchos-public-starter>, choose **Code**, then **Download ZIP**, and unzip it. The skeletons are `09_templates/basic/research-identity.md` and `09_templates/basic/capsule.md`, and `examples/starter-cards/en/` shows both filled in. Paste a skeleton and your publication list into the chat and ask the AI to draft the page; in the direction summary's table of which card to read for which task, list the cards you will upload. Paste the two pages into the project instructions of your chat: that is layer 1. For a task, upload only the one or two cards it needs: layer 2. Originals such as PDFs, data and raw notes stay out of the chat by default: layer 3. Upload one only to check a specific number or quotation. What you paste or upload is sent to the provider, so never upload anything on the "What to keep away from the assistant" list in [Appendix C](#what-to-keep-away-from-the-assistant).
 
-If you, or someone helping you, can run one command now and then, `python3 scripts/plan_context.py <route> --vault personal_vault --mode quick --pack <file>` writes a paste-ready pack of the cards that level reads, for example `~/Desktop/chat-pack.md`; use `standard` to add the cards your direction summary names. The pack opens with a short note to the chat (the cards are yours, paths in them are on your computer, ask you for anything else), and with `standard` it ends with the workflow for that task. Only cards labelled public or internal go in; the command prints where the sensitive and private ones it left out are. It refuses to write inside this repository except under `personal_vault/`.
+If you, or someone helping you, can run one command now and then, `python3 scripts/plan_context.py <route> --vault personal_vault --mode quick --pack <file>` writes a paste-ready pack of the cards that level reads, for example `~/Desktop/chat-pack.md`; use `standard` to add the cards your direction summary names. The pack opens with a short note to the chat (the cards are yours, paths in them are on your computer, ask you for anything else), and with `standard` it ends with the workflow for that task. Only public cards, and internal ones once you agree in your own terminal, go in; a card that names its recipients, and sensitive and private cards, stay out. In your own terminal the command prints where the ones it left out are; to an agent it only gives their number. It refuses to write inside this repository except under `personal_vault/`.
 
 ### Seeing the whole as a map
 
@@ -724,7 +724,7 @@ When you set an option aside, you can say what would make it worth another look 
 > Revisit: the final protocol includes heavy-occlusion sequences · 01_knowledge/papers/example-benchmark.md#Protocol
 ```
 
-`admit` pins that section as it pins a basis. When the section changes, `today` lists one item saying the set-aside option may be worth another look. It only proposes: nothing resumes by itself. If you still want it set aside, run `ros admit --reconfirm <judgment id>` in your own terminal, which pins the section again; if you change your mind, replace the judgment as in Appendix B. Deleting the `Revisit` line while its item is open does not close the item quietly: `today` asks about it under "Questions for you", and you answer `cancel` with `ros answer <question id> cancel --reason "…"` once you no longer need it. A section that cannot be found proposes nothing.
+`admit` pins that section as it pins a basis. When the section changes, `today` lists one item saying the set-aside option may be worth another look. It only proposes: nothing resumes by itself. If you still want it set aside, run `ros admit --reconfirm <judgment id>` in your own terminal, which pins the section again; if you change your mind, replace the judgment as in Appendix B. Deleting the `Revisit` line while its item is open does not close the item quietly: `today` asks about it under "Questions for you", and you answer `cancel` with `ros answer <question id> cancel --reason "…"` once you no longer need it. If the pinned section can no longer be found, or its heading now appears more than once, `today` says the address is lost, which does not mean the content changed: point the `Revisit` line at where the section is now, keep the version after `@`, and confirm the edit when asked. If the section was renamed, its version differs too, so `today` proposes the revisit again: check the section, then run `ros admit --reconfirm <judgment id>`. A `Revisit` line that names no section and no date reminds you of nothing.
 
 When you are waiting for a day rather than for a change, write the day instead of the section: `> Revisit: the data licence ends · 2027-03-01`. `today` lists the judgment under "To decide" from that day on. A card takes the same kind of reminder from `review_date: 2027-03-01` in its header. A card's item closes when you write a later date, or mark the card `completed` or archive it; a card marked `reference`, `closed`, `superseded`, `withdrawn` or `archived` does not remind either. For a judgment, `ros decide <id> defer --until <date>` in your own terminal puts it off; if you edit the date in the block instead, confirm the edit with `ros admit --confirm`. For both, `ros decide <id> cancel --reason "…"` drops that date. Only a date you wrote, as `YYYY-MM-DD`, reminds you. How long a card has gone without an edit does not.
 
@@ -739,7 +739,7 @@ When a new judgment changes one you already hold, say so on a `Changes` line: th
 > Changes: j-occlusion-moderate · all · the final protocol includes heavy-occlusion sequences
 ```
 
-`propose` refuses a line that names a judgment it cannot find or does not say how much changed. Before you confirm at your terminal, the earlier conclusion is shown next to the new judgment. After you confirm a judgment that replaces `all` of an earlier one, `today` lists the earlier one until you keep it only as history with `ros admit --history <earlier judgment id>`; nothing changes it for you. With `part`, the earlier judgment stays current.
+`propose` refuses a line that names a judgment it cannot find or does not say how much changed. Before you confirm at your terminal, the earlier conclusion is shown next to the new judgment. After you confirm a judgment that replaces `all` of an earlier one, `today` lists the earlier one until you keep it only as history with `ros admit --history <earlier judgment id>`; nothing changes it for you. Keeping it as history does not confirm its text: one you had confirmed stays confirmed, one that was only relayed stays relayed. With `part`, the earlier judgment stays current. `ros context` and `ros state` name every later judgment that says it changed one, if the card it is in may be handed over, and do not choose between two that disagree.
 
 ### Picking up after an interruption
 

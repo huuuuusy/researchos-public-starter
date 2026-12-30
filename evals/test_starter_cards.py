@@ -118,7 +118,8 @@ class StarterCardsTest(unittest.TestCase):
             # first, while every card still counts as new; --all lists every change, not only the first ten
             today = ros_demo.run(vault, "today", "--all")
             self.assertIn("0 problems", ros_demo.run(vault, "rules", "--check"))
-            for title in ("Research identity (fictional)", "Lin Ke (fictional)",
+            self.assertNotIn("Lin Ke", today)  # a sensitive card is not named to a pipe
+            for title in ("Research identity (fictional)",
                           "Run the heavy-occlusion comparison after benchmark version 2 (fictional)",
                           "Check the benchmark version before comparing (fictional)"):
                 self.assertIn(title, today)

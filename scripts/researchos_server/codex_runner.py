@@ -1,7 +1,7 @@
 # ResearchOS maintenance header.
-# 中文：ResearchOS 本地 dashboard server 中关于「Codex CLI runner」的辅助 owner；把前端交接任务转成受控的本地 Codex 执行记录。
-# English: Helper owner for the local Codex CLI runner in the ResearchOS dashboard server; turns frontend handoff tasks into controlled local Codex run records.
-"""Controlled Codex CLI runner for ResearchOS UI handoff tasks."""
+# 中文：本地 Codex CLI runner 的 owner；把交接任务转成受控的本地执行记录。v1.7 起没有顶层调用方，作为边界保留。
+# English: Owner of the local Codex CLI runner; turns handoff tasks into controlled local run records. No top-level caller since v1.7; kept as a boundary.
+"""Controlled Codex CLI runner for ResearchOS handoff tasks."""
 from __future__ import annotations
 import json
 import threading
@@ -467,12 +467,12 @@ class CodexRunner:
             "",
             "## Agent Summary",
             "",
-            "本文件由 ReSearchOS dashboard 的本地 Codex Runner 自动生成，记录前端交接任务何时被提交给本机 Codex CLI、逐条执行状态、输出摘要和权限边界。它不是长期研究记忆；直接执行仅可写入服务端登记的成果目录，并保留失败项供排查。",
+            "本文件由 ReSearchOS 的本地 Codex Runner 自动生成，记录交接任务何时被提交给本机 Codex CLI、逐条执行状态、输出摘要和权限边界。它不是长期研究记忆；直接执行仅可写入服务端登记的成果目录，并保留失败项供排查。",
             "",
             "## Handling Protocol",
             "",
             "1. `direct_execution` runner 使用服务端生成的严格权限配置，仅可写入登记的成果目录。",
-            "2. 成功条目会从 dashboard 当前待处理列表移出；失败条目继续保留，便于重新执行或人工排查。",
+            "2. 成功和失败条目都保留执行记录；失败条目便于重新执行或人工排查。",
             "3. `read_only_analysis` 历史记录只表示候选分析，不会自动清理待处理项。",
             "4. 失败记录通常表示本地 Codex CLI 登录、网络、权限、证据不足或执行阻塞，不代表任务本身无效。",
             "",

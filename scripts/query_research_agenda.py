@@ -86,13 +86,27 @@ def main() -> int:
         boundary="fictional_public_demo_only" if "public_starter" in path.parts else "local_private_material",
         sensitivity="public" if "public_starter" in path.parts else "private",
     )
+    from researchos_adapters.reader_view import whole_view
+    from researchos_adapters.sensitivity import declared_sensitivity, recipients
+
+    # Personal agendas may have pending access changes. Only the shipped fictional examples offer unrestricted rows.
+    demo_dir = root / "08_exports" / "public_starter"
+    example = path in (demo_dir / "demo-research-agenda.md", demo_dir / "demo-research-agenda.zh.md") and path.resolve() == path
+    if example:
+        text = path.read_text(encoding="utf-8")
+        example = declared_sensitivity(text) == "public" and recipients(text) is None
     selected = _selected(agenda["items"], args.view)
+    if not example and not whole_view():
+        agenda = {"answer": {k: v for k, v in agenda["answer"].items() if type(v) in (int, bool)},
+                  "coverage": {}, "integrity": {}}
+        selected = []
     if args.json:
         print(json.dumps({
             "answer": agenda["answer"],
             "coverage": agenda["coverage"],
             "integrity": agenda["integrity"],
             "items": selected,
+            "details_withheld": not example and not whole_view(),
         }, ensure_ascii=False, indent=2))
         return 0
     answer = agenda["answer"]

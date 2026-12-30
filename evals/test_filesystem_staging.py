@@ -24,6 +24,7 @@ from researchos_adapters.filesystem_staging import (  # noqa: E402
     FilesystemStagingError,
     begin_artifact_staging,
     begin_canonical_staging,
+    confirm_rolled_back,
     finalize_artifact_staging,
     rollback_artifact_mutation,
 )
@@ -435,6 +436,265 @@ class FilesystemStagingTest(unittest.TestCase):
         serialized = json.dumps(receipt)
         for forbidden in ("approved", "accepted", "confirmed", "validated"):
             self.assertNotIn(forbidden, serialized)
+
+    # -- R1/R2: permissions, durability and an interrupted rollback -----------------------------------
+    def land(self, root: Path, files: dict) -> dict:
+        """Promote ``files`` (name -> new text) over what ``root`` holds and return the committed receipt."""
+        return self.stage(root, files).promote()
+
+    def stage(self, root: Path, files: dict) -> ArtifactStaging:
+        policy = {"operation": "canonical_writeback", "network_access": "disabled", "credential_access": "denied",
+                  "allowed_write_targets": [{"path": name, "mode": "file"} for name in files]}
+        staging = begin_canonical_staging(root=root, runtime_scope="private", run_id="r", authority_policy=policy)
+        for name, text in files.items():
+            (staging.working_root / name).write_text(text, encoding="utf-8")
+        return staging
+
+    def test_a_replaced_file_keeps_its_permissions_and_a_rollback_never_widens_them(self) -> None:
+        for mode in (0o600, 0o640, 0o400, 0o644):
+            with self.subTest(mode=oct(mode)), tempfile.TemporaryDirectory() as directory:
+                root, card = Path(directory), Path(directory) / "card.md"
+                card.write_text("before", encoding="utf-8")
+                card.chmod(mode)
+                receipt = self.land(root, {"card.md": "after"})
+                self.assertEqual(oct(card.stat().st_mode & 0o777), oct(mode))
+                card.chmod(mode & 0o600)  # tightened after the write: undoing the write does not open it again
+                rollback_artifact_mutation(root=root, receipt=receipt)
+                self.assertEqual((card.read_text(encoding="utf-8"), oct(card.stat().st_mode & 0o777)), ("before", oct(mode & 0o600)))
+
+    def test_content_that_does_not_reach_the_disk_is_not_reported_as_written(self) -> None:
+        import stat
+        real = os.fsync
+        for step in ("promote", "rollback"):
+            with self.subTest(step), tempfile.TemporaryDirectory() as directory:
+                root, card = Path(directory), Path(directory) / "card.md"
+                card.write_text("before", encoding="utf-8")
+                receipt = self.land(root, {"card.md": "after-longer"}) if step == "rollback" else None
+                size = len("before" if receipt else "after-longer")
+
+                def failing(descriptor):
+                    found = os.fstat(descriptor)
+                    if stat.S_ISREG(found.st_mode) and found.st_size == size:
+                        raise OSError("fsync injected")
+                    return real(descriptor)
+
+                with patch("os.fsync", side_effect=failing), self.assertRaises(FilesystemStagingError):
+                    rollback_artifact_mutation(root=root, receipt=receipt) if receipt else self.land(root, {"card.md": "after-longer"})
+                self.assertEqual(card.read_text(encoding="utf-8"), "after-longer" if receipt else "before")
+                self.assertEqual({json.loads(path.read_text())["status"] for path in root.rglob("receipt.json")},
+                                 {"committed" if receipt else "compensated"})
+
+    def stop_before_receipt(self, root: Path, receipt: dict) -> None:
+        """The rollback restores every file and the process ends before its receipt says so."""
+        import researchos_adapters.filesystem_staging as owner
+        real = owner.atomic_write_json
+
+        def stop(path, value, **kwargs):
+            if value.get("status") == "rolled_back":
+                raise KeyboardInterrupt
+            return real(path, value, **kwargs)
+
+        with patch.object(owner, "atomic_write_json", side_effect=stop), self.assertRaises(KeyboardInterrupt):
+            rollback_artifact_mutation(root=root, receipt=receipt)
+
+    def test_a_rollback_stopped_before_its_receipt_is_completed_by_the_same_transaction(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "card.md").write_text("before", encoding="utf-8")
+            receipt = self.land(root, {"card.md": "after", "new.md": "created"})
+            self.stop_before_receipt(root, receipt)
+            self.assertEqual(((root / "card.md").read_text(), (root / "new.md").exists()), ("before", False))
+            self.assertEqual("rolled_back", rollback_artifact_mutation(root=root, receipt=receipt)["status"])
+            self.assertEqual(((root / "card.md").read_text(), (root / "new.md").exists()), ("before", False))
+            self.assertEqual(["files", "receipt.json"], sorted(path.name for path in (root / receipt["rollback_ref"]).parent.iterdir()))
+
+    def test_a_rollback_stopped_between_two_files_restores_the_rest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("one.md", "two.md"):
+                (root / name).write_text(f"before {name}", encoding="utf-8")
+            receipt = self.land(root, {"one.md": "after one", "two.md": "after two"})
+            real = os.replace
+
+            def stop(source, destination):
+                if Path(destination) == root / "one.md":
+                    raise KeyboardInterrupt
+                return real(source, destination)
+
+            with patch("os.replace", side_effect=stop), self.assertRaises(KeyboardInterrupt):
+                rollback_artifact_mutation(root=root, receipt=receipt)
+            self.assertEqual(((root / "one.md").read_text(), (root / "two.md").read_text()), ("after one", "before two.md"))
+            rollback_artifact_mutation(root=root, receipt=receipt)
+            self.assertEqual(((root / "one.md").read_text(), (root / "two.md").read_text()), ("before one.md", "before two.md"))
+
+    def test_a_file_that_only_looks_restored_is_not_taken_for_a_rollback(self) -> None:
+        for case in ("by hand", "by hand after a stopped attempt", "edited after the restore"):
+            with self.subTest(case), tempfile.TemporaryDirectory() as directory:
+                root, card = Path(directory), Path(directory) / "card.md"
+                card.write_text("before", encoding="utf-8")
+                receipt = self.land(root, {"card.md": "after"})
+                if case == "edited after the restore":
+                    self.stop_before_receipt(root, receipt)
+                    card.write_text("later", encoding="utf-8")
+                else:
+                    if case != "by hand":
+                        with patch("os.replace", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                            rollback_artifact_mutation(root=root, receipt=receipt)
+                    card.write_text("before", encoding="utf-8")
+                expected = card.read_text(encoding="utf-8")
+                with self.assertRaisesRegex(FilesystemStagingError, "filesystem_rollback_conflict"):
+                    rollback_artifact_mutation(root=root, receipt=receipt)
+                self.assertEqual(expected, card.read_text(encoding="utf-8"))
+                self.assertEqual("committed", json.loads((root / receipt["rollback_ref"]).read_text())["status"])
+
+    # -- R5-A: a promotion that died before its committed receipt ---------------------------------------
+    BEFORE = {"card.md": "before card", "two.md": "before two"}
+    PLANNED = {"card.md": "after card", "new.md": "created", "two.md": "after two"}
+
+    def stopped_promotion(self, root: Path, written: int) -> dict:
+        """The process ends after ``written`` of the three files (3: before the committed receipt); the receipt on disk."""
+        for name, text in self.BEFORE.items():
+            (root / name).write_text(text, encoding="utf-8")
+        staging, real, moved = self.stage(root, self.PLANNED), os.replace, 0
+
+        def stop(source, destination):
+            nonlocal moved
+            if staging.working_root in Path(source).parents:
+                if moved == written:
+                    raise KeyboardInterrupt
+                moved += 1
+            elif moved == len(self.PLANNED):
+                raise KeyboardInterrupt
+            return real(source, destination)
+
+        with patch("os.replace", side_effect=stop), self.assertRaises(KeyboardInterrupt):
+            staging.promote()
+        self.assertEqual(written, moved)
+        receipt = json.loads((staging.rollback_root / "receipt.json").read_text(encoding="utf-8"))
+        self.assertEqual("prepared", receipt["status"])
+        return receipt
+
+    def cards(self, root: Path) -> dict:
+        return {path.name: path.read_text(encoding="utf-8") for path in root.glob("*.md")}
+
+    def signed(self, receipt: dict, **changed) -> dict:
+        from researchos_kernel.ledger import digest
+        base = {key: value for key, value in {**receipt, **changed}.items() if key != "receipt_id"}
+        return {**base, "receipt_id": f"filesystem:{digest(base)}"}
+
+    def test_a_promotion_stopped_at_any_file_is_undone_from_its_prepared_receipt(self) -> None:
+        for written in range(4):
+            with self.subTest(written=written), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                receipt = self.stopped_promotion(root, written)
+                done = rollback_artifact_mutation(root=root, receipt=receipt)
+                self.assertEqual(("rolled_back", self.BEFORE), (done["status"], self.cards(root)))
+                self.assertEqual(done, self.signed(done))
+                self.assertEqual(done, confirm_rolled_back(root=root, receipt=done))
+                self.assertEqual(["files", "receipt.json"], sorted(path.name for path in (root / receipt["rollback_ref"]).parent.iterdir()))
+                with self.assertRaisesRegex(FilesystemStagingError, "filesystem_rollback_invalid"):
+                    rollback_artifact_mutation(root=root, receipt=receipt)  # the prepared receipt is spent
+
+    def test_prepared_retry_after_io_error_keeps_progress(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            receipt, real = self.stopped_promotion(root, 3), os.replace
+            def stop(source, destination):
+                if Path(destination) == root / "card.md":
+                    raise OSError("simulated")
+                return real(source, destination)
+            with patch("os.replace", side_effect=stop), self.assertRaises(FilesystemStagingError):
+                rollback_artifact_mutation(root=root, receipt=receipt)
+            rollback_artifact_mutation(root=root, receipt=receipt)
+            self.assertEqual(self.BEFORE, self.cards(root))
+
+    def test_same_bytes_from_another_writer_are_not_ours(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            receipt = self.stopped_promotion(root, 3)
+            (root / "other").write_text("created")
+            os.replace(root / "other", root / "new.md")
+            with self.assertRaisesRegex(FilesystemStagingError, "rollback_conflict"):
+                rollback_artifact_mutation(root=root, receipt=receipt)
+            self.assertEqual(self.PLANNED, self.cards(root))
+
+    def test_undoing_a_prepared_promotion_never_overwrites_a_later_change(self) -> None:
+        # (files written, file, what someone else left there); the planned text itself counts when promotion never wrote it.
+        for written, name, text in ((0, "card.md", "later"), (3, "card.md", "later"), (3, "card.md", None), (0, "two.md", None),
+                                    (0, "new.md", "later"), (3, "new.md", "later"), (0, "new.md", "created"), (1, "two.md", "after two")):
+            with self.subTest(written=written, name=name, text=text), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                receipt = self.stopped_promotion(root, written)
+                (root / name).unlink(missing_ok=True) if text is None else (root / name).write_text(text, encoding="utf-8")
+                left = self.cards(root)
+                with self.assertRaisesRegex(FilesystemStagingError, "filesystem_rollback_conflict"):
+                    rollback_artifact_mutation(root=root, receipt=receipt)
+                self.assertEqual(left, self.cards(root))
+                self.assertEqual(receipt, json.loads((root / receipt["rollback_ref"]).read_text(encoding="utf-8")))
+
+    def test_a_prepared_receipt_must_be_the_one_on_disk_and_its_backup_intact(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            receipt = self.stopped_promotion(root, 3)
+            changes = copy.deepcopy(receipt["changes"])
+            changes[0]["prior_digest"] = "0" * 64
+            committed = self.land(root, {"other.md": "other"})
+            left = self.cards(root)
+            for forged in (self.signed(receipt, changes=changes), self.signed(receipt, status="committed"),
+                           self.signed(receipt, transaction_id="canonical-" + "0" * 32), {**receipt, "receipt_id": "filesystem:0"},
+                           self.signed(committed, status="prepared", completed_at="")):
+                with self.assertRaisesRegex(FilesystemStagingError, "filesystem_rollback_invalid"):
+                    rollback_artifact_mutation(root=root, receipt=forged)
+                self.assertEqual(left, self.cards(root))
+            ((root / receipt["rollback_ref"]).parent / "files/card.md").write_text("tampered", encoding="utf-8")
+            with self.assertRaisesRegex(FilesystemStagingError, "filesystem_rollback_invalid"):
+                rollback_artifact_mutation(root=root, receipt=receipt)
+            self.assertEqual(left, self.cards(root))
+
+    def test_a_promotion_that_commits_while_the_undo_waits_is_not_undone_as_prepared(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            receipt = self.stopped_promotion(root, 3)
+            committed = self.signed(receipt, status="committed")
+
+            @contextmanager
+            def commit_first(**_kwargs):
+                (root / receipt["rollback_ref"]).write_text(json.dumps(committed), encoding="utf-8")
+                yield
+
+            with patch("researchos_adapters.filesystem_staging.runtime_state_transaction", commit_first), \
+                 self.assertRaisesRegex(FilesystemStagingError, "filesystem_rollback_invalid"):
+                rollback_artifact_mutation(root=root, receipt=receipt)
+            self.assertEqual(self.PLANNED, self.cards(root))
+            self.assertEqual(committed, json.loads((root / receipt["rollback_ref"]).read_text(encoding="utf-8")))
+
+    def test_an_interrupted_undo_of_a_prepared_promotion_is_finished_by_the_same_call(self) -> None:
+        for where in ("between files", "before the receipt", "edited meanwhile"):
+            with self.subTest(where), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                receipt, real = self.stopped_promotion(root, 3), os.replace
+
+                def stop(source, destination):
+                    if Path(destination) == root / "card.md":  # the last one to be restored
+                        raise KeyboardInterrupt
+                    return real(source, destination)
+
+                if where == "between files":
+                    with patch("os.replace", side_effect=stop), self.assertRaises(KeyboardInterrupt):
+                        rollback_artifact_mutation(root=root, receipt=receipt)
+                    self.assertEqual({**self.BEFORE, "card.md": "after card"}, self.cards(root))
+                else:
+                    self.stop_before_receipt(root, receipt)
+                    self.assertEqual(self.BEFORE, self.cards(root))
+                if where == "edited meanwhile":
+                    (root / "two.md").write_text("later", encoding="utf-8")
+                    with self.assertRaisesRegex(FilesystemStagingError, "filesystem_rollback_conflict"):
+                        rollback_artifact_mutation(root=root, receipt=receipt)
+                    self.assertEqual({**self.BEFORE, "two.md": "later"}, self.cards(root))
+                    continue
+                self.assertEqual("rolled_back", rollback_artifact_mutation(root=root, receipt=receipt)["status"])
+                self.assertEqual(self.BEFORE, self.cards(root))
+                self.assertEqual(["files", "receipt.json"], sorted(path.name for path in (root / receipt["rollback_ref"]).parent.iterdir()))
 
 
 if __name__ == "__main__":

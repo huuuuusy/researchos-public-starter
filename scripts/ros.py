@@ -22,11 +22,8 @@
     ros map [<judgment|card|commitment:id>] [--no-open]   draw the records as a layered time map and open it
     ros rules [--check]              rule table and open requirements per rule
 
-Most commands first run one boundary; `receipt`, `propose rule`, `admit --rollback`, `collect --abandon`
-do not. Nothing runs in the background.
-Two things are called an episode: a session in the ledger (`today` opens one, `close` ends it;
-a rule revision's source_episodes name them) and an episode card in Markdown, which
-`propose episode-close` closes.
+Most commands check for changes first, except receipt, propose rule, admit --rollback and collect --abandon.
+Sessions (source_episodes) run from today to close. Markdown episode cards close via propose episode-close.
 """
 
 from __future__ import annotations
@@ -48,28 +45,31 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from researchos_adapters.change_view import (boundary_change_details as _boundary_change_details, counts as basis_counts,  # noqa: E402
-                                             card_items, card_marker, change_rows as _change_rows, earlier_text, keep_texts, option_legend, planned_diff, premise_text, recheck_card, render_close, render_group, render_legend, reconfirm_by_source, recheck_view, undo_lines,
+                                             card_items, card_markers, change_rows as _change_rows, earlier_text, keep_texts, option_legend, planned_diff, premise_text, recheck_card, render_close, render_group, render_legend, reconfirm_by_source, recheck_view, undo_lines,
                                              render_changes as _render_changes)
-from researchos_adapters.context_pack import build_context_pack, card_list, excluded_notes, pack_notes, terminal_channel  # noqa: E402
+from researchos_adapters.context_pack import (AGENT_MARKERS, build_context_pack, card_list, excluded_notes, judgment_marker, pack_notes,  # noqa: E402
+                                               portfolio_sensitivity, terminal_channel, visible_state)
 from researchos_adapters.command_runner import commit_file  # noqa: E402
+from researchos_adapters.reader_view import Reader  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot, load_config, portfolio_problems  # noqa: E402
-from researchos_adapters.writeback import (WritebackError, basis_notes, closed_episode, episode_state_of,  # noqa: E402
+from researchos_adapters.writeback import (admitted_at_terminal, unbooked_rollback,  # noqa: E402
+                                           WritebackError, as_sent, basis_notes, closed_episode, episode_state_of,  # noqa: E402
                                           landed as landed_block, paste_plan, pin_basis, plan_admit, plan_episode_close, plan_history, plan_reconfirm, refuse_moved, versions_seen)
-from researchos_kernel import KERNEL_VERSION  # noqa: E402
+from researchos_kernel import KERNEL_VERSION, access  # noqa: E402
 from researchos_kernel.boundary import (BUDGET_COMPONENTS, budget_problems, budget_spent,  # noqa: E402
                                        completion, declared_budget, exhausted, frozen_budget, ledger_for,
                                        outcome, run_boundary)
 from researchos_kernel.judgments import draft_problems, parse_judgments  # noqa: E402
 from researchos_kernel.atomic_files import atomic_write_text  # noqa: E402
-from researchos_kernel.ledger import (NOT_ASKED, OPEN_STATUSES, SCOPE_INTENT, binding, digest, landed_or_undone,  # noqa: E402
+from researchos_kernel.ledger import (IncompleteLedger, CONFIRMABLE, NOT_ASKED, OPEN_STATUSES, SCOPE_INTENT, binding, digest, landed_or_undone,  # noqa: E402
                                      now_iso, requirement_binding)
 from researchos_kernel.messages import MESSAGES, language, name_list, t, unknowns_line  # noqa: E402
 from researchos_kernel.admission_state import initial_admission_state, transition_admission_state  # noqa: E402
 from researchos_kernel.candidate_envelope import normalize_candidate_envelope  # noqa: E402
 from researchos_adapters.filesystem_staging import (FilesystemStagingError, begin_canonical_staging,  # noqa: E402
-                                                  rollback_artifact_mutation)
-from researchos_kernel.rule_files import reads as rule_file_reads, rule_files  # noqa: E402
-from researchos_kernel.rules import (PURPOSE_VERSION, RULES_RELATIVE, judgment_status, load_rules, relayed_only,  # noqa: E402
+                                                  confirm_rolled_back, rollback_artifact_mutation)
+from researchos_kernel.rule_files import current_read  # noqa: E402
+from researchos_kernel.rules import (PURPOSE_VERSION, RULES_RELATIVE, load_rules, relayed_only,  # noqa: E402
                                      write_class)
 from researchos_kernel import scope as scope_axis  # noqa: E402
 from researchos_kernel.triage import replaced_still_live, triage, waiting_on_triggers  # noqa: E402
@@ -86,8 +86,9 @@ class Context:
         self.config["language"] = self.lang
         # Fail closed (Soul §5): "private" admits and dispatches, "personal_vault" admits and never calls a model;
         # a missing, misspelled or other scope runs as the copy-only public starter.
-        self.runtime_scope = next((s for s in ("private", "personal_vault") if s == self.config.get("runtime_scope")), "public_starter")
         self.ledger = ledger_for(root, self.config)
+        self.config = access.within(self.config, self.ledger.accepted_access())  # what was opened by hand waits for her
+        self.runtime_scope = access.scope_of(self.config)
         self.runtime_dir = root / self.config["runtime_dir"]
         self._result = None
         self.opening_budget = None  # set by `today` when its boundary opens a new session
@@ -144,7 +145,7 @@ def _episode_spec(ctx: "Context", result, intent: str, scope_detail: dict) -> di
     """Φ_ε as `today` would freeze it now (CC-6), built by the TaskEnvelope owner."""
     from researchos_kernel.rules import PURPOSE_VERSION, WRITE_CLASS_RELATIVE, _locate
     from researchos_kernel.task_envelope import build_episode_spec
-    rules, _ = load_rules(ctx.root, ctx.runtime_scope, ROOT)
+    rules, _ = load_rules(ctx.root, ctx.runtime_scope, ROOT, getattr(result, "kept", ()))
     running = getattr(result, "rule_versions", {}) or {rule_id: rule.get("version", "") for rule_id, rule in rules.items()}
     # The raw bytes, not the parsed contract: a running session's frozen digest must stay comparable.
     contract = _locate(ctx.root, ROOT, WRITE_CLASS_RELATIVE)
@@ -455,6 +456,7 @@ def cmd_today(ctx: Context, args) -> int:
     shown = frozen_spec.get("scope_declaration") and start.get("scope") or scope_detail
     data.update(services=_session_services(ctx, session_id),
                 joined=t(ctx.lang, "today.joined", first=joined, service=service) if joined else "")
+    data = Reader(result, ctx.lang, ctx.ledger.asks()).screen(data)
     return emit(args, data, _render_today(ctx, data, shown=shown, coverage=coverage, continuing=continuing,
                                           problems=len(result.problems), show_all=args.all))
 
@@ -683,8 +685,8 @@ def cmd_close(ctx: Context, args) -> int:
         # No baseline. Field and file changes cannot be recomputed (the note says so), but a judgment
         # block that was never admitted still needs confirmation: it is listed as if new.
         snap = session_snapshot(result)
-        accepted = {jid: result.states["admitted_judgments"].get(jid, set())
-                    | result.states.get("confirmed_judgments", {}).get(jid, set()) for jid in snap["judgments"]}
+        accepted = {jid: set().union(*(result.states.get(key, {}).get(jid, set()) for key in
+                    ("admitted_judgments", "confirmed_judgments", "history_judgments"))) for jid in snap["judgments"]}
         started = {"judgments": {jid: h for jid, h in snap["judgments"].items() if h in accepted[jid]},
                    "commitments": snap["commitments"], "files": snap["files"]}
     now = session_snapshot(result)
@@ -698,7 +700,7 @@ def cmd_close(ctx: Context, args) -> int:
             judgment = result.snapshot.judgments[jid]
             judgment_changes.append({"judgment_id": jid, "change": "added" if before is None else "modified",
                                      "path": judgment.path, "conclusion": judgment.conclusion,
-                                     "admitted": block_hash in admitted.get(jid, set()),
+                                     "admitted": block_hash in admitted.get(jid, set()), "history": block_hash in result.states.get("history_judgments", {}).get(jid, set()),
                                      "confirmed_post_hoc": block_hash in confirmed.get(jid, set()), "relayed": block_hash in relayed.get(jid, set())})
     judgment_changes += [{"judgment_id": jid, "change": "removed"} for jid in sorted(set(started["judgments"]) - set(now["judgments"]))]
     field_changes, fact_fields, registered = _field_changes(ctx, started, now, session_id)
@@ -722,13 +724,13 @@ def cmd_close(ctx: Context, args) -> int:
     records = ctx.ledger.records()
     start = next((i for i, row in enumerate(records) if row.get("collection") == "episodes"
                   and row.get("episode_id") == session_id and row.get("start")), len(records))
+    candidates = ctx.ledger.candidates()
     declined = [{"candidate_id": (row["payload"]["candidate_ids"] or [""])[0],
                  "how": row["payload"]["detail"].get("how", ""), "object_id": row["payload"]["detail"].get("object_id", ""),
-                 "decision_id": row["id"]}
+                 "decision_id": row["id"], "target": candidates.get((row["payload"]["candidate_ids"] or [""])[0], {}).get("payload", {}).get("target", "")}
                 for row in records[start + 1:] if row.get("collection") == "trajectory" and row.get("kind") == "decision"
                 and row["payload"].get("detail", {}).get("action") == "candidate_rejected"]
     # Candidates returned since this session started that the researcher has not decided yet, by the same order.
-    candidates = ctx.ledger.candidates()
     returned = dict.fromkeys(cid for row in records[start + 1:] if row.get("collection") == "trajectory"
                              and row.get("kind") == "attempt" for cid in row["payload"].get("output_ids", []))
     pending = [{"candidate_id": cid, "target": candidates[cid]["payload"].get("target", "")} for cid in returned
@@ -765,7 +767,7 @@ def cmd_close(ctx: Context, args) -> int:
             "judgment_changes": judgment_changes, "judgment_fields": field_changes, "judgment_paths": judgment_paths,
             "declined_candidates": declined, "pending_candidates": pending, "confirmed_candidates": by_hand,
             "services": services}
-    return emit(args, data, render_close(ctx.lang, data, _budget_line(ctx.lang, session_budget, spent, spent_out), args.all))
+    return emit(args, data := Reader(result, ctx.lang, ctx.ledger.asks()).screen(data), render_close(ctx.lang, data, _budget_line(ctx.lang, session_budget, spent, spent_out), args.all))
 
 
 def cmd_propose(ctx: Context, args) -> int:
@@ -802,9 +804,9 @@ PROPOSE_EXECUTORS = ("session_agent", "script")
 
 
 def _propose_judgments(ctx: Context, text: str, origin: str, target: str, *, executor: str, run_id: str = "",
-                       session_id: str = "") -> list:
-    """One entry for every executor's judgment drafts: parsed, checked, and recorded as candidates.
-    Nothing here writes a card; admission is a separate decision (Soul §3)."""
+                       session_id: str = "", sent: dict | None = None) -> list:
+    """One entry for every executor's judgment drafts: parsed, checked, and recorded as candidates. ``sent``: the
+    versions a run was dispatched with. Nothing here writes a card; admission is a separate decision (Soul §3)."""
     found, problems = parse_judgments(text, origin)
     problems += draft_problems(text)
     if problems or not found:
@@ -828,10 +830,10 @@ def _propose_judgments(ctx: Context, text: str, origin: str, target: str, *, exe
         for basis in judgment.basis:
             if not result.snapshot.resolve(basis.ref)[0]:
                 raise SystemExit(f"basis cannot be resolved: {basis.ref}")
-    # Freeze even unversioned references at proposal time; collect and session-agent
-    # proposals share this path. A later admit may not bless a different basis.
+    # Freeze even unversioned references at proposal time; a later admit may not bless a different basis.
     from researchos_kernel.judgments import BasisRef
     try:
+        found = found if sent is None else [as_sent(result.snapshot, judgment, sent) for judgment in found]
         found = tuple(replace(judgment, basis=tuple(
             BasisRef(item.ref, result.snapshot.resolve(item.ref)[1])
             for item in pin_basis(result.snapshot, judgment.basis, refresh=False))) for judgment in found)
@@ -1189,16 +1191,14 @@ def _write_through_staging(ctx: Context, relative: str, new_text: str, *, run_id
     policy = {"operation": "canonical_writeback", "network_access": "disabled", "credential_access": "denied",
               "allowed_write_targets": [{"path": relative, "mode": "file"}]}
     staging = begin_canonical_staging(root=ctx.root, runtime_scope=ctx.runtime_scope, run_id=run_id, authority_policy=policy)
-    working = staging.verify_for_launch(root=ctx.root, authority_policy=policy)
-    target = working / relative
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(new_text.encode("utf-8"))  # keep the caller's line endings exactly
     try:
+        working = staging.verify_for_launch(root=ctx.root, authority_policy=policy)
+        target = working / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(new_text.encode("utf-8"))  # keep the caller's line endings exactly
         return staging.promote(expected_preimages={relative: expected_digest})
-    except FilesystemStagingError as error:
-        if error.code == "filesystem_staging_preimage_conflict":
-            staging.abort()  # conflict is detected before any source mutation or receipt
-        raise
+    finally:
+        staging.abort()  # only this attempt's scratch directory; rollback files and receipts live separately
 
 
 def _copy_fallback(ctx: Context, args, how: str, relative: str, new_text: str, judgment_id: str = "") -> int | None:
@@ -1283,7 +1283,7 @@ def _land(ctx: Context, decision: dict, relative: str, new_text: str, before_sha
         try:
             rollback_artifact_mutation(root=ctx.root, receipt=receipt)
             undone = "rolled back"
-        except FilesystemStagingError as rollback_error:
+        except (FilesystemStagingError, OSError) as rollback_error:
             undone = f"NOT rolled back ({rollback_error}); run: ros admit --rollback {transaction}"
         try:  # best effort: the journal must not keep claiming a write that was undone
             failed = _attempt(ctx, decision, "failed", [], transaction_id=transaction, reason=str(error))
@@ -1328,33 +1328,34 @@ def _decline_candidate(ctx: Context, args, candidate_id: str, how: str, object_i
                 t(ctx.lang, "admit.declined", candidate=candidate_id, how=how, object=object_id))
 
 
-POST_HOC = frozenset({"confirm_existing_block", "reconfirm_confirmed", "mark_history_confirmed"})  # break-glass lineage (HJ-8)
+POST_HOC = frozenset({"confirm_existing_block", "reconfirm_confirmed", "mark_history"})  # break-glass lineage (HJ-8); history
 
 
 def _record_admission(ctx: Context, judgment_id: str, landed: dict, how: str, *,
                       receipt: dict, admission: dict, candidate_id: str = "", decision_id: str = "",
-                      attempt_id: str = "", commitment_field_change: dict | None = None, relayed_block: str = "") -> None:
+                      attempt_id: str = "", commitment_field_change: dict | None = None, from_block: str = "") -> None:
     """Record the effect and its check. The caller holds the ledger lock.
 
     A block that reached the card without prior authorization and is confirmed afterwards is
-    break-glass (Soul §3, HJ-8): the record says so, it closes only the confirmation requirement,
-    and it is never counted as an admission. A relayed admission (``relayed_block``) stays one when she confirms it."""
-    post_hoc = how in POST_HOC
+    break-glass (Soul §3, HJ-8): the record says so, it closes only the confirmation requirement, and it is never
+    counted as an admission. A relayed admission (``from_block``) stays one when she confirms it; a judgment kept as history keeps what ``from_block`` had."""
+    post_hoc, history = how in POST_HOC, how == "mark_history"
     effect = ctx.ledger.effect(attempt_id, [{"object_id": judgment_id, "content_id": landed["block_hash"],
-                                     "change": "direct_change_confirmed" if post_hoc else "judgment_admitted",
-                                     "path": landed["path"]}]
+                                     "change": "judgment_kept_as_history" if history else "direct_change_confirmed" if post_hoc else "judgment_admitted",
+                                     "path": landed["path"], **({"from_content_id": from_block} if history else {})}]
                                + [{"object_id": judgment_id, "content_id": landed["block_hash"], "change": "judgment_repinned",
-                                   "from_content_id": relayed_block, "path": landed["path"]}] * bool(relayed_block),
+                                   "from_content_id": from_block, "path": landed["path"]}] * bool(from_block and not history),
                                detail={"how": how, "decision_id": decision_id, "receipt_id": receipt.get("receipt_id", ""),
                                        "transaction_id": receipt.get("transaction_id", ""),
                                        "changes": receipt.get("changes", []),
-                                       "authorization": "post_hoc_break_glass" if post_hoc else "prior_decision",
+                                       "authorization": "post_hoc_break_glass" if post_hoc and not history else "prior_decision",
                                        "commitment_field_change": commitment_field_change or {},
                                        "admission_state": admission, "candidate_id": candidate_id})
     if post_hoc:
         ctx.ledger.check("met", requirement_id="change_confirmation", checked_state_ids=[judgment_id],
                          supports_effect_ids=[effect["id"]],
-                         basis="researcher confirmed a change made without prior authorization; "
+                         basis="researcher kept the judgment as history; its text gains no confirmation" if history else
+                               "researcher confirmed a change made without prior authorization; "
                                "closes the confirmation requirement only, not an admission")
         return
     ctx.ledger.check("met", requirement_id="judgment_admission", checked_state_ids=[judgment_id],
@@ -1471,19 +1472,20 @@ def _admit_judgment_candidate(ctx: Context, args, candidate_id: str, snapshot) -
 def cmd_recheck(ctx: Context, args) -> int:
     if args.sheet:
         from researchos_adapters.comparison import compare_sides
-        return emit(args, *compare_sides(ctx.root, build_snapshot(ctx.root, ctx.config)[0], args.sheet, ctx.lang))
+        return emit(args, *compare_sides(ctx.root, Reader(None, ctx.lang, snapshot=build_snapshot(ctx.root, ctx.config)[0]), args.sheet, ctx.lang))
     result = ctx.boundary()
+    reader = Reader(result, ctx.lang)
     kept_new = keep_texts(ctx.ledger, result.snapshot, result.snapshot.judgments.values())
     if args.card:
         card = ctx.runtime_dir / f"recheck-card-{ctx.today.isoformat()}.md" if args.card == "auto" else Path(args.card)
         titles = tuple(t(lang, "card.title", date="").split("（")[0].split(" (")[0] for lang in ("zh-CN", "en"))
         if card.exists() and not (card.is_file() and card.read_text(encoding="utf-8", errors="replace").startswith(titles)):
             raise SystemExit(f"{card} exists and is not a re-check card; name another path")
-        atomic_write_text(card, recheck_card(ctx.root, result, ctx.ledger, ctx.lang, ctx.today.isoformat()))
+        atomic_write_text(card, reader.scrub(recheck_card(ctx.root, result, ctx.ledger, ctx.lang, ctx.today.isoformat(), reader)))
         return emit(args, {"card": str(card), "kept_new": kept_new}, str(card))
-    data, text = recheck_view(ctx.root, result, ctx.ledger, ctx.lang, ctx.config, copy_only=ctx.runtime_scope == "public_starter",
+    data, text = recheck_view(ctx.root, result, ctx.ledger, ctx.lang, ctx.config, reader, copy_only=ctx.runtime_scope == "public_starter",
                               everything=args.all)
-    return emit(args, dict(data, kept_new=kept_new), text)
+    return emit(args, dict(reader.screen(data), kept_new=kept_new), reader.scrub(text))
 
 
 def _admit_by_source(ctx: Context, args) -> int:
@@ -1515,7 +1517,7 @@ def _admit_card(ctx: Context, args) -> int:
     failed, runnable = [], []
     for action, ident, marker in items:
         judgment = snapshot.judgments.get(ident)
-        if action != "admit" and (not marker or not judgment or marker != card_marker(snapshot, judgment)):
+        if action != "admit" and (not marker or not judgment or marker not in card_markers(snapshot, judgment)):
             failed.append(f"{ident}（{t(ctx.lang, 'card.stale' if marker else 'card.no_marker')}）")
             continue
         runnable.append((action, ident, marker))
@@ -1537,7 +1539,7 @@ def _admit_card(ctx: Context, args) -> int:
         for action, ident, marker in runnable:
             if action != "admit":  # what she saw on the card is what she confirmed; a newer version is not
                 now = ctx.boundary().snapshot  # each write below refreshes, so this is current for every item
-                if not now.judgments.get(ident) or marker != card_marker(now, now.judgments[ident]):
+                if not now.judgments.get(ident) or marker not in card_markers(now, now.judgments[ident]):
                     failed.append(f"{ident}（{t(ctx.lang, 'card.stale')}）")
                     continue
             steps = [("history", ident)] if action == "history" else [("candidate", ident)] if action == "admit" else \
@@ -1583,22 +1585,18 @@ def cmd_admit(ctx: Context, args) -> int:
         judgment_id, landed, receipt, admission, channel = admitted
         how = "admit_candidate"
     else:
-        how = "confirm_existing_block" if args.confirm else "reconfirm_basis"
+        how = "confirm_existing_block" if args.confirm else "mark_history" if args.history else "reconfirm_basis"
         judgment_id = args.confirm or args.reconfirm or args.history
         seen = versions_seen(snapshot, snapshot.judgments.get(judgment_id))
-        if args.reconfirm or args.history:
+        block = snapshot.judgments[judgment_id].block_hash if judgment_id in snapshot.judgments else ""
+        if args.reconfirm and block not in result.states["admitted_judgments"].get(judgment_id, set()):
             # A reconfirm re-pins the basis of what was already accepted; it cannot promote a block.
             # An admitted judgment stays admitted; one only confirmed after the fact stays that; one
             # never confirmed has nothing to reconfirm (HJ-8).
             # Classified by the block as it stands: a hand edit since the acceptance is not re-pinned
             # into an admission (a basis change elsewhere does not change the block's own hash).
-            current = snapshot.judgments.get(judgment_id)
-            block = current.block_hash if current else ""
-            if block in result.states["admitted_judgments"].get(judgment_id, set()):
-                how = "mark_history" if args.history else "reconfirm_basis"
-            elif args.history or block in result.states.get("confirmed_judgments", {}).get(judgment_id, set()):
-                how = "mark_history_confirmed" if args.history else "reconfirm_confirmed"
-            else:
+            how = "reconfirm_confirmed"
+            if block not in result.states.get("confirmed_judgments", {}).get(judgment_id, set()):
                 raise SystemExit(f"this version of {judgment_id} was never admitted or confirmed (it may have been "
                                  f"edited since): confirm it first (ros admit --confirm {judgment_id}) or propose it")
         try:
@@ -1653,7 +1651,7 @@ def cmd_admit(ctx: Context, args) -> int:
                                        transaction_id=receipt.get("transaction_id", ""))
                     _record_admission(ctx, judgment_id, landed, how, receipt=receipt, admission=admission,
                                       decision_id=decision["id"], attempt_id=attempt["id"],
-                                      relayed_block=judgment.block_hash if args.confirm else "")
+                                      from_block=judgment.block_hash if args.confirm else block if args.history else "")
                     return landed
                 receipt, landed = _land(ctx, decision, relative, new_text, before_sha, record,
                                         what=f"reconfirmation of {judgment_id}")
@@ -1661,25 +1659,13 @@ def cmd_admit(ctx: Context, args) -> int:
     refreshed = ctx.refresh()  # local boundary: chained effects are recorded in the same round
     keep_texts(ctx.ledger, refreshed.snapshot, [j for j in [refreshed.snapshot.judgments.get(judgment_id)] if j])
     relayed = channel[0] != "researcher_decision"  # this decision's own channel, not a set derived afterwards
-    text = t(ctx.lang, "admit.history" if how.startswith("mark_history") else "admit.confirmed_relay" if args.confirm and receipt else "admit.confirmed" if how in POST_HOC else "admit.relayed" if relayed else "admit.done",
+    text = t(ctx.lang, "admit.history" if args.history else "admit.confirmed_relay" if args.confirm and receipt else "admit.confirmed" if how in POST_HOC else "admit.relayed" if relayed else "admit.done",
              id=judgment_id, path=landed["path"], line=landed["line"]) + \
         (t(ctx.lang, "admit.commit", commit=commit) if commit else "")
     text += t(ctx.lang, "admit.receipt", transaction=receipt.get("transaction_id", "")) if receipt else ""
     return emit(args, {"judgment_id": judgment_id, **landed, "commit": commit, "relayed": relayed,
                        "receipt_id": receipt.get("receipt_id", ""), "transaction_id": receipt.get("transaction_id", ""),
                        "admission_state": admission}, text)
-
-
-def _admitted_at_terminal(ctx: Context, transaction_id: str) -> bool:
-    """Whether the write of this transaction was decided by the researcher at the terminal; a write whose decision
-    cannot be traced counts as hers, so a relay never undoes what it cannot show was relayed."""
-    rows = ctx.ledger.trajectory()
-    attempts = {row["id"]: row["payload"] for row in rows if row.get("kind") == "attempt"}
-    decisions = {row["id"]: row["payload"] for row in rows if row.get("kind") == "decision"}
-    states = {decisions.get(attempts.get(row["payload"].get("attempt_id"), {}).get("decision_id"), {}).get("permission_state", "")
-              for row in rows if row.get("kind") == "effect" and row["payload"].get("detail", {}).get("transaction_id") == transaction_id
-              and not any(c.get("change") == "writeback_rolled_back" for c in row["payload"].get("changes", []))}
-    return states != {"invoker_asserted"}
 
 
 def _cmd_rollback(ctx: Context, args) -> int:
@@ -1691,24 +1677,30 @@ def _cmd_rollback(ctx: Context, args) -> int:
     stored = ctx.root / "06_active_context/work_state/.artifact-rollbacks" / args.rollback / "receipt.json"
     if not stored.is_file():
         raise SystemExit(f"receipt not found: {args.rollback}")
-    receipt = json.loads(stored.read_text(encoding="utf-8"))
     channel = _decision_channel(ctx.lang, "rollback", args.rollback)
-    if channel[0] != "researcher_decision" and _admitted_at_terminal(ctx, args.rollback):
+    if channel[0] != "researcher_decision" and admitted_at_terminal(ctx.ledger.trajectory(), args.rollback):
         # A relay may undo only an admission that was itself relayed; what she admitted at her terminal she undoes there.
         with ctx.ledger.lock():
             _record_decision(ctx, "rollback", args.rollback, channel, operation="rollback", action="rollback_not_applied")
         emit(args, {"rolled_back": "", "transaction_id": args.rollback, "applied": False, "permission_state": channel[0]},
              t(ctx.lang, "admit.rollback_needs_terminal", id=args.rollback))
         return 1
-    with ctx.ledger.lock():
+    with ctx.ledger.lock():  # one lock from the receipt to the last row: two calls cannot both book one rollback
         decision = _record_decision(ctx, "rollback", args.rollback, channel, operation="rollback")
-    try:
-        result = rollback_artifact_mutation(root=ctx.root, receipt=receipt)
-    except FilesystemStagingError as error:
-        with ctx.ledger.lock():
+        try:
+            receipt = json.loads(stored.read_text(encoding="utf-8"))  # as it stands now, not as it was before she answered
+            if not isinstance(receipt, dict) or receipt.get("transaction_id") != args.rollback:
+                raise FilesystemStagingError("filesystem_rollback_invalid")  # another transaction's receipt: undo and book nothing
+            if receipt.get("status") == "prepared" and channel[0] != "researcher_decision":
+                raise FilesystemStagingError("filesystem_rollback_invalid")
+            unbooked, effect = unbooked_rollback(ctx.ledger.trajectory(), args.rollback, receipt)
+            result = (confirm_rolled_back if unbooked else rollback_artifact_mutation)(root=ctx.root, receipt=receipt)
+        except FilesystemStagingError as error:
             _attempt(ctx, decision, "refused", [], reason=str(error))
-        raise SystemExit(f"rollback refused: {error}" + t(ctx.lang, "admit.rollback_moved") * (error.code == "filesystem_rollback_conflict"))
-    with ctx.ledger.lock():
+            raise SystemExit(f"rollback refused: {error}" + t(ctx.lang, "admit.rollback_moved") * (error.code == "filesystem_rollback_conflict"))
+        except (OSError, ValueError) as error:
+            _attempt(ctx, decision, "failed", [], reason=str(error), transaction_id=args.rollback)
+            raise SystemExit(f"rollback not finished ({error}); run it again: ros admit --rollback {args.rollback}")
         attempt = _attempt(ctx, decision, "applied", [args.rollback], transaction_id=args.rollback)
         # The candidate keeps its history: its mutation axis moves to rolled_back, nothing is
         # deleted. It is found through the effect this transaction recorded, not its latest receipt.
@@ -1716,19 +1708,23 @@ def _cmd_rollback(ctx: Context, args) -> int:
         owners = {row["payload"]["detail"].get("candidate_id") for row in ctx.ledger.trajectory()
                   if row.get("kind") == "effect" and row["payload"].get("detail", {}).get("transaction_id") == args.rollback}
         for candidate_id in sorted(owner for owner in owners if owner in candidates):
-            stored = candidates[candidate_id]
-            if (stored["payload"].get("admission_state") or {}).get("mutation_state") == "applied":
-                _record_candidate_state(ctx, stored, _advance(stored["payload"]["admission_state"],
-                                                              ("mutation_state", "rolled_back")),
+            candidate = candidates[candidate_id]
+            if (candidate["payload"].get("admission_state") or {}).get("mutation_state") == "applied":
+                _record_candidate_state(ctx, candidate, _advance(candidate["payload"]["admission_state"],
+                                                                 ("mutation_state", "rolled_back")),
                                         rolled_back_by=args.rollback)
-        effect = ctx.ledger.effect(attempt["id"], [{"object_id": str(change.get("path", "")), "content_id": str(change.get("prior_digest") or ""),
+        effect = effect or ctx.ledger.effect(attempt["id"], [{"object_id": str(change.get("path", "")), "content_id": str(change.get("prior_digest") or ""),
                                          "change": "writeback_rolled_back", "path": str(change.get("path", ""))}
                                         for change in receipt.get("changes", [])],
                                    detail={"transaction_id": args.rollback, "result": result})
+        accepted = (ctx.ledger.read_cursor().get("rule_files") or {}) if unbooked else {}
         for change in receipt.get("changes", []):
             if str(change.get("path", "")).startswith(RULES_RELATIVE + "/"):
                 name = Path(change["path"]).name
-                ctx.ledger.accept_rule_file(name, rule_files(ctx.root).get(name, ""))
+                # The version this rollback restored, not whatever the file holds by now. Booked late, it moves the
+                # acceptance only from the version it undid: one she confirmed in between stays.
+                if not unbooked or accepted.get(name, "") == change.get("new_digest"):
+                    ctx.ledger.accept_rule_file(name, change.get("prior_digest") or "")
         ctx.ledger.check("met", requirement_id="writeback_rollback", supports_effect_ids=[effect["id"]],
                          basis="rollback_receipt_verified")
     return emit(args, {"rolled_back": args.rollback, **result},
@@ -1741,8 +1737,8 @@ def _decide_batch(ctx: Context, args) -> int:
     states, registry = ctx.boundary().states["issues"], ctx.boundary().requirements
     ids = list(dict.fromkeys(find_issue(ctx, prefix) for prefix in args.requirement))
     for issue_id in ids:
-        if args.action != "confirm" or states[issue_id]["status"] not in OPEN_STATUSES and states[issue_id]["reason"] != NOT_ASKED or not str(registry.get(issue_id, {}).get("binding", "")).startswith(("field:", "rule:")):
-            raise SystemExit(f"several ids are only for confirm of open judgment-class field or rule file changes ({issue_id[:10]}); nothing moved")
+        if args.action != "confirm" or states[issue_id]["status"] not in OPEN_STATUSES and states[issue_id]["reason"] != NOT_ASKED or not str(registry.get(issue_id, {}).get("binding", "")).startswith(CONFIRMABLE):
+            raise SystemExit(f"several ids are only for confirm of open judgment-class field, rule file or access changes ({issue_id[:10]}); nothing moved")
         print(f"  {issue_id[:10]}  {states[issue_id].get('summary', '')[:70]}", file=sys.stderr)
     if (channel := _decision_channel(ctx.lang, "decide_batch:confirm", str(len(ids))))[0] != "researcher_decision":
         raise SystemExit("confirming several items runs only from your own terminal, where it asks once")
@@ -1774,10 +1770,9 @@ def cmd_decide(ctx: Context, args) -> int:
     registry = ctx.boundary().requirements.get(issue_id, {})
     if args.action == "confirm" and state["status"] not in OPEN_STATUSES and state["reason"] != NOT_ASKED:
         raise SystemExit(f"{issue_id[:10]} is {state['status']}: there is nothing open to confirm")
-    if args.action == "confirm" and not str(registry.get("binding", "")).startswith(("field:", "rule:")):
-        # HJ-12: confirming is for a judgment-class field or a rule file written directly. A requirement that needs a check to
-        # hold is not closed by saying so (Soul §3); `ros admit --confirm` records which version of a judgment block was confirmed.
-        raise SystemExit("confirm is for a judgment-class field or rule file change (ros admit --confirm <judgment> "
+    if args.action == "confirm" and not str(registry.get("binding", "")).startswith(CONFIRMABLE):
+        # HJ-12: a requirement that needs a check to hold is not closed by saying so (Soul §3).
+        raise SystemExit("confirm is for a judgment-class field, rule file or access change (ros admit --confirm <judgment> "
                          "confirms a judgment block; other requirements close on their declared check)")
     bound = requirement_binding(issue_id, state, registry)
     # Soul §1: every decision here is the researcher's only when answered at this machine's terminal;
@@ -1802,9 +1797,9 @@ def cmd_decide(ctx: Context, args) -> int:
         if args.action == "confirm":
             # Confirmation is of the value she was shown: read the field as it stands under the lock, not the digest taken when the command began.
             kind, _, subject = str(registry["binding"]).partition(":")
-            if kind == "rule":
-                sha = rule_files(ctx.root, ROOT).get(subject, "")
-                now = digest(rule_file_reads(subject, sha))
+            if kind != "field":
+                read, accept = current_read(kind, subject, ctx.ledger, ctx.root, ROOT, lambda: build_snapshot(ctx.root, ctx.config)[0])
+                now = digest(read)
             else:
                 from researchos_adapters.markdown_repo import parse_portfolio
                 cid, _, key = subject.partition("#")
@@ -1821,7 +1816,7 @@ def cmd_decide(ctx: Context, args) -> int:
         if args.action == "defer":
             ctx.ledger.decision("defer", bound=bound, detail={"reason": payload["reason"], "until": until, "in_effect": not relayed,
                                                                "decision_evidence": channel[1]}, permission_state=channel[0])
-        if args.action == "confirm":
+        elif args.action == "confirm":
             ctx.ledger.decision("admit", bound=bound, permission_state=channel[0],
                                 detail={"action": f"{kind}_confirmed", "binding": registry.get("binding", ""),
                                         "value": state["read_digest"], "reason": payload["reason"],
@@ -1829,8 +1824,8 @@ def cmd_decide(ctx: Context, args) -> int:
         to = {"defer": "deferred", "cancel": "cancelled", "reopen": "open", "confirm": "resolved"}[args.action]
         if not relayed:
             ctx.ledger.transition(bound, to, f"{channel[0]}:{args.action}", summary=state.get("summary", ""), until=until)
-            if args.action == "confirm" and kind == "rule":
-                ctx.ledger.accept_rule_file(subject, sha)
+            if args.action == "confirm" and kind != "field":
+                accept()
     return emit(args, {"issue_id": issue_id, **payload, **({"permission_state": channel[0], "in_effect": False} if relayed else {})},
                 t(ctx.lang, "decide.defer_relayed" if relayed else "decide.done", id=issue_id[:10], action=args.action, until=until, reason_flag=f" --reason {json.dumps(args.reason, ensure_ascii=False)}" * bool(args.reason)))
 
@@ -1839,10 +1834,10 @@ def cmd_decide(ctx: Context, args) -> int:
 def cmd_state(ctx: Context, args) -> int:
     if bool(args.commitment) == bool(args.cards):
         raise SystemExit("ros state takes a commitment id or --cards <kind>, one of the two")
-    result = ctx.boundary()
+    result, reader = ctx.boundary(), Reader(ctx.boundary(), ctx.lang)
     snapshot = result.snapshot
     if args.cards:
-        return emit(args, *card_list(snapshot, args.cards, ctx.lang))
+        return emit(args, *card_list(snapshot, args.cards, ctx.lang, reader.field))
     commitment = snapshot.commitments.get(args.commitment)
     if not commitment:
         raise SystemExit(f"unknown commitment: {args.commitment}")
@@ -1853,26 +1848,27 @@ def cmd_state(ctx: Context, args) -> int:
         if resolved and resolved not in evidence:
             evidence.append(resolved)
     view = triage(result, ctx.config, ctx.today, only_commitment=commitment.id)
+    mark = judgment_marker(snapshot, result.states, ctx.lang, label := portfolio_sensitivity(ctx.root, snapshot)[0])
     open_rows = [row for group in view["today"] + view["decision"] + view["support"] + view["needs_review"] for row in group["items"]]
-    data = {"commitment_id": commitment.id, "title": commitment.title, "Q": commitment.get("question"),
-            "E": evidence,
+    judgments, evidence, open_rows, withheld = visible_state(result, label, judgments, evidence, open_rows)
+    open_rows, said = reader.screen(open_rows), lambda name, value: value if reader.field(name) else reader.gap
+    data = {"commitment_id": commitment.id, "title": commitment.title if reader.field("title") else commitment.id, "Q": said("question", commitment.get("question")),
+            "E": evidence, "withheld": withheld,
             "J": [{"id": j.id, "conclusion": j.conclusion, "path": j.path,
                    "admitted": j.block_hash in result.states["admitted_judgments"].get(j.id, set()),
                    "confirmed_post_hoc": j.block_hash in result.states.get("confirmed_judgments", {}).get(j.id, set()),
-                   **{name: judgment_status(snapshot, j, result.states) == name for name in ("stale", "unresolved", "historical", "premise", "no_basis")}}
-                  for j in judgments],
-            "B": [{"id": r["short_id"], "summary": r["summary"]} for r in open_rows], "N": commitment.get("next_step")}
+                   "confirmation": state, "marks": marks, **{name: status == name for name in ("stale", "unresolved", "historical", "premise", "no_basis")}}
+                  for j in judgments for state, status, marks in [mark(j)]],
+            "B": [{"id": r["short_id"], "summary": r["summary"]} for r in open_rows], "N": said("next_step", commitment.get("next_step"))}
     L = ctx.lang
-    lines = [t(L, "state.header", title=commitment.title, id=commitment.id, state=commitment.state),
+    lines = [t(L, "state.header", title=data["title"], id=commitment.id, state=said("state", commitment.state)),
              t(L, "state.q", value=data["Q"] or t(L, "not_written")), t(L, "state.e")]
     lines += [f"  · {ref}" for ref in evidence or [t(L, "none")]]
-    lines += [t(L, "state.j")] + [f"  · {j['id']}: {j['conclusion']}" + (
-        "" if j["admitted"] else t(L, "state.confirmed_post_hoc") if j["confirmed_post_hoc"] else t(L, "state.unadmitted"))
-                               + "".join("  " + t(L, f"context.{name}") for name in ("stale", "unresolved", "historical", "premise", "no_basis") if j[name])
-                               for j in data["J"]] + (["  " + t(L, "none")] if not data["J"] else [])
+    lines += [t(L, "state.j")] + [f"  · {j['id']}: {j['conclusion']}" + t(L, "state.confirmed_post_hoc") * (j["confirmed_post_hoc"] and not j["admitted"])
+                               + "".join("  " + mark for mark in j["marks"]) for j in data["J"]] + (["  " + t(L, "none")] if not data["J"] else [])
     lines += [t(L, "state.b")] + [f"  · [{b['id']}] {b['summary']}" for b in data["B"]] \
         + (["  " + t(L, "none")] if not data["B"] else [])
-    lines += [t(L, "state.n", value=data["N"] or t(L, "not_written"))]
+    lines += [t(L, "state.n", value=data["N"] or t(L, "not_written"))] + [t(L, "state.withheld", **withheld)] * any(withheld.values())
     return emit(args, data, "\n".join(lines))
 
 
@@ -1883,9 +1879,8 @@ def _session_service(args) -> tuple:
     """(service, claim source) of where a pack goes. Every source here is a claim, not proof:
     an explicit flag, an environment variable, or the agent host's own marker. None → unknown."""
     import os
-    for value, source in ((getattr(args, "service", ""), "flag:--service"),
-                          (os.environ.get("RESEARCHOS_SESSION_SERVICE", ""), "env:RESEARCHOS_SESSION_SERVICE"),
-                          ("claude_code" if os.environ.get("CLAUDECODE") else "", "env:CLAUDECODE")):
+    for value, source in ((getattr(args, "service", ""), "flag:--service"), (os.environ.get("RESEARCHOS_SESSION_SERVICE", ""), "env:RESEARCHOS_SESSION_SERVICE"),
+                          *((name if os.environ.get(marker) else "", f"env:{marker}") for marker, name in AGENT_MARKERS.items())):
         if value:
             if not SERVICE_NAME.fullmatch(value):
                 raise SystemExit("--service must be a short name: letters, digits, _ . - (at most 40)")
@@ -1902,14 +1897,15 @@ def cmd_context(ctx: Context, args) -> int:
     does egress when the destination service cannot be named. The session Agent's own direct
     reads of the repository do not pass through here and are not covered by this receipt."""
     service, service_source = _session_service(args)
+    reader = Reader(ctx.boundary(), ctx.lang, claimed=service)  # who asks is told by the client's own marker; --service only narrows it
     data = build_context_pack(ctx.boundary(), ctx.ledger, ctx.root, ctx.config, ctx.runtime_scope, args.target,
-                              service=service, service_source=service_source, surface="cli:ros context",
-                              delivery="ros_context:stdout")
+                              service=service, service_source=service_source, surface="cli:ros context", delivery="ros_context:stdout", masked=None if reader.whole else reader.scrub)
+    data["excluded"], kept = reader.excluded(data["excluded"], {ctx.boundary().snapshot.resolve(args.target)[0]: args.target})
     footer = "\n\n" + t(ctx.lang, "context.footer", delivered=len(data["delivered"]), excluded=len(data["excluded"]),
                          truncated=t(ctx.lang, "context.capacity", n=data["dropped"]) if data["dropped"] else "") + \
-        excluded_notes(ctx.lang, data["excluded"]) + pack_notes(ctx.lang, data["delivered"]) + \
+        excluded_notes(ctx.lang, kept) + t(ctx.lang, "context.hidden", n=len(data["excluded"]) - len(kept)) * (len(data["excluded"]) > len(kept)) + pack_notes(ctx.lang, data["delivered"]) + t(ctx.lang, "context.masked") * data["masked"] + \
         t(ctx.lang, "context.receipt", receipt=data["receipt_id"], service=service or t(ctx.lang, "context.no_service"))
-    return emit(args, {key: value for key, value in data.items() if key != "dropped"}, data["pack"] + footer)
+    return emit(args, {key: value for key, value in data.items() if key not in ("dropped", "masked", "sent")}, data["pack"] + footer)
 
 
 def cmd_map(ctx: Context, args) -> int:
@@ -1935,8 +1931,7 @@ def cmd_run(ctx: Context, args) -> int:
     except ProviderAdapterError:
         raise SystemExit("--executor must be provider:<id> or copy_packet")
     if kind not in {"provider", "copy_packet"}:
-        raise SystemExit("the session Agent runs `ros context` and `ros propose` itself; `ros run` is for "
-                         "provider:<id> or copy_packet")
+        raise SystemExit("the session Agent runs `ros context` and `ros propose` itself; `ros run` is for provider:<id> or copy_packet")
     if kind == "provider" and ctx.runtime_scope != "private":
         raise SystemExit(t(ctx.lang, "run.copy_only"))
     session = _session_for(ctx, args.target, args.session)  # run_requires_session
@@ -1944,16 +1939,15 @@ def cmd_run(ctx: Context, args) -> int:
         raise SystemExit(t(ctx.lang, "budget.stopped", session=session))  # CC-10: a stopped episode dispatches nothing
     adapter = provider_for(ctx.config, ctx.runtime_scope, provider_id) if kind == "provider" else None
     if kind == "provider" and adapter is None:
-        # Refused before anything is recorded: no context has left, no run exists.
         raise SystemExit(f"provider:{provider_id} is not dispatchable from ros in this version")
     run_id = f"ros-run-{uuid.uuid4().hex[:12]}"
     task_id = "task:" + hashlib.sha256(f"ros-run:{args.task}:{args.target}".encode("utf-8")).hexdigest()
     # A copy packet is a local file; where it goes next is unknown, so its egress stays unknown (Soul §4).
     service = args.executor if kind == "provider" else ""
-    context = build_context_pack(ctx.boundary(), ctx.ledger, ctx.root, ctx.config, ctx.runtime_scope, args.target,
-                                 service=service, service_source="executor" if service else "none",
+    reader = Reader(ctx.boundary(), ctx.lang, whole=False, service=service)
+    context = build_context_pack(ctx.boundary(), ctx.ledger, ctx.root, ctx.config, ctx.runtime_scope, args.target, service=service, service_source="executor" if service else "none",
                                  surface=f"cli:ros run {args.executor}", delivery=f"ros_run:{args.executor}",
-                                 destination=args.executor, run_id=run_id, task_id=task_id, episode_id=session)
+                                 destination=args.executor, run_id=run_id, task_id=task_id, episode_id=session, masked=reader.scrub)
     prompt = t(ctx.lang, "run.prompt", target=args.target, instruction=args.instruction or t(ctx.lang, "run.default")) \
         + "\n\n" + context["pack"]
     ledger = run_ledger(ctx.root, ctx.config, ctx.runtime_scope)
@@ -1962,7 +1956,7 @@ def cmd_run(ctx: Context, args) -> int:
     with ctx.ledger.lock():
         decision = ctx.ledger.decision("compose", read_set=context["delivered"], episode_id=session, detail={
             "action": "run_dispatched", "task": args.task, "target": args.target, "executor": args.executor,
-            "run_id": run_id, "task_id": task_id, "context_receipt_id": context["receipt_id"]})
+            "run_id": run_id, "task_id": task_id, "context_receipt_id": context["receipt_id"], "sent": context["sent"]})
     if kind == "copy_packet":
         packet = ctx.runtime_dir / "packets" / f"{run_id}.md"
         atomic_write_text(packet, prompt)
@@ -1970,7 +1964,7 @@ def cmd_run(ctx: Context, args) -> int:
             ledger.claim_dispatch(run_id)  # the packet has left this process: running, effects unknown
         data = {"run_id": run_id, "executor": args.executor, "packet": str(packet), "next": f"ros collect {run_id}",
                 "lifecycle": run_lifecycle("open", "running", "delivery_unknown", "none", "unproposed", "unknown")}
-        return emit(args, data, t(ctx.lang, "run.packet", path=packet, run=run_id))
+        return emit(args, data, t(ctx.lang, "run.packet", path=packet, run=run_id) + excluded_notes(ctx.lang, [row for row in context["excluded"] if reader.ref(row["ref"])]))
     if ledger is not None and not ledger.claim_dispatch(run_id):
         raise SystemExit(f"{run_id} was already dispatched; it is reconciled, never sent twice")
     try:
@@ -2006,7 +2000,7 @@ def _finish_run(ctx: Context, args, run_id: str, output: str, decision: dict, le
     executor, target, task_id = detail["executor"], detail["target"], detail.get("task_id", "")
     try:
         created = _propose_judgments(ctx, output, run_id, target, executor=executor, run_id=run_id,
-                                     session_id=decision.get("episode_id", ""))
+                                     session_id=decision.get("episode_id", ""), sent=detail.get("sent", {}))
         result, problem = "writeback", ""
     except SystemExit as exc:
         created, result, problem = [], "invalid", str(exc)
@@ -2077,8 +2071,8 @@ def _abandon_run(ctx: Context, args, decision: dict, ledger) -> int:
 
 
 def cmd_rules(ctx: Context, args) -> int:
-    rules, problems = load_rules(ctx.root, ctx.runtime_scope, ROOT)
     result = ctx.boundary()
+    rules, problems = load_rules(ctx.root, ctx.runtime_scope, ROOT, result.kept)
     counts = {}
     for issue_id, state in result.states["issues"].items():
         if state["status"] in OPEN_STATUSES:
@@ -2193,8 +2187,12 @@ def main(argv=None) -> int:
                "decide": cmd_decide, "state": cmd_state, "context": cmd_context, "map": cmd_map, "rules": cmd_rules,
                "run": cmd_run, "collect": cmd_collect,
                "receipt": cmd_receipt, "answer": cmd_answer, "recheck": cmd_recheck}[args.command]
+    ctx.ledger.refuse_incomplete()  # collect, propose rule and admit --rollback append before any boundary would look
     return handler(ctx, args)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except IncompleteLedger as error:
+        raise SystemExit(str(error)) from None

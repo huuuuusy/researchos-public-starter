@@ -3,7 +3,7 @@ and the run-state records that the dispatch and its outcome leave.
 
 The port stays backend-neutral (CR-3): ``provider_for`` returns an object with
 ``execute(request)``, and nothing about the records depends on which backend ran. The two local
-reference runners launch through the same launch boundary the Dashboard runner uses (the provider,
+reference runners launch through the same launch boundary the kept Codex runner uses (the provider,
 command-runner and permission modules of this package, imported when a run is launched); this module
 does not carry a second, weaker copy of that boundary. Run and Observation axes live in the one
 run-state owner (``run_state``); the public edition keeps none (Soul §5).
@@ -70,7 +70,7 @@ def provider_for(config: dict, runtime_scope: str, provider_id: str):
 class LocalCodexProvider:
     """The local Codex CLI behind the shared launch boundary, built fresh for each run: an empty
     private CODEX_HOME (auth only), an empty read-only workspace, every other path denied, credentials
-    denied, network off. The boundary is the same one the dashboard runner uses. A launch that cannot
+    denied, network off. The boundary is the same one the kept Codex runner uses. A launch that cannot
     be bounded is refused, never run unbounded."""
 
     def __init__(self, runtime_scope: str, declared: dict) -> None:

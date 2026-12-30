@@ -22,6 +22,7 @@ BEGIN, END = "<!-- module-test-index:begin -->", "<!-- module-test-index:end -->
 # Modules without a test_<name>.py, and where they are tested instead (or why they are not).
 # The table covers both editions; an entry for a module this edition does not ship is ignored.
 EXEMPT = {
+    "researchos_kernel/access.py": "covered by test_ros_kernel.py (access opened by hand)",
     "researchos_kernel/atomic_files.py": "covered by test_filesystem_staging.py",
     "researchos_kernel/boundary.py": "covered by test_ros_kernel.py (the kernel's end-to-end suite) and test_scope_axis.py",
     "researchos_kernel/candidate_envelope.py": "covered by test_admission_state.py",
@@ -40,6 +41,7 @@ EXEMPT = {
     "researchos_adapters/dispatch.py": "covered by test_provider_registry.py and test_ros_kernel.py (`ros run`)",
     "researchos_adapters/markdown_repo.py": "covered by test_ros_kernel.py and test_scope_axis.py",
     "researchos_adapters/provider_config.py": "covered by test_public_codex_runner_boundary.py and test_provider_registry.py",
+    "researchos_adapters/reader_view.py": "covered by test_ros_kernel.py (what an agent or a pipe is shown)",
     "researchos_adapters/runner_authority.py": "covered by test_policy_gateway.py",
     "researchos_adapters/runner_permissions.py": "covered by test_codex_runner_usage.py and test_ros_kernel.py",
     "researchos_adapters/time_map.py": "covered by test_ros_kernel.py (`ros map`)",

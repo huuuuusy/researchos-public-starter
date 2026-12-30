@@ -76,7 +76,7 @@ def provider_status(provider_name: str | None = None, public_starter: bool = Fal
         "provider": selected,
         "type": provider_config.get("type") or spec.type,
         "model": provider_config.get("default_model") or spec.default_model,
-        "key_status": "not_required",  # no provider takes an API key; the frozen Dashboard panel still shows this field
+        "key_status": "not_required",  # no provider takes an API key; the field stays for its readers
         "runtime_mode": "private vault",
         "public_starter_api": "disabled",
         "execution_scope": "workspace_write",

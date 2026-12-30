@@ -27,9 +27,11 @@ from researchos_kernel.ledger import Ledger
 from researchos_kernel.messages import t
 
 from .change_view import History, edit_size, local_time
-from .context_pack import DELIVERABLE, portfolio_sensitivity, terminal_confirms
-from .markdown_repo import (UNLABELED, Snapshot, _strip_relations, build_snapshot, card_rows, commitment_basis_text, parse_portfolio,
+from .context_pack import AGENT_MARKERS, DELIVERABLE, aim, portfolio_sensitivity, terminal_channel, terminal_confirms
+from .markdown_repo import (Snapshot, _strip_relations, build_snapshot, card_rows, commitment_basis_text, parse_portfolio,
                             section_text, sha256_text, split_frontmatter)
+from .reader_view import declared_words, whole_view
+from .sensitivity import declared_sensitivity, header_lists, may_reach, recipients
 
 PAGE = Path(__file__).with_name("time_map.html")
 PLACE = "/*DATA*/null"
@@ -38,21 +40,6 @@ SOURCE_FIELDS = ("source_files", "source", "source_basis", "source_materials")
 DAY = re.compile(r"(\d{4}-)?(?<!\d)[01]\d-[0-3]\d(?!\d)|(\d{4} ?年 ?)?\d{1,2} ?月 ?\d{1,2} ?日")
 DECISIONS = {"admit_candidate": "accept", "reconfirm_basis": "keep", "reconfirm_confirmed": "keep",
              "confirm_existing_block": "confirm", "mark_history": "history", "mark_history_confirmed": "history"}
-
-
-def _header_lists(text: str) -> dict:
-    """Top-level frontmatter fields as lists of values, whether written on one line or as bullets."""
-    found, key = defaultdict(list), None
-    if text.startswith("---"):
-        for line in text[3:text.find("\n---", 3)].splitlines():
-            pair, item = re.match(r"^([A-Za-z0-9_]+):\s*(.*)$", line), re.match(r"^\s*-\s+(.*)", line)
-            if pair:
-                key, value = pair[1], pair[2].strip()
-                found[key] += value.strip("[]").split(",") if value.startswith("[") else [value]
-            elif item and key:
-                found[key].append(item[1])
-    return {name: [value.split(" #")[0].strip().strip("\"'") for value in values if value.strip()]
-            for name, values in found.items()}
 
 
 class _Graph:
@@ -73,7 +60,7 @@ class _Graph:
 
     def shown(self, path: str) -> bool:
         node = self.snapshot.nodes.get(path)
-        return node.sensitivity in self.levels if node else path == self.snapshot.portfolio_path and self.portfolio_shown
+        return node.sensitivity in self.levels and path not in self.snapshot.closed if node else path == self.snapshot.portfolio_path and self.portfolio_shown
 
     def visible(self, ref: str) -> bool:
         if ref.startswith("judgment:"):
@@ -167,7 +154,7 @@ class _Graph:
         for path in paths:
             text = (self.root / path).read_text(encoding="utf-8")
             lines = self._lines_that_link(path, text)
-            for name, values in _header_lists(text).items():
+            for name, values in header_lists(text).items():
                 relation = "source" if name in SOURCE_FIELDS else \
                     "related" if name.startswith("related") or name == "canonical_project" else ""
                 for value in values if relation else ():
@@ -229,6 +216,11 @@ def _where_they_differ(was: str, now: str, around: int = 18, most: int = 90) -> 
     return [cut(was), cut(now)]
 
 
+def _past_allowed(text: str) -> bool:
+    """Today's permission cannot widen the audience of an earlier revision."""
+    return whole_view() or may_reach(recipients(text), AGENT_MARKERS.get(terminal_channel()[2], ""), declared_sensitivity(text))
+
+
 def _card_steps(ref: str, versions: list, levels: set) -> list:
     """One step per version a basis could have pinned. ``h`` holds its digests under today's rule and the one before.
     ``s`` holds the changed words, only when both versions were themselves labelled as what may be shown."""
@@ -239,12 +231,13 @@ def _card_steps(ref: str, versions: list, levels: set) -> list:
         if now is None:
             continue
         marks = {sha256_text(each)[:16] for each in (now, before)}
-        if now == last:  # only blank lines differ: the same version, under either digest
+        if now == last:
+            before_shown = before_shown and _past_allowed(text) and declared_sensitivity(text) in levels  # only blank lines differ: the same version, under either digest
             steps[-1]["h"] = sorted(marks.union(steps[-1]["h"]))
             continue
-        shown = str(split_frontmatter(text)[0].get("sensitivity") or UNLABELED).lower() in levels
+        shown = declared_sensitivity(text) in levels and _past_allowed(text)
         steps.append({"t": when, "n": ref, "k": "version", "w": "first" if last is None else "edit", "who": "card",
-                      "rev": revision, "h": sorted(marks), **({} if last is None else {"a": edit_size(last, now)}),
+                      "rev": revision, "h": sorted(marks), **({} if last is None or not (shown and before_shown) else {"a": edit_size(last, now)}),
                       **({"s": edit_words(last, now)} if last is not None and shown and before_shown else {})})
         last, before_shown = now, shown
     return steps
@@ -255,14 +248,18 @@ def _commitment_steps(refs: list, fields: tuple, versions: list) -> list:
     steps, last, parsed = [], {}, {}
     wanted = {ref[11:] for ref in refs}
     for when, revision, text in versions:
-        blocks = {}
+        blocks = {}  # words from before a field was declared stay out of a page an agent draws
+        label = declared_sensitivity(text)
+        then = fields if whole_view() else ()
+        if not whole_view() and _past_allowed(text):
+            then = fields if label in DELIVERABLE else declared_words(text) if label == "private" else ()
         for block in re.split(r"^(?=### )", text, flags=re.MULTILINE):
             if block not in parsed:  # most blocks are the same in most versions
                 parsed[block] = [(cid, sha256_text(commitment_basis_text(block))[:16],
                                   {name: each.get(name) for name in fields if each.get(name)})
                                  for cid, each in parse_portfolio(block).items() if cid in wanted]
             for cid, mark, said in parsed[block]:
-                blocks[cid] = (mark, said)
+                blocks[cid] = (mark, {name: value for name, value in said.items() if name in then})
         for cid, now in blocks.items():
             before = last.get(cid)
             if now != before:
@@ -299,7 +296,11 @@ def _judgment_steps(graph: _Graph, history: History, ledger: Ledger) -> list:
             if not block:
                 continue
             pins = {snapshot.resolve(basis.ref)[0]: basis.version for basis in block.basis}
-            before, last = last, ({ref: pin for ref, pin in pins.items() if ref in graph.nodes}, block.conclusion, block.historical)
+            if not whole_view() and (declared_sensitivity(text) not in graph.levels or not _past_allowed(text)):
+                since, last = when, None
+                continue
+            before, last = last, ({ref: pin for ref, pin in pins.items() if ref in graph.nodes},
+                                  block.conclusion, block.historical)
             here = [row for row in decided[jid] if since < row[0] <= when]
             for index, (moment, word, who) in enumerate(here):
                 # Several decisions before one commit: the card kept only the versions of the last one.
@@ -374,6 +375,8 @@ def drawn_map(root: Path, config: dict, ledger: Ledger, target: str, *, today: d
     lang, page = config["language"], root / config["runtime_dir"] / "map.html"
     page.unlink(missing_ok=True)  # an earlier one may hold sensitive content, if its terminal was closed on it
     snapshot = build_snapshot(root, config)[0]
+    if not whole_view():
+        aim(snapshot, AGENT_MARKERS.get(terminal_channel()[2], ""))
     labels = Counter(node.sensitivity for node in snapshot.nodes.values())
     held, withheld = labels["sensitive"], sum(n for label, n in labels.items() if label not in DELIVERABLE | {"sensitive"})
     whole = bool(held) and terminal_confirms("", "", "", lang, ask=t(lang, "map.ask", n=held))

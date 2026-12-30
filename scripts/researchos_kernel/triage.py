@@ -25,6 +25,7 @@ import re
 from datetime import date
 
 from .judgments import iso_date
+from .ledger import CONFIRMABLE
 from .messages import t
 from .rules import awaiting_result, relayed_only, verified_age
 
@@ -32,6 +33,7 @@ INVESTED = "mainline"
 DEADLINE_SOON_DAYS = 7  # a deadline this close shows its day count on the Today line
 # Items about a judgment: they surface under decision whatever the item's state.
 JUDGMENT_RULES = ("basis_recheck", "confirm_judgment_change", "field_confirmation", "revisit_when")
+OPENED = ("access_confirmation", "rule_confirmation")
 WRITTEN_DATE = "written_date"  # a day somebody wrote to look again: it surfaces under decision wherever it belongs
 
 
@@ -92,7 +94,7 @@ def _items(result, config: dict, today: date, only_commitment: str) -> dict:
         # is possible but is a decision to leave the write unconfirmed, and says so.
         # A rule file changed without admission waits for the same two answers.
         subject = str(registration.get("binding", ""))
-        field = subject.startswith(("field:", "rule:"))
+        field = subject.startswith(CONFIRMABLE)
         options = [{"label": t(lang, "field.opt.confirm"), "action": f"ros decide {issue_id[:10]} confirm"}] if field else []
         options += [{"label": t(lang, "field.opt.cancel") if field else t(lang, "held.opt.cancel"),
                      "action": f"ros decide {issue_id[:10]} cancel --reason {t(lang, 'ph.reason')}"},
@@ -101,7 +103,7 @@ def _items(result, config: dict, today: date, only_commitment: str) -> dict:
         grouped.setdefault(cid, []).append(_row(
             issue_id, state, today, commitment, rule_id=registration.get("rule_id", ""),
             summary=state.get("summary", "") or registration.get("binding", ""),
-            details=[t(lang, "rule.detail" if subject.startswith("rule:") else "field.detail" if field else "held.detail")],
+            details=[t(lang, subject.partition(":")[0] + ".detail" if subject.startswith(("rule:", "access:")) else "field.detail" if field else "held.detail")],
             options=options, consequence=0, only_you=True))
     for rows in grouped.values():
         rows.sort(key=lambda r: (r["due_days"] if r["due_days"] is not None else 10**6, -r["consequence"],
@@ -179,6 +181,11 @@ def triage(result, config: dict, today: date | None = None, only_commitment: str
         elif items:
             elsewhere.append(group)
     due, network = _split_dated(grouped.get("", []))
+    opened = [row for row in network if row["rule_id"] in OPENED]  # what may leave, or a rule, changed without her
+    if opened:
+        network = [row for row in network if row not in opened]
+        decision_rows.append({"commitment_id": "", "commitment_title": t(config.get("language", "zh-CN"), "access.title"),
+                              "reasons": [], "items": opened, "deadline": "", "target_date": "", "_rank": -1})
     for cid in sorted(set(grouped) - set(snapshot.commitments) - {""}):  # named on the card, gone from the portfolio
         due += _split_dated(grouped[cid])[0]
     if due:

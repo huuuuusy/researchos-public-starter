@@ -48,8 +48,8 @@ PROVIDERS: Dict[str, ProviderSpec] = {
         endpoint_ref="local:claude-code-cli",
         adapter="researchos_adapters.dispatch:LocalClaudeCodeProvider",
         public_starter_allowed=False,
-        description_zh="私人版的本地 Claude Code CLI 执行适配器（仅 ros 会话路径，只回答）；Dashboard runner 不启动它，在公开版与 personal vault 模式下只复制任务包。",
-        description_en="Local Claude Code CLI adapter for the private runtime (ros session path, answer only); the Dashboard runner never starts it, and in the public starter and personal-vault mode it only copies task packets.",
+        description_zh="私人版的本地 Claude Code CLI 执行适配器（仅 ros 会话路径，只回答）；在公开版与 personal vault 模式下只复制任务包。",
+        description_en="Local Claude Code CLI adapter for the private runtime (ros session path, answer only); in the public starter and personal-vault mode it only copies task packets.",
     ),
 }
 
