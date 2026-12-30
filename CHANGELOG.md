@@ -8,6 +8,11 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 
 ## [Unreleased]
 
+### 1.9.1-rc.2
+
+- Add both editions of V25, the learning example and its restoration control. The [release notes](docs/releases/v1.9.1.md) distinguish the v1.9.0 evidence from changes in this candidate.
+- Verify the report files and illustration checksums alongside the demo data.
+
 ### 1.9.1-rc.1
 
 - Guard interrupted writes and stale reviews. Keep deferred decisions and distinguish a reported premise from a verified one.

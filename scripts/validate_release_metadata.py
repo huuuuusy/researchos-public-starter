@@ -17,8 +17,13 @@ if str(SCRIPT_DIR) not in sys.path:
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "1.9.1"
-CANDIDATE_VERSION = f"{VERSION}-rc.1"
-RELEASE_ARTIFACTS = ("08_exports/public_starter/generated-public-starter-data.json",)
+CANDIDATE_VERSION = f"{VERSION}-rc.2"
+RELEASE_ARTIFACTS = (
+    "08_exports/public_starter/generated-public-starter-data.json",
+    "docs/technical-report.en.pdf",
+    "docs/technical-report.zh.pdf",
+    "docs/report-v25.sha256",
+)
 FULL_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -157,6 +162,21 @@ def validate(root: Path = ROOT, version: str = VERSION, release_date: str | None
     for label, (text, marker) in expected.items():
         if marker not in text:
             failures.append(f"{label} is missing or inconsistent: expected {marker!r}")
+    # Bind both texts, their individual figures and the replay script to the release notes.
+    expected = {f"docs/figures/capture_{case}.py" for case in ("learning", "network", "interaction")}
+    for lang in ("en", "zh"):
+        name = f"docs/technical-report.{lang}.md"
+        expected.update((name, f"docs/technical-report-supplement.{lang}.md"))
+        figures = re.findall(r"^!\[.*?\]\(([^)]+)\)", read(root, name), re.MULTILINE)
+        labels = [f"{i:02}" for i in range(1, 14)] + ["A1", "A2"]
+        if figures != [f"figures/architecture/v25-{lang}-{n}.png" for n in labels]:
+            failures.append(f"V25 figure sequence mismatch: {name}")
+        expected.update(f"docs/figures/architecture/v25-{lang}-{n}.png" for n in labels)
+    lines = read(root, "docs/report-v25.sha256").splitlines()
+    if any(not (root / path).is_file() for path in expected) or lines != [
+        f"{sha256(root / path)}  {path}" for path in sorted(expected)
+    ]:
+        failures.append("V25 files missing or changed against the report manifest")
     english_hashes = declared_artifact_hashes(release_notes)
     chinese_hashes = declared_artifact_hashes(release_notes_zh)
     for relative in RELEASE_ARTIFACTS:

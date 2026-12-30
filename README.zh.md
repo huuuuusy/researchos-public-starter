@@ -114,26 +114,25 @@ ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶
 
 ## 接下来读什么
 
-[文档索引](docs/README.zh.md)按新手需要的顺序列出各份指南。[AGENTS.md](docs/reference/AGENTS.zh.md) 是写给助手看的，规定它在这个仓库里怎么做事。技术报告（[中文源稿](docs/technical-report.zh.md) · [中文 PDF](docs/technical-report.zh.pdf) · [English PDF](docs/technical-report.en.pdf)）描述的是可下载的 V1.9 和作者的私有原型，两者不同处分别写明；它包含正文第 1–9 节与附录 A–B，[补充说明 1–7](docs/technical-report-supplement.zh.md) 单独提供；报告未经同行评审，其中的主张不是本仓库的能力清单。
+[文档索引](docs/README.zh.md)按新手需要的顺序列出各份指南。[AGENTS.md](docs/reference/AGENTS.zh.md) 是写给助手看的，规定它在这个仓库里怎么做事。[V25 技术报告](docs/technical-report.zh.md)（[中文 PDF](docs/technical-report.zh.pdf) · [English PDF](docs/technical-report.en.pdf)）追踪一个研究判断如何形成、被沿用并得到修订。正文以 v1.9.0 为基线，附录 B 区分个人原型和公开实现。另见 [V18 补充说明](docs/technical-report-supplement.zh.md)和[版本差异与案例复现](docs/releases/v1.9.1.zh.md)。
 
 ## 状态
 
-本目录是 [V1.9.1-rc.1](docs/releases/v1.9.1.zh.md)。上一稳定版于 2026-12-24 以 `v1.9.0` 发布（见 [V1.9 发布说明](docs/releases/v1.9.0.zh.md)与[更新记录](CHANGELOG.md)）。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
+本目录是 [V1.9.1-rc.2](docs/releases/v1.9.1.zh.md)。上一稳定版于 2026-12-24 以 `v1.9.0` 发布（见 [V1.9 发布说明](docs/releases/v1.9.0.zh.md)与[更新记录](CHANGELOG.md)）。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
 
 ## 如何引用
 
-技术报告和本仓库一起存档在 Zenodo 的同一条记录里，Zenodo 把这条记录列为软件，标题是「ReSearchOS Public Starter」。引用时请用 DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799)，它始终指向最新的存档版本；各版本的 DOI 列在 Zenodo 记录里。
+软件历次存档见 [Zenodo 系列记录](https://doi.org/10.5281/zenodo.23769799)。复现时请注明实际使用的标签或提交。引用本候选版所附的技术报告时，请标明 V25，报告未经同行评审。
 
-> Hu, S. (2026). *ReSearchOS: Maintaining the Continuity of Research Judgment* (Technical report). Zenodo. https://doi.org/10.5281/zenodo.23769799
+> Hu, S. (2026). *ReSearchOS: Forming, Reusing, and Revising Research Judgments in Long-Term Human–AI Collaboration*. Technical report V25. [English](docs/technical-report.en.pdf) · [中文](docs/technical-report.zh.pdf)
 
 ```bibtex
 @misc{hu2026researchos,
   author       = {Hu, Shiyu},
-  title        = {{ReSearchOS}: Maintaining the Continuity of Research Judgment},
-  howpublished = {Technical report (not peer reviewed), Zenodo},
+  title        = {{ReSearchOS}: Forming, Reusing, and Revising Research Judgments in Long-Term Human–AI Collaboration},
+  howpublished = {Technical report V25 (not peer reviewed)},
   year         = {2026},
-  doi          = {10.5281/zenodo.23769799},
-  url          = {https://github.com/huuuuusy/researchos-public-starter}
+  url          = {https://github.com/huuuuusy/researchos-public-starter/blob/main/docs/technical-report.en.md}
 }
 ```
 

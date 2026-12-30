@@ -13,6 +13,8 @@ include_in_pdf: false
 
 # ReSearchOS Technical Report: Supplementary Material
 
+> These notes retain the V18 examples and numbering. In [V25](technical-report.en.md), look up Figure 11 as Figure 10 and Sections 7 and 8 as Sections 6 and 7. Section 4.4 keeps its number. The two reports use j for different judgments under the same review rule.
+
 ## Agent Summary
 
 Read the note for the question at hand. Note 1 gives the sources and examples behind the four design principles of report Section 2.4, the conditions for closing work and delivering context, and one source of the design needs. Note 2 gives the session commands, record structures and target division of responsibilities behind report Sections 3 and 4, and the differences between the author's prototype and the downloadable version. Note 3 restates the design provisions and gives the contracts for capability claims, extensions, views and repository maintenance. Note 4 gives the research foundations behind the comparison in report Section 7 and what that section passes over. Note 5 lists the terms, states every definition precisely, and gives what the report omits or only outlines: version branches, composition, bounded goals, the completion conditions and the two propositions. Note 6 lists the scope of the first stage entry by entry, 37 in all, the most important of which report Appendix B.3 groups by theme. Note 7 holds the engineering details that the report's appendices leave out.

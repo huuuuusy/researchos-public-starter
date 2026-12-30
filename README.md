@@ -114,26 +114,25 @@ It is not a hosted service, it does not do research for you, and it is not a com
 
 ## Where to read next
 
-The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. The technical report ([English source](docs/technical-report.en.md) · [English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) describes the downloadable V1.9 and the author's private prototype, and says where the two differ. It has Sections 1–9 and Appendices A–B, with [Supplementary Notes 1–7](docs/technical-report-supplement.en.md) supplied separately; it has not been peer reviewed, and its claims are not a checklist of what this repository can do.
+The [documentation index](docs/README.md) lists the guides in the order a newcomer needs them. [AGENTS.md](AGENTS.md) tells a file-aware assistant how to work here. [Technical report V25](docs/technical-report.en.md) ([English PDF](docs/technical-report.en.pdf) · [Chinese PDF](docs/technical-report.zh.pdf)) follows a judgment from its formation through reuse and revision. Appendix B distinguishes the private prototype from the v1.9.0 software used in the report. See the [V18 supplement](docs/technical-report-supplement.en.md) and [version differences and reproduction guide](docs/releases/v1.9.1.md).
 
 ## Status
 
-This checkout is [V1.9.1-rc.1](docs/releases/v1.9.1.md). The previous stable version was released as `v1.9.0` on 2026-12-24 (see the [V1.9 release notes](docs/releases/v1.9.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
+This checkout is [V1.9.1-rc.2](docs/releases/v1.9.1.md). The previous stable version was released as `v1.9.0` on 2026-12-24 (see the [V1.9 release notes](docs/releases/v1.9.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 
-The technical report and this repository are archived together on Zenodo, in one record that Zenodo lists as software under the title "ReSearchOS Public Starter". Please cite them with the DOI [10.5281/zenodo.23769799](https://doi.org/10.5281/zenodo.23769799), which always resolves to the latest archived version; the Zenodo record lists the DOI of each version.
+The [Zenodo series](https://doi.org/10.5281/zenodo.23769799) lists archived software versions. Give the tag or commit used for replication. Cite the report in this candidate as V25. It has not been peer reviewed.
 
-> Hu, S. (2026). *ReSearchOS: Maintaining the Continuity of Research Judgment* (Technical report). Zenodo. https://doi.org/10.5281/zenodo.23769799
+> Hu, S. (2026). *ReSearchOS: Forming, Reusing, and Revising Research Judgments in Long-Term Human–AI Collaboration*. Technical report V25. [English](docs/technical-report.en.pdf) · [Chinese](docs/technical-report.zh.pdf)
 
 ```bibtex
 @misc{hu2026researchos,
   author       = {Hu, Shiyu},
-  title        = {{ReSearchOS}: Maintaining the Continuity of Research Judgment},
-  howpublished = {Technical report (not peer reviewed), Zenodo},
+  title        = {{ReSearchOS}: Forming, Reusing, and Revising Research Judgments in Long-Term Human–AI Collaboration},
+  howpublished = {Technical report V25 (not peer reviewed)},
   year         = {2026},
-  doi          = {10.5281/zenodo.23769799},
-  url          = {https://github.com/huuuuusy/researchos-public-starter}
+  url          = {https://github.com/huuuuusy/researchos-public-starter/blob/main/docs/technical-report.en.md}
 }
 ```
 
