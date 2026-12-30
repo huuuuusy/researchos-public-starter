@@ -252,6 +252,16 @@ def card_list(snapshot, kind: str, lang: str, field) -> tuple:
     return data, "\n".join(lines)
 
 
+def elsewhere(snapshot, states: dict, lang: str, cid: str, card: str, labels: set) -> str:
+    """One line for a card delivered whole: how many judgments of its commitment are written on other cards, by what is on
+    record about them, and the command that delivers them. Only those whose card has one of ``labels`` are counted, and
+    none is named; "" when there are none."""
+    found = [j for j in snapshot.judgments.values() if j.path != card and snapshot.commitment_for_judgment(j) == cid
+             and host_label(snapshot, j.path, snapshot.portfolio[0]) in labels]
+    kinds = ["history" if j.historical else "own" if confirmation(j, states) == "own" else "waiting" for j in found]
+    return t(lang, "context.elsewhere", id=cid, n=len(found), **{kind: kinds.count(kind) for kind in ("own", "waiting", "history")}) if found else ""
+
+
 def receipt_axes(**states) -> dict:
     """Receipt axes; every stated axis carries its evidence, the rest stay unknown."""
     axes = {axis: {"state": "unknown", "evidence_ref": ""} for axis in AXIS_STATES}
@@ -352,17 +362,23 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
     dropped = [ref for _, ref, *_ in sources[20:]]  # one receipt records at most 20 sources
     sources = sources[:20]
 
-    parts, delivered, excluded, rows, used = [], [], [], [], 0
+    parts, delivered, excluded, rows, used, whole = [], [], [], [], 0, {}  # whole: the cards in the pack, path -> (grant, text)
     for kind, ref, label, sensitivity, text in sources:
         if kind == "section" and ref.partition("#")[0] in delivered:
             continue  # the whole card is already in the pack
+        judgment = snapshot.judgments[ref[9:]] if kind == "judgment" else None
+        within, card = whole.get(judgment.path, ("", "")) if judgment else ("", "")
+        printed = bool(card) and judgment.raw in card  # its card, just delivered, shows the block under the same marks
+        text = "" if printed else text
         grant = f"session_scope:{sensitivity}" if sensitivity in DELIVERABLE else \
             ("source_declared_fields:" + ",".join(released) if sensitivity == "declared_fields" else "")
-        if grant and sensitivity != "public":
+        if printed:
+            grant = within  # what let the card out: the same words are not asked about, sent or counted twice
+        elif grant and sensitivity != "public":
             if internal is None:
                 internal = terminal_confirms("", "", "", lang, ask=t(lang, "run.ask.internal"))
             grant = grant if internal else ""
-        if sensitivity == "sensitive" and terminal_confirms(ref, label, destination, config.get("language", "zh-CN")):
+        if sensitivity == "sensitive" and not printed and terminal_confirms(ref, label, destination, config.get("language", "zh-CN")):
             grant = "researcher_terminal_confirmation"
         if not grant:
             why = f"sensitivity:{'internal' if internal is False and sensitivity == 'declared_fields' else sensitivity}"
@@ -381,9 +397,12 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
         else:
             axes = receipt_axes(authorization=("authorized", grant), selection=("selected", "ros_context"),
                                 delivery=("delivered", delivery), exclusion=("not_excluded", "ros_context"))  # egress stays unknown: a service named here is a claim
-            parts.append(masked(text) if masked else text)
             delivered.append(ref)
-            used += len(text) + 7
+            if not printed:
+                parts.append(masked(text) if masked else text)
+                used += len(text) + 7
+            if kind == "node":
+                whole[ref] = grant, text
         rows.append({"source_id": "", "kind": kind, "ref_digest": hashlib.sha256(ref.encode("utf-8")).hexdigest(),
                      # An excluded source's label is withheld too: an unsalted digest of a private title can be guessed.
                      "label_digest": hashlib.sha256((label if axes["delivery"]["state"] == "delivered" else "").encode("utf-8")).hexdigest(),
@@ -402,7 +421,9 @@ def build_context_pack(result, ledger, root: Path, config: dict, runtime_scope: 
         if {resolved, f"outline:{resolved}"} & set(delivered):
             owners = card_rows(snapshot, [resolved.partition("#")[0]])[0]["commitments"]
     if owners:
-        pack = t(lang, "context.commitments", ids=", ".join(f"commitment:{cid}" for cid in owners)) + pack
+        # One section brings nothing else with it. A copy packet whose internal sources were not agreed to counts public ones only.
+        pointers = [] if "#" in resolved else [elsewhere(snapshot, result.states, lang, cid, resolved, DELIVERABLE if internal else {"public"}) for cid in owners]
+        pack = t(lang, "context.commitments", ids=", ".join(f"commitment:{cid}" for cid in owners)) + "".join(pointers) + pack
     with ledger.lock():
         # The ledger references the receipt by id and keeps what went where; the receipt itself
         # belongs with the TaskEnvelope of its episode (CC-6), not in a store of its own.

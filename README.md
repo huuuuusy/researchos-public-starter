@@ -42,16 +42,28 @@ You can also skip the setup and simply ask the assistant to help with a piece of
 python3 scripts/ros_demo.py
 ```
 
-To see where this leads, draw four months of a fictional study as a map you can click through ([what it shows](docs/user-manual.en.md#seeing-the-whole-as-a-map)):
+**You already have a vault.** Continue in it; nothing needs setting up again, and initialization refuses to overwrite it. `--root` is the folder that holds `06_active_context/research-portfolio.md`, wherever it is on your computer. `today` says what waits for you, and `context` fetches one commitment by ID. Replace `thesis-ch2` with an ID from your portfolio.
 
 ```bash
-python3 scripts/ros_demo.py --map
+python3 scripts/ros.py --root personal_vault today
 ```
 
-Then start your own vault from a copy of the demo, without its records or its fictional judgment, and replace its two fictional commitments with one of your own before the first `today`:
+```bash
+python3 scripts/ros.py --root personal_vault context commitment:thesis-ch2
+```
+
+To pass work to someone else, see [Handing work to someone else and getting it back](docs/user-manual.en.md#handing-work-to-someone-else-and-getting-it-back).
+
+**You are starting a new vault.** Run the command below, then replace the two fictional commitments in `personal_vault/06_active_context/research-portfolio.md` with one of your own before running `today`. Demo records and the fictional judgment are left out.
 
 ```bash
 python3 scripts/ros_demo.py --init personal_vault
+```
+
+Optional demo (requires Git and keeps its temporary directory). To see where this leads, draw four months of a fictional study as a map you can click through ([what it shows](docs/user-manual.en.md#seeing-the-whole-as-a-map)):
+
+```bash
+python3 scripts/ros_demo.py --map
 ```
 
 The [first-run guide](08_exports/public_starter/onboarding-step-by-step.md) says what you should see at each step. Walking through the demo session by hand, one command at a time ([User Manual, Section 3](docs/user-manual.en.md#3-step-3-the-first-source-change)), is optional. [Example cards](examples/starter-cards/en/README.md) show each kind of card filled in, and [`09_templates/basic/`](09_templates/basic/README.md) has the blank skeletons.

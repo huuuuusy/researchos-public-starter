@@ -36,7 +36,7 @@ class RosDemoTest(unittest.TestCase):
         with redirect_stdout(buffer):
             self.assertEqual(ros_demo.main([]), 0)
         output = buffer.getvalue()
-        self.assertIn("is not confirmed yet", output)
+        self.assertIn("No local confirmation on record for", output)
         first = output.split("━━ 1.")[1].split("━━ 2.")[0]
         self.assertIn("; 2 open.", first, "the judgment and the talk's missing question, as in the README animation")
         self.assertIn("To decide (1 group(s)", first)
@@ -88,7 +88,7 @@ class RosDemoTest(unittest.TestCase):
         self.assertIn("━━ 接下来", output)
         self.assertNotIn("Today (from the attention schedule", output)
         # The Chinese demo reads the Chinese fixture: cards, commitments and the judgment are Chinese throughout.
-        self.assertIn("新判断「先在遮挡条件下比较 A 和 B，暂不扩大数据集。」尚未确认", output)
+        self.assertIn("本机未见「先在遮挡条件下比较 A 和 B，暂不扩大数据集。」的确认记录", output)
         self.assertIn("示例遮挡基准（虚构）", output)
         self.assertIn("■ 遮挡迁移论文", output)
         for english in ("Occlusion", "Compare A and B", "Version 1", "Workshop Talk", "fictional"):

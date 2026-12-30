@@ -493,8 +493,8 @@ def render_close(lang: str, data: dict, budget_line: str, show_all: bool) -> str
                   for row in data["declined_candidates"]]
     if data["pending_candidates"]:
         lines += ["", t(L, "close.pending")]
-        lines += ["  · " + t(L, "close.pending_row", candidate=row["candidate_id"], target=row["target"])
-                  for row in data["pending_candidates"]]
+        lines += ["  · " + t(L, "close.pending_row", candidate=row["candidate_id"], target=row["target"]) + (
+            f" · {row['judgment_id']}" + (": " if L == "en" else "：") * bool(said) + said[:120] + "…" * (len(said) > 120) if row["judgment_id"] else "") for row in data["pending_candidates"] for said in [row["conclusion"]]]
     if data["confirmed_candidates"]:
         lines += ["", t(L, "close.confirmed_by_hand")] + ["  · " + t(L, "close.confirmed_row", candidate=row["candidate_id"], judgment=row["judgment_id"]) for row in data["confirmed_candidates"]]
     return "\n".join([*lines, "", t(L, "close.template")])

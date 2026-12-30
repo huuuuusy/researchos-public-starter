@@ -322,7 +322,7 @@ After choosing A, run `today` once more: under the commitment it says "nothing t
 
 If you type a judgment into the file yourself instead of using `admit`, `today` asks you to confirm it, and the record says "confirmed after the fact, not an admission". That is no error: it only says the text was in the file before you confirmed it.
 
-If you chose C, `close` lists the recheck on its own line, marked "deferred until" that date; until then it no longer appears under the commitment in `today`, and a further change to the card it rests on does not bring it back early.
+If you chose C, `close` lists the recheck on its own line, marked "deferred until" that date; until then it no longer appears under the commitment in `today`, and a further change to the card it rests on does not bring it back early. If the judgment's own card goes missing for a while, for example during a sync, the date holds on return only if the vault can match the host card, judgment and evidence to the last recorded state. Missing identity information in older records triggers another review.
 
 The first line of `close` is the outcome of the session. When something is still unfinished it says "ended by you with work still open (human_stopped)" and lists each item; ending with work open is normal, and the next `today` lists it again.
 
@@ -390,12 +390,12 @@ You run the three commands above yourself. When you want an assistant to read th
 
    ```text
    Candidates returned or proposed since this session started that are neither admitted nor declined (nothing written):
-     · candidate c-ef5dd875: commitment:occlusion-paper
+     · candidate c-ef5dd875: commitment:occlusion-paper · j-occlusion-gap: The standard-split lead of A over B says nothing yet about heavy occlusion; measure that split before claiming robustnes…
    ```
 
    In your own vault `admit` asks you and writes the candidate, as in item 6 of Step 2; when it replaces an old judgment, keep the old one as history as described in Appendix B.
 
-Run on today's date, `today` on the demo vault also lists the demo vault's existing judgment as "not confirmed yet" and a few reminders that come from the date; "If it looks different" above gives the reason. The records a walk-through leaves are in the git-ignored `examples/scheduler-demo/06_active_context/work_state/` and do not affect tracked files.
+Run on today's date, `today` on the demo vault also lists the demo vault's existing judgment as lacking local confirmation and a few reminders that come from the date; "If it looks different" above gives the reason. The records a walk-through leaves are in the git-ignored `examples/scheduler-demo/06_active_context/work_state/` and do not affect tracked files.
 
 ### Narrowing a judgment in the demo vault
 
@@ -410,7 +410,7 @@ printf '\nVersion 2 of the protocol: the heavy-occlusion split was relabelled an
 python3 scripts/ros.py --root ~/ros-narrow today
 ```
 
-"To decide" now holds this item; the "not confirmed yet" items and date reminders listed with it have nothing to do with this example:
+"To decide" now holds this item; the other confirmation requests and date reminders listed with it have nothing to do with this example:
 
 ```text
     · [b5d4e33c7c] The basis of judgment "Compare A and B under occlusion first; do not enlarge the dataset yet." changed
@@ -645,6 +645,10 @@ After about a month the vault holds enough material, and three things are worth 
 
 7. **Back up.** Because `personal_vault/` is not in Git, back it up yourself (copy the folder, or keep it in your own private backup): a deleted judgment block or card cannot be restored from this repository. If you want version control for the vault, keep a private copy of the repository instead, with no public remote, and remove `personal_vault/` from that copy's `.gitignore`. The `personal_vault/` layout is the same either way.
 
+   **Upgrades and recovery.** Stop writers and keep the entire vault, including `06_active_context/work_state/`, together with the matching software revision. Cards or a Git clone alone can omit confirmations, drafts and open items. On a separate copy, check confirmation sources, dependencies and open items with `ros state <commitment-id>` and `ros today`. If a local confirmation is missing, check the original vault before confirming anything again. On a mismatch, stop and restore one complete snapshot. The first checkpoint cannot detect pre-existing mismatches in a legacy ledger.
+
+   Preserve any newer work separately before restoring the old program and its matching vault. Reverting to the v1.9.0 program alone can make a premise relayed by an agent appear settled. Recheck such dependencies manually after rollback.
+
 8. **Decide what Today shows.** `today` derives Today from the commitment list alone: every `lead` commitment in `mainline`, plus any open commitment whose `deadline` (a `YYYY-MM-DD` date) is today or past, ordered by `priority`. `support` commitments in `mainline` fold into one line that `today --all` expands, and "To decide" collects lead commitments with no `next_step` or an overdue `last_verified`, judgments waiting on you, and cards or judgments whose written date has come. To change what shows up, edit `state`, `priority`, `next_step` or `deadline` in the commitment list; what gets done when is always your decision.
 
 ### What you should see
@@ -713,7 +717,7 @@ Sometimes a judgment holds only because an earlier one does: you chose the basel
 > Basis: judgment:j-occlusion-moderate · 01_knowledge/papers/example-benchmark.md
 ```
 
-`admit` pins the earlier judgment to the version of its block, as it pins a card. The later judgment then holds only while the earlier one is admitted or confirmed and its own basis is current. When the earlier judgment is waiting for a recheck and nothing else in the later one's basis changed, `today` and `ros recheck` list the later one under that same item instead of as a second item; when the earlier one was never admitted, the later one is listed on its own. Each still needs its own reconfirmation: reconfirming the earlier judgment does not reconfirm the later one.
+`admit` pins the earlier judgment to the version of its block, as it pins a card. The earlier judgment must have been accepted by the researcher and its own basis must still be current. An agent’s relay alone leaves dependent judgments unsettled, even through intermediate steps. It adds no separate prompt. After confirmation, check that the later judgment still cites the right version. When the earlier judgment is waiting for a recheck and nothing else in the later one's basis changed, `today` and `ros recheck` list the later one under that same item instead of as a second item; when the earlier one was never admitted, the later one is listed on its own. Each still needs its own reconfirmation: reconfirming the earlier judgment does not reconfirm the later one.
 
 ### Setting an option aside for later
 
@@ -744,6 +748,36 @@ When a new judgment changes one you already hold, say so on a `Changes` line: th
 ### Picking up after an interruption
 
 After an interruption, leave a short handoff in `personal_vault/`: the question, the sources and their versions, the last confirmed judgment (or "none"), the candidates not yet decided, and the next step. A handoff is only a note; it does not approve the candidates in it. When you come back, first check whether the sources changed, then carry on; what you already approved stays approved within its original scope, so nobody needs to ask again. The command that checks whether a handoff still matches its sources is in the System Reference, under [Resuming after an interruption and changes made outside ReSearchOS](system-reference.en.md#resuming-after-an-interruption-and-changes-made-outside-researchos).
+
+### Handing work to someone else and getting it back
+
+Which commands to use depends on whether the other side opens the same vault.
+
+**The same vault.** Another assistant, or you on another day, works on the same `--root`. No packet is needed: read with `context`, register drafts with `propose`. The candidates wait in that vault, the `close` of that session lists them with their conclusions, and you decide with `admit`.
+
+**Another vault, or no vault at all.** A colleague, or an assistant that cannot open your folder, gets a packet. Write it with `run` in your own vault; it asks before internal material goes in, a private card never does, and a sensitive one only after your own answer. You send the file yourself. The answer comes back to the same vault, because only the vault that wrote the packet knows what was sent:
+
+```bash
+python3 scripts/ros.py --root personal_vault today --for thesis-ch2
+python3 scripts/ros.py --root personal_vault run judgment --target commitment:thesis-ch2 --executor copy_packet
+```
+
+Use your own commitment ID in place of `thesis-ch2`. Share only the authorized packet. Keep the run record in the original vault and ask for the full judgment block. Substitute the original run ID and the path to the reply below.
+
+```bash
+python3 scripts/ros.py --root personal_vault collect ros-run-b503d1e3ad91 --file ~/Desktop/answer.md
+```
+
+An objection is a new judgment block with its own basis; the `Changes` line names the judgment it disputes and who is disputing it:
+
+```text
+> [!judgment] j-baseline-split-wen
+> Conclusion: The split effect is not established for the smaller benchmark.
+> Basis: 01_knowledge/papers/split-benchmark.md
+> Changes: j-baseline-split · part · Wen: the smaller benchmark has one seed
+```
+
+The name is what the answer says; `ros` does not verify it. Text outside the blocks, such as a covering note, is not kept. What returns is a candidate: your cards stay as they are, and `admit` shows the objection next to the conclusion it disputes. `collect` rejects an unversioned reference if its current version differs from the one sent or the packet did not include it; look at the new version and send a fresh packet. A run or candidate id means nothing in another vault, so an id that is "not found" usually means the wrong `--root`.
 
 ### Files changed outside ReSearchOS
 

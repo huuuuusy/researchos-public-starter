@@ -42,16 +42,28 @@ AI 可以帮你形成、检查和执行判断；哪些判断由你负责，只�
 python3 scripts/ros_demo.py --lang zh-CN
 ```
 
-想看用久了是什么样，可以把一项虚构研究的四个月画成一张能点开的图（[图上有什么](docs/user-manual.zh.md#把整体看成一张图)）：
+**已经有库。** 直接接着用，不用重新设置；重复初始化会被拒绝。`--root` 写放着 `06_active_context/research-portfolio.md` 的那个文件夹，它在电脑上哪里都行。`today` 说有什么等你处理，`context` 取出一项承诺。请将示例中的 `thesis-ch2` 换成研究组合文件中的实际编号。
 
 ```bash
-python3 scripts/ros_demo.py --map --lang zh-CN
+python3 scripts/ros.py --root personal_vault today
 ```
 
-再从演示库复制一份作为你自己的库（不带演示留下的记录和虚构的判断），第一次运行 `today` 之前，把里面两项虚构承诺换成你自己的一项：
+```bash
+python3 scripts/ros.py --root personal_vault context commitment:thesis-ch2
+```
+
+要把活交给别人，见[把活交给别人，再收回来](docs/user-manual.zh.md#把活交给别人再收回来)。
+
+**第一次建库。** 运行下方命令，再打开 `personal_vault/06_active_context/research-portfolio.md`，在首次运行 `today` 前把两项虚构承诺换成你自己的一项。演示记录与虚构判断不会带入新库。
 
 ```bash
 python3 scripts/ros_demo.py --init personal_vault --lang zh-CN
+```
+
+可选演示（需要 Git，会保留临时目录）。想看用久了是什么样，可以把一项虚构研究的四个月画成一张能点开的图（[图上有什么](docs/user-manual.zh.md#把整体看成一张图)）：
+
+```bash
+python3 scripts/ros_demo.py --map --lang zh-CN
 ```
 
 [首次上手说明](08_exports/public_starter/onboarding-step-by-step.zh.md)写明每一步应该看到什么。逐条命令手动走一遍演示会话（[用户手册第 3 节](docs/user-manual.zh.md#3-第-3-步第一次来源变化)）是可选的。[示例卡片](examples/starter-cards/zh-CN/README.md)给出每类卡填好的样子，空白骨架在 [`09_templates/basic/`](09_templates/basic/README.zh.md)。

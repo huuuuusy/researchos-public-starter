@@ -31,7 +31,7 @@ from researchos_adapters.dispatch import RUN_LOG  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot  # noqa: E402
 from researchos_kernel.boundary import run_boundary  # noqa: E402
 from researchos_kernel.judgments import parse_judgments, strip_judgments  # noqa: E402
-from researchos_kernel.ledger import Ledger, digest  # noqa: E402
+from researchos_kernel.ledger import CURSOR_KEY, Ledger, digest  # noqa: E402
 from researchos_kernel.context_receipt import normalize_context_receipt  # noqa: E402
 
 TODAY = date(2026, 9, 20)
@@ -490,7 +490,7 @@ class RosKernelTest(unittest.TestCase):
     # issue_id and read_set are persisted (a change re-opens every requirement as a new generation),
     # and summaries, details, options and check reasons are shown or recorded; this pins them all.
     # 2026-11-10: re-pinned after the v1.1 wording pass (item terms, field and deadline options, no "on track" once due); ids and read sets unchanged.
-    RULE_OUTPUT_DIGEST = "6879d20fb9339c78c1144c9624a97d85fe3bbc5f6823ae847e82f0f34d87b1d3"
+    RULE_OUTPUT_DIGEST = "5d2eb14beff4b4782e09072d342f4ed4df093fe0a43b934676c066b4e923f376"
 
     def test_rule_findings_and_checks_stay_byte_for_byte_the_same(self) -> None:
         from researchos_kernel import rules as rule_table
@@ -3280,8 +3280,10 @@ class RosKernelTest(unittest.TestCase):
         self.ros("today")
         candidate = self.propose_beta()
         card = (self.tmp / self.CARD).read_bytes()
+        stored = self.ledger().candidates()[candidate]["payload"]["judgment"]
         data, text = self.capture_ros("close")
-        self.assertEqual(data["pending_candidates"], [{"candidate_id": candidate, "target": self.CARD}])
+        self.assertEqual(data["pending_candidates"], [{"candidate_id": candidate, "target": self.CARD, "judgment_id": "j-beta-next",
+                                                       "conclusion": stored["fields"]["conclusion"], "basis": [ref for ref, _ in stored["basis"]]}])
         self.assertIn(candidate, text)
         self.assertEqual((self.tmp / self.CARD).read_bytes(), card, "listing a candidate decides nothing")
 
@@ -4397,9 +4399,43 @@ class RosKernelTest(unittest.TestCase):
         ledger.records_path.write_bytes(b"".join(lines) + b'{"torn": ')
         self.boundary()  # a torn tail after every recorded row is an interrupted append, not a loss
         saved = ledger.read_ledger()
+        saved["observation_cursors"][key].pop("records_sha256")  # absent on legacy cursors
         saved["observation_cursors"][key].pop("records")
         ledger._write_ledger(saved)
         self.boundary()  # a cursor from before the count was kept has no bound to hold
+
+    def test_mixed_recovery_rejects_a_different_stream_even_at_equal_count(self) -> None:
+        self.ros("admit", self.propose_beta())
+        ledger, key = self.ledger(), "researchos_kernel_boundary"
+        raw = ledger.records_path.read_bytes()
+        saved = ledger.read_ledger()
+        cursor = saved["observation_cursors"][key]
+        self.assertGreater(cursor["records"], 0)
+        self.assertIn("records_sha256", cursor)
+        other = raw.replace(b'"id": "', b'"id": "other-', 1)
+        self.assertNotEqual(raw, other)
+        for extra in (b"", b'{"collection":"observations","id":"later"}\n'):
+            ledger.records_path.write_bytes(other + extra)
+            before = {p: p.read_bytes() for p in ledger.family() if p.is_file()}
+            with self.assertRaisesRegex(ValueError, "same snapshot"):
+                self.boundary()
+            self.assertEqual(before, {p: p.read_bytes() for p in ledger.family() if p.is_file()})
+        ledger.records_path.write_bytes(raw)
+        cursor.pop("records_sha256")
+        ledger._write_ledger(saved)
+        self.boundary()
+        self.assertIn("records_sha256", ledger.read_ledger()["observation_cursors"][key])
+
+    def test_recovery_never_reinitializes_a_malformed_ledger(self) -> None:
+        self.boundary()
+        ledger = self.ledger()
+        for bad in (b"", b'{"events":'):
+            ledger.path.write_bytes(bad)
+            before = ledger.records_path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "invalid JSON.*Restore"):
+                self.boundary()
+            self.assertEqual(ledger.path.read_bytes(), bad)
+            self.assertEqual(ledger.records_path.read_bytes(), before)
 
     def test_a_ledger_lost_after_boundaries_alone_is_known_by_a_comparison_with_an_earlier_one(self) -> None:
         self.boundary()
@@ -6611,6 +6647,93 @@ class R10LosslessParsingTest(RosKernelTest):
         due = self.boundary(date(2026, 9, 25)).states["issues"][issue]
         self.assertEqual((due["status"], due["generation"]), ("open", 2), "on its date it is raised on the newer source")
 
+    def put_off_judgment(self) -> tuple:
+        """A judgment on its own card, its basis changed, put off to 2026-09-25. Returns (issue, card, text of the card)."""
+        card = "01_knowledge/projects/gamma.md"
+        self.write(card, "---\ntitle: Gamma\nid: gamma\nsensitivity: internal\n---\n\n# Gamma\n")
+        self.confirmed_judgment("j1", self.ALPHA, card)
+        self.append_alpha("Evidence v2\n")
+        issue = self.open_rules(self.boundary())["basis_recheck"][0]
+        self.ros("decide", issue[:10], "defer", "--until", "2026-09-25", answer="y")
+        self.boundary()
+        return issue, card, (self.tmp / card).read_text(encoding="utf-8")
+
+    def test_a_card_that_goes_missing_and_comes_back_keeps_the_deferral(self) -> None:
+        """Losing a whole card for a while is not a change of mind: the same judgment, on the same basis and card,
+        comes back put off to the same date, as the researcher's own decision, with or without the cache."""
+        issue, card, text = self.put_off_judgment()
+        for look, cached in enumerate((True, False)):
+            if not cached:
+                self.ledger().cache_path.unlink()
+            (self.tmp / card).unlink()
+            for _ in range(look + 1):
+                self.assertEqual(self.boundary().states["issues"][issue]["status"], "resolved", "gone: nothing is left to do")
+            self.write(card, text)
+            state = self.boundary().states["issues"][issue]
+            self.assertEqual((state["status"], state["deferred_until"], state["generation"]), ("deferred", "2026-09-25", 1))
+            self.assertIn(issue, [row["issue_id"] for row in self.ros("today")["completion"]["waiting"]], "still her own deferral")
+            count = len(self.ledger().trajectory())
+            self.boundary()
+            self.assertEqual(len(self.ledger().trajectory()), count, "a second look adds nothing")
+        due = self.ros("today", today=date(2026, 9, 25))["completion"]["unfinished"]
+        self.assertIn(issue, [row["issue_id"] for row in due], "due on its date")
+
+    def test_replacing_a_judgment_without_an_intermediate_scan_does_not_keep_its_date(self) -> None:
+        issue, card, text = self.put_off_judgment()
+        line = next(row for row in text.splitlines() if row.startswith("> 结论"))
+        self.write(card, text.replace(line, line + " not"))
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "open")
+
+    def test_a_different_host_id_does_not_inherit_a_date_even_with_the_same_block(self) -> None:
+        issue, card, text = self.put_off_judgment()
+        self.write(card, text.replace("id: gamma", "id: delta"))
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "open")
+
+    def test_what_comes_back_different_or_late_does_not_inherit_the_deferral(self) -> None:
+        issue, card, text = self.put_off_judgment()
+        alpha, elsewhere = (self.tmp / self.ALPHA).read_text(encoding="utf-8"), "01_knowledge/projects/delta.md"
+        saved = Path(tempfile.mkdtemp()) / "vault"
+        self.addCleanup(shutil.rmtree, saved.parent)
+        (self.tmp / card).unlink()
+        self.boundary()
+        shutil.copytree(self.tmp, saved)
+        line = next(row for row in text.splitlines() if row.startswith("> 结论"))
+        for name, files, day in (("another judgment under the same id", {card: text.replace(line, line + " not")}, TODAY),
+                                 ("a changed basis", {card: text, self.ALPHA: alpha + "Evidence v3\n"}, TODAY),
+                                 ("another card", {elsewhere: text}, TODAY),
+                                 ("another card at the same path", {card: text.replace("id: gamma", "id: other")}, TODAY),
+                                 ("after the date", {card: text}, date(2026, 9, 25))):
+            with self.subTest(name):
+                shutil.rmtree(self.tmp)
+                shutil.copytree(saved, self.tmp)
+                for path, content in files.items():
+                    self.write(path, content)
+                state = self.boundary(day).states["issues"][issue]
+                self.assertEqual((state["status"], state["generation"]), ("open", 2))
+
+    def test_a_question_asked_while_the_card_was_missing_gives_way_to_the_deferral(self) -> None:
+        """When another judgment rests on the same basis, the absence is asked about; the return withdraws the question."""
+        issue, card, text = self.put_off_judgment()
+        block = text[text.index("> [!judgment]"):]
+        self.write("01_knowledge/projects/twin.md", "# Twin\n\n" + block.replace("j1", "j2", 1))
+        self.boundary()
+        (self.tmp / card).unlink()
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "waiting")
+        self.write(card, text)
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "deferred")
+        self.assertEqual([a["state"] for a in self.asks_for(issue)], ["asked", "withdrawn"])
+
+    def test_a_deferral_from_before_identities_were_kept_is_raised_again(self) -> None:
+        """An older cursor does not say what the item was about, so a card missing at the upgrade is not guessed at."""
+        issue, card, text = self.put_off_judgment()
+        ledger = self.ledger().read_ledger()
+        ledger["observation_cursors"][CURSOR_KEY].pop("seen")
+        self.ledger()._write_ledger(ledger)
+        (self.tmp / card).unlink()
+        self.boundary()
+        self.write(card, text)
+        self.assertEqual(self.boundary().states["issues"][issue]["status"], "open")
+
     def test_a_deferred_item_still_closes_when_its_check_holds(self) -> None:
         self.confirmed_judgment("j1", self.ALPHA)
         before = (self.tmp / self.ALPHA).read_text(encoding="utf-8")
@@ -6719,6 +6842,207 @@ class R10LosslessParsingTest(RosKernelTest):
         self.assertEqual(status(), "resolved")
         self.write(self.RULES + path.name, "{ broken")
         self.assertEqual(status(), "open", "broken again the same way, it is raised again")
+
+    # -- a premise counts only once the researcher accepted it (12-30) -----------------------------
+    def chain(self) -> None:
+        """j-one is only relayed; j-two rests on it and j-three on j-two, both accepted at her terminal."""
+        self.write(self.NOTES, "---\ntitle: Notes\nsensitivity: internal\n---\n# Notes\n")
+        for jid, basis, hers in (("j-one", self.ALPHA, {}), ("j-two", "judgment:j-one", {"answer": "y"}), ("j-three", "judgment:j-two", {"answer": "y"})):
+            candidate = self.propose_draft(f"> [!judgment] {jid}\n> 结论：Say {jid}\n> 依据：{basis}\n> 承诺：alpha\n", target=self.NOTES)
+            self.ros("admit", candidate, **hers)
+
+    def premise_marks(self) -> dict:
+        return {j["id"]: j["premise"] for j in self.ros("state", "alpha")["J"]}
+
+    def test_a_relayed_premise_is_not_hers_directly_or_through_another_judgment(self) -> None:
+        from researchos_kernel import rules as rule_table
+        self.label_internal(self.ALPHA)
+        self.chain()
+        result = self.boundary()
+        rule = rule_table.load_rules(self.tmp, "private", ROOT)[0]["basis_recheck"]
+        check = lambda jid: rule_table.check(result.snapshot, self.config(), rule, f"judgment:{jid}", result.states, TODAY)[0]
+        self.assertEqual({jid: check(jid) for jid in ("j-one", "j-two", "j-three")}, {"j-one": "met", "j-two": "unknown", "j-three": "unknown"})
+        self.assertEqual(self.premise_marks(), {"j-one": False, "j-two": True, "j-three": True}, "直接、间接都不算成立")
+        tag = ros.t("zh-CN", "context.premise")
+        for target in (self.NOTES, "commitment:alpha"):
+            self.assertEqual([tag in self.above(target, jid) for jid in ("j-one", "j-two", "j-three")], [False, True, True], target)
+        self.assertEqual(self.open_rules(self.boundary()).get("basis_recheck", []), [], "today 已有一行提醒确认前提，下游不另开待办")
+        self.assertEqual(self.ros("today")["relayed_unconfirmed"], ["j-one"])
+        draft = "> [!judgment] j-four\n> 结论：Next\n> 依据：judgment:j-one\n> 承诺：alpha\n"
+        self.write("draft.md", draft)
+        said = json.loads(self.run_ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.NOTES, lang="zh-CN")[1])["premises"]
+        self.assertIn("j-one 由代理转述", next(iter(said.values())), "写入之前就说清是哪一种未定")
+
+    def test_her_confirmation_of_a_relayed_premise_still_leaves_the_version_to_check(self) -> None:
+        self.label_internal(self.ALPHA)
+        self.chain()
+        self.ros("admit", "--confirm", "j-one", answer="y")
+        row = {j["id"]: j for j in self.ros("state", "alpha")["J"]}
+        self.assertTrue(row["j-two"]["stale"], "确认改写了前提那一块：下游所记的版本要她重新核")
+        self.assertTrue(row["j-three"]["premise"])
+        for jid in ("j-two", "j-three"):
+            self.ros("admit", "--reconfirm", jid, answer="y")
+        self.assertEqual(self.premise_marks(), {"j-one": False, "j-two": False, "j-three": False})
+        self.assertFalse(self.open_rules(self.boundary()).get("basis_recheck"))
+        self.append_alpha()
+        self.assertEqual(self.premise_marks(), {"j-one": False, "j-two": True, "j-three": True}, "确认过的前提，依据变了照样待核")
+
+    def test_a_relayed_premise_does_not_hide_another_reason_a_judgment_is_open(self) -> None:
+        self.label_internal(self.ALPHA)
+        self.chain()
+        pin = lambda jid: self.boundary().snapshot.judgments[jid].block_hash[:8]
+        self.write("01_knowledge/papers/other.md", "---\ntitle: Other\nsensitivity: internal\n---\n# Other\n\n> [!judgment] j-never\n> 结论：Never accepted\n"
+                   f"> 依据：{self.ALPHA}\n> 承诺：alpha\n")
+        text = (self.tmp / "01_knowledge/papers/other.md").read_text(encoding="utf-8")
+        self.write("01_knowledge/papers/other.md", text + f"\n> [!judgment] j-both\n> 结论：Rests on both\n> 依据：judgment:j-one@{pin('j-one')} · judgment:j-never@{pin('j-never')}\n> 承诺：alpha\n")
+        self.ros("admit", "--confirm", "j-both", answer="y")
+        found = [f for f in self.boundary().findings.values() if f.binding_key == "judgment:j-both" and f.rule_id == "basis_recheck"]
+        self.assertTrue(found and any("j-never" in d for d in found[0].details), "从未接受的前提照旧提出")
+
+    def test_a_mechanical_repin_keeps_her_own_admission_hers(self) -> None:
+        self.write(self.NOTES, "---\ntitle: Notes\nsensitivity: internal\n---\n# Notes\n")
+        draft = f"> [!judgment] j-hers\n> 结论：Hers\n> 依据：{self.ALPHA}\n> 承诺：alpha\n"
+        self.ros("admit", self.propose_draft(draft, target=self.NOTES), answer="y")
+        old = self.boundary().snapshot.judgments["j-hers"].block_hash
+        self.ledger().effect("attempt-pin", [{"object_id": "j-hers", "content_id": "f" * 64, "from_content_id": old,
+                                              "change": "judgment_repinned", "path": self.NOTES}], detail={"how": "repin", "transaction_id": ""})
+        self.assertIn("f" * 64, self.boundary().states["own_admitted_judgments"]["j-hers"])
+
+    # -- ros state keeps the conditions a judgment holds under (12-30) ------------------------------
+    def test_state_gives_the_conditions_of_each_judgment_in_text_and_json(self) -> None:
+        self.write(self.NOTES, "---\ntitle: Notes\nsensitivity: internal\n---\n# Notes\n\n> [!judgment] j-when\n> 结论：Use split A\n"
+                   "> 适用条件：only below 30% occlusion\n> 承诺：alpha\n\n> [!judgment] j-bare\n> 结论：No condition written\n> 承诺：alpha\n")
+        self.assertEqual({j["id"]: j["conditions"] for j in self.ros("state", "alpha")["J"]}, {"j-when": "only below 30% occlusion", "j-bare": ""})
+        for lang, label in (("zh-CN", "适用条件：only below"), ("en", "Conditions: only below")):
+            text = self.run_ros("state", "alpha", json_out=False, lang=lang)[1]
+            self.assertEqual(text.count(label), 1, "没写条件的不补一行")
+            self.assertLess(text.index("Use split A"), text.index(label))
+            self.assertLess(text.index(label), text.index("No condition written"))
+
+    def test_the_conditions_in_state_follow_the_same_permissions(self) -> None:
+        secret = "01_knowledge/papers/hidden-host.md"
+        self.write(secret, "---\ntitle: Hidden host title\nsensitivity: private\n---\n# Hidden host title\n\n> [!judgment] j-hidden\n> 结论：Hidden conclusion\n"
+                   "> 适用条件：HIDDEN_CONDITION\n> 承诺：alpha\n")
+        self.write(self.NOTES, "---\ntitle: Notes\nsensitivity: internal\n---\n# Notes\n\n> [!judgment] j-when\n> 结论：Follows j-hidden for now\n"
+                   f"> 适用条件：while j-hidden in {secret} stands\n> 承诺：alpha\n")
+        for lang in ("zh-CN", "en"):
+            for json_out in (True, False):
+                shown = self.run_ros("state", "alpha", json_out=json_out, lang=lang)[1]
+                for word in ("HIDDEN_CONDITION", "j-hidden", "hidden-host", "Hidden"):
+                    self.assertNotIn(word, shown)
+                self.assertIn(" stands", shown, "可见的条件留着，只去掉受限的名字")
+
+    # -- a whole card points to its commitment's other judgments (12-30) ----------------------------
+    def composite(self, label: str = "internal") -> None:
+        """alpha's card, and judgments that belong to the commitment but are written elsewhere: three in the portfolio
+        (confirmed, never confirmed, history), one on a private card, one on alpha's card itself."""
+        self.label_internal(self.ALPHA)
+        block = "\n> [!judgment] {}\n> 结论：{}\n{}> 承诺：alpha\n"
+        text = (self.tmp / self.ALPHA).read_text(encoding="utf-8")
+        self.write(self.ALPHA, text + "\n## Split\nSplit text\n" + block.format("j-here", "On this card", ""))
+        self.write(self.PORTFOLIO_FILE, PORTFOLIO.replace("title: Portfolio\n", f"title: Portfolio\nsensitivity: {label}\ncontext_fields: title, question\n") + block.format("j-comp", "COMPOSITE_ONE", "")
+                   + block.format("j-wait", "COMPOSITE_TWO", "") + block.format("j-past", "COMPOSITE_THREE", ""))
+        self.write("01_knowledge/papers/secret.md", "---\ntitle: Secret\nsensitivity: private\n---\n# Secret\n" + block.format("j-secret", "SECRET_CONCLUSION", ""))
+        self.ros("admit", "--confirm", "j-comp", answer="y")
+        self.ros("admit", "--history", "j-past", answer="y")
+
+    def pointer(self, target: str, lang: str = "zh-CN") -> list:
+        pack = json.loads(self.run_ros("context", target, lang=lang)[1])["pack"]
+        return [line for line in pack.splitlines() if "ros context commitment:" in line]
+
+    def test_a_whole_card_points_to_the_other_judgments_of_its_commitment(self) -> None:
+        self.composite()
+        self.assertEqual(self.pointer(self.ALPHA), [ros.t("zh-CN", "context.elsewhere", id="alpha", n=3, own=1, waiting=1, history=1).strip()])
+        self.assertIn("confirmed 1, awaiting confirmation 1, history only 1", self.pointer(self.ALPHA, "en")[0])
+        data = self.ros("context", self.ALPHA)
+        for word in ("COMPOSITE", "SECRET", "j-comp", "j-wait", "j-past", "j-secret"):
+            self.assertNotIn(word, data["pack"], "只指路，不带出内容，也不提受限的那条")
+        self.assertEqual(data["delivered"], [self.ALPHA], "回执里的来源不增加")
+        self.assertEqual(data["pack"].count("[!judgment] j-here"), 1)
+        pack = self.ros("context", "commitment:alpha")["pack"]
+        for name in ("j-comp", "j-wait", "j-past"):
+            self.assertEqual(pack.count(f"[!judgment] {name}"), 1, "指到的地方真的取得到")
+        self.assertIn(ros.t("zh-CN", "context.historical"), self.above("commitment:alpha", "j-past"))
+        self.assertEqual(self.above("commitment:alpha", "j-wait")[0], f"[{context_pack.MARKS['zh']['none']}]")
+        self.assertFalse(self.pointer("commitment:alpha"), "承诺自己已带全，不再指回自己")
+
+    def test_a_judgment_is_printed_once_and_still_counts_as_delivered(self) -> None:
+        """Its card is in the pack already: the block is not repeated, its status stays above it, and an answer may
+        still rest on it. One whose card is not in the pack is printed by itself."""
+        self.composite()
+        self.append_alpha("Evidence v2\n")
+        data = self.ros("context", "commitment:alpha")
+        self.assertEqual({name: data["pack"].count(f"[!judgment] {name}") for name in ("j-here", "j-comp", "j-wait")}, {"j-here": 1, "j-comp": 1, "j-wait": 1})
+        self.assertEqual(self.above("commitment:alpha", "j-here"), self.above(self.ALPHA, "j-here"))
+        self.assertTrue(self.above("commitment:alpha", "j-here")[0].startswith("["), "the status is not lost with the copy")
+        self.assertIn("judgment:j-here", data["delivered"])
+        self.write("answer.md", "> [!judgment] j-objection\n> 结论：不成立\n> 依据：judgment:j-here\n> 改了：j-here · 一处 · 小文：只有一个样本\n")
+        self.ros("today")
+        for yes in ("n", "y"):
+            run = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "copy_packet", answer=yes)[1])
+            packet = Path(run["packet"]).read_text(encoding="utf-8")
+            self.assertEqual(packet.count("[!judgment] j-here"), int(yes == "y"))
+            card = (self.tmp / self.ALPHA).read_bytes()
+            result = json.loads(self.run_ros("collect", run["run_id"], "--file", str(self.tmp / "answer.md"), expect=int(yes == "n"))[1])
+            self.assertEqual(len(result["candidates"]), int(yes == "y"), "what was not sent cannot be a basis")
+            self.assertEqual((self.tmp / self.ALPHA).read_bytes(), card)
+        stored = self.ledger().candidates()[result["candidates"][0]]["payload"]["judgment"]
+        self.assertIn("小文", stored["fields"]["changes"], "who objects is kept")
+
+    def test_a_sensitive_card_is_asked_about_once_with_its_judgments(self) -> None:
+        self.composite()
+        self.relabel(self.ALPHA, "sensitive")
+        self.assertNotIn("j-here", self.ros("context", "commitment:alpha")["pack"])
+        _, out, asked = self.run_ros("context", "commitment:alpha", answer="y")
+        self.assertEqual(json.loads(out)["pack"].count("[!judgment] j-here"), 1)
+        self.assertEqual(asked.count("[y/N]"), 1)
+
+    def test_close_says_what_an_undecided_candidate_is_unless_a_source_is_restricted(self) -> None:
+        self.composite()
+        self.ros("today")
+        private = "01_knowledge/papers/secret.md"
+        for name, basis in (("j-open", self.ALPHA), ("j-hidden", private)):
+            self.write("draft.md", f"> [!judgment] {name}\n> 结论：CLAIM_{name[2:].upper()} {'x' * 200}\n> 依据：{basis}\n")
+            self.ros("propose", "judgment", "--file", str(self.tmp / "draft.md"), "--target", self.ALPHA, answer="y")
+        saved = Path(tempfile.mkdtemp()) / "vault"
+        self.addCleanup(shutil.rmtree, saved.parent)
+        shutil.copytree(self.tmp, saved)
+        for wide in (True, False):
+            shutil.rmtree(self.tmp)
+            shutil.copytree(saved, self.tmp)
+            text = self.run_ros("close", json_out=False, answer="y" if wide else None)[1]
+            self.assertIn("j-open", text)
+            self.assertIn("CLAIM_OPEN", text)
+            self.assertNotIn("x" * 130, text, "one line, not the whole draft")
+            for word in ("j-hidden", "CLAIM_HIDDEN"):
+                (self.assertIn if wide else self.assertNotIn)(word, text)
+            self.assertEqual(len(re.findall(r"· \S+ c-[0-9a-f]{8}", text)), 2, "the hidden one is still counted and can be decided by its id")
+
+    def test_a_section_brings_no_pointer_and_an_outline_does(self) -> None:
+        self.composite()
+        self.assertEqual(self.pointer(self.ALPHA + "#Split"), [])
+        self.edit_config(context={"max_chars": 300})
+        self.write(self.ALPHA, (self.tmp / self.ALPHA).read_text(encoding="utf-8") + "\n## Long\n" + "x" * 400 + "\n")
+        self.assertEqual(len(self.pointer(self.ALPHA)), 1, "太长的卡只给提纲，仍指路")
+
+    def test_a_card_says_nothing_of_judgments_this_reader_may_not_have(self) -> None:
+        self.composite("private")
+        data = self.ros("context", self.ALPHA)
+        self.assertNotIn("ros context commitment:", data["pack"])
+        for lang in ("zh-CN", "en"):
+            for target in (self.ALPHA, "commitment:alpha"):
+                out = self.run_ros("context", target, lang=lang)[1]
+                for word in ("COMPOSITE", "SECRET", "j-comp", "j-wait", "j-past", "j-secret"):
+                    self.assertNotIn(word, out)
+
+    def test_a_copy_packet_counts_only_what_it_may_take_along(self) -> None:
+        self.composite()
+        self.relabel(self.ALPHA, "public")
+        self.confirm_access(self.ALPHA)
+        ctx = ros.Context(self.tmp, TODAY, "zh-CN")
+        make = lambda: context_pack.build_context_pack(ctx.boundary(), ctx.ledger, ctx.root, ctx.config, ctx.runtime_scope, self.ALPHA, service="",
+                                                       service_source="none", surface="test", delivery="test", destination="copy_packet")["pack"]
+        self.assertNotIn("ros context commitment:", make(), "没人答应带 internal 出去，就不数 internal 的判断")
 
 
 class InterruptedRollbackTest(RosKernelTest):

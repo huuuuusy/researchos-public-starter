@@ -103,9 +103,8 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
         # changes and episode closures after this point belong to the next episode, not this one.
         # The source closes an episode; the local ledger may only refute the receipt (report D0).
         placements = scope_axis.placements_from_snapshot(snapshot, ledger.closure_receipts(trajectory))
-        frozen, scope_problems = scope_axis.freeze(
-            placements, str(config.get("scope_node", scope_axis.ROOT_SCOPE)), frozen_at=now_iso(),
-            cross=config.get("cross_scope_keys", []))
+        frozen, scope_problems = scope_axis.freeze(placements, str(config.get("scope_node", scope_axis.ROOT_SCOPE)),
+                                                   frozen_at=now_iso(), cross=config.get("cross_scope_keys", []))
         scope_problems = scope_axis.closure_problems(placements) + scope_problems
         # A closed episode has left cl(n): its keys no longer derive requirements (report D0).
         # The source is authoritative for closure (a clean clone keeps it closed); Done treats an unverified
@@ -135,7 +134,6 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 uncovered_label, keys = "unreadable descriptor", set()
             else:
                 uncovered_label = ""
-
             if rule.get("scope_selector", "own_scope") == "global":
                 global_rules.append(rule_id)
             elif keys:
@@ -151,12 +149,9 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 issue_id = digest([f"coverage:{rule_id}", rule_table.PURPOSE_VERSION])
                 coverage_domains[issue_id] = None if uncovered_label else frozenset(uncovered)
                 state = states.get(issue_id)
-                read_set = {"uncovered_count": uncovered_label or str(len(uncovered)),
-                            "uncovered_keys": uncovered[:20], "rule_id": rule_id}
-                bound = binding(issue_id, (state or {}).get("generation", 0) + 1,
-                                rule_version=str(rule.get("version", "")),
-                                purpose_version=rule_table.PURPOSE_VERSION,
-                                source_version_vector=digest(read_set))
+                read_set = {"uncovered_count": uncovered_label or str(len(uncovered)), "uncovered_keys": uncovered[:20], "rule_id": rule_id}
+                bound = binding(issue_id, (state or {}).get("generation", 0) + 1, rule_version=str(rule.get("version", "")),
+                                purpose_version=rule_table.PURPOSE_VERSION, source_version_vector=digest(read_set))
                 if state is None or state["status"] == "resolved" or state["read_digest"] != digest(read_set):
                     cause, miss_status = attribution.coverage(rule_id, rule, uncovered, state)
                     requirement = None if issue_id in registry else {
@@ -167,50 +162,55 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                                       "reopened" if state["status"] == "resolved" else "refreshed",
                                       point_id=point_id, requirement=requirement,
                                       summary=f"coverage unknown: {rule_id} was not evaluated over "
-                                              f"{uncovered_label or str(len(uncovered)) + ' key(s)'} "
-                                              f"inside the frozen scope",
+                                              f"{uncovered_label or str(len(uncovered)) + ' key(s)'} inside the frozen scope",
                                       read_set=read_set, cause=cause, miss_status=miss_status)
                 check_once("not_evaluated", requirement_id=rule_id, bound=bound,
-                           basis="declared rule not evaluated over its in-scope domain "
-                                 "(coverage unknown, not evidence unknown)", point_id=point_id,
-                           reason_code="coverage_unevaluated")
+                           basis="declared rule not evaluated over its in-scope domain (coverage unknown, not evidence unknown)",
+                           point_id=point_id, reason_code="coverage_unevaluated")
         coverage = scope_axis.coverage(frozen, covered | (frozen.members - in_scope))
         coverage.update({"coverage_unknown_in_scope": len(in_scope - covered) + len(unreadable),
-                         "unreadable_descriptors": unreadable,
-                         "uncovered_keys": sorted(in_scope - covered)[:20],
-                         "in_scope_match_count": len(in_scope),
-                         "evaluated_match_count": len(covered),
-                         "global_rules": global_rules})
+                         "unreadable_descriptors": unreadable, "uncovered_keys": sorted(in_scope - covered)[:20],
+                         "in_scope_match_count": len(in_scope), "evaluated_match_count": len(covered), "global_rules": global_rules})
 
+        # A change of evidence alone does not replace the judgment whose review she put off.
+        seen_before, seen_now = cursor.get("seen") or {}, {}
         unattributed, problems_d5, capped = [], [], []
         for issue_id, finding in sorted(findings.items()):
+            judgment = snapshot.judgments.get(finding.judgment_id)
+            path = judgment.path if judgment else ""
+            identity = digest([path, getattr(snapshot.nodes.get(path), "id", ""), getattr(judgment, "block_hash", "")])
+            previous = seen_before.get(issue_id)
+            if judgment: seen_now[issue_id] = [finding.read_digest, identity]
             state = states.get(issue_id)
-            trigger = (state or {}).get("reopen_trigger", "") if (state or {}).get("status") == "waiting" else ""
-            if trigger and finding.same_reads(state["read_digest"]) and \
-                    (trigger.startswith("answer:") or trigger.startswith("date:") and trigger[5:] <= today.isoformat()):
-                # The same occurrence is found again: a question asked while its source could not be read is moot,
-                # and one she put off until a date has reached it. Either way it is ordinary open work again.
+            trigger = state.get("reopen_trigger", "") if state and state["status"] == "waiting" else ""
+            put_off = (state or {}).get("put_off")
+            reads = state and finding.same_reads(state["read_digest"])
+            replaced = previous and previous[1] != identity and state and held_by_date(state, today)
+            back = put_off and held_by_date(put_off, today) and put_off["seen"] == seen_now.get(issue_id)
+            if back or trigger and reads and (trigger.startswith("answer:") or trigger.startswith("date:") and trigger[5:] <= today.isoformat()):
+                # Withdraw any question created solely by the absence.
                 asked = trigger.startswith("answer:")
                 if asked:
                     withdraw(trigger[7:], issue_id, "the finding came back; the question is moot")
-                ledger.transition(requirement_binding(issue_id, state, registry.get(issue_id, {})), "open",
-                                  "question_moot" if asked else "reopened:time", point_id=point_id,
-                                  summary=finding.summary, cause="src" if asked else "time", miss_status="not_applicable")
-                transitions.append(("reopened", finding))
+                ledger.transition(requirement_binding(issue_id, state, registry.get(issue_id, {})), put_off["status"] if back else "open",
+                                  "returned" if back else "question_moot" if asked else "reopened:time", point_id=point_id,
+                                  summary=finding.summary, cause="" if back else "src" if asked else "time", miss_status="not_applicable",
+                                  until=back and put_off["deferred_until"] or "", reopen_trigger=back and put_off["reopen_trigger"] or "")
+                transitions.append(("returned" if back else "reopened", finding))
                 continue
             if state is None:
                 action, generation = "opened", 1
             elif state["status"] == "resolved":
                 action, generation = "reopened", state["generation"] + 1  # the condition holds again
-            elif finding.same_reads(state["read_digest"]):
+            elif reads and not replaced:
                 continue  # same occurrence (open, deferred, waiting or cancelled): idempotent
             elif state["status"] == "cancelled":
                 action, generation = "reopened", state["generation"] + 1  # a cancel binds one read set
-            elif held_by_date(state, today):
-                continue
+            elif held_by_date(state, today) and not replaced:
+                continue  # honor a date while the same subject is still in view
             else:
                 action, generation = "refreshed", state["generation"] + 1
-            cause, miss_status = attribution.finding(finding, state, registry.get(issue_id, {}))
+            cause, miss_status = ("src", "not_applicable") if replaced else attribution.finding(finding, state, registry.get(issue_id, {}))
             if not cause:
                 # D5: none of the seven causes holds, so this is not registrable work; say so loudly.
                 # The spec remembers it, so a later boundary cannot count it as a miss.
@@ -269,7 +269,7 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 transitions.append(("reopened", registration))
                 state = dict(state, status="open", reopen_trigger="")
                 trigger = ""
-            pending_ask = trigger[7:] if state["status"] == "waiting" and trigger.startswith("answer:") else ""
+            seen, pending_ask = None, trigger[7:] if state["status"] == "waiting" and trigger.startswith("answer:") else ""
             if subject.startswith(SELF_REGISTERED):
                 # None has a rule or a domain, so none is coverage unknown; each is closed by a decision. Its
                 # deferral is reopened above like any other, so a passed date does not strand it.
@@ -284,9 +284,8 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 # incomplete by definition. Only a declared, enabled rule that did not run is coverage.
                 off = rule_id in rules and rule_id not in evaluated  # declared but switched off, not unread
                 check_once("not_evaluated", requirement_id=rule_id, bound=bound, point_id=point_id,
-                           basis="rule is disabled or out of this runtime scope (out of spec, not coverage unknown)"
-                                 if off else
-                                 "rule not evaluated in this boundary (coverage unknown, not evidence unknown)",
+                           basis="rule is disabled or out of this runtime scope (out of spec, not coverage unknown)" if off
+                                 else "rule not evaluated in this boundary (coverage unknown, not evidence unknown)",
                            reason_code="out_of_spec" if off else "coverage_unevaluated")
                 continue
             if read_again:
@@ -300,6 +299,8 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 # produced — inactive subject, unreadable field, a filter that now skips it — is
                 # not a check. Unmet or unknown keeps the requirement open for the researcher.
                 result, why, code = rule_table.check(snapshot, config, rules[rule_id], subject, derived, today)
+                if code == "subject_absent":
+                    seen = (state.get("put_off") or {}).get("seen") or (held_by_date(state, today) and seen_before.get(issue_id)) or None
                 bound = dict(bound, rule_version=str(rules[rule_id].get("version", "")))  # the version that checked, not the one that opened it
             declared = ",".join(rules.get(rule_id, {}).get("check", []))
             basis = f"declared check {declared}: {why}"
@@ -329,8 +330,7 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                             # (Definition 5.10) and cannot hold the work as waiting on the researcher.
                             withdraw(pending_ask, issue_id, "the question's basis version is obsolete")
                             ledger.transition(bound, "open", "question_obsolete", point_id=point_id,
-                                              summary=state.get("summary", ""), cause="ver",
-                                              miss_status="not_applicable")
+                                              summary=state.get("summary", ""), cause="ver", miss_status="not_applicable")
                             transitions.append(("reopened", registration))
                     elif asks.get(ask_id, {}).get("state") in {None, "withdrawn"}:
                         if ask_room is not None:
@@ -349,14 +349,14 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                         if state["status"] != "waiting" or pending_ask != ask_id:
                             # Handed to the researcher: still an unclosed requirement, now waiting (Soul §3).
                             ledger.transition(bound, "waiting", "asked", point_id=point_id,
-                                              summary=state.get("summary", ""), reopen_trigger=f"answer:{ask_id}")
+                                              summary=state.get("summary", ""), reopen_trigger=f"answer:{ask_id}", seen=seen)
                             transitions.append(("asked", registration))
                 continue
             check = ledger.check("met", requirement_id=rule_id, bound=bound, checked_state_ids=[subject],
                                  evidence_ids=[f"{subject}@{rule_table.subject_version(snapshot, subject) or ''}"],
                                  basis=basis, point_id=point_id)
             ledger.transition(bound, "resolved", "check_met", point_id=point_id, summary=state.get("summary", ""),
-                              check_ids=[check["id"]])
+                              check_ids=[check["id"]], seen=seen)
             transitions.append(("resolved", registration))
 
         if transitions or any(changed.values()) or cursor.get("digest") != cursor_digest:
@@ -372,7 +372,8 @@ def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | No
                 "evaluated": sorted(executable), "scope_node": frozen.node, "members": sorted(frozen.members),
                 "covered": sorted(covered), "sources": sources, "unattributed": sorted(unattributed),
                 "owners": owners}
-        ledger.write_cursor({"digest": cursor_digest, "versions": versions, "cache": cache, "at": today.isoformat(),
+        seen_now.update({i: was for i, was in seen_before.items() if i not in seen_now and registry.get(i, {}).get("rule_id") not in executable})
+        ledger.write_cursor({"digest": cursor_digest, "seen": seen_now, "versions": versions, "cache": cache, "at": today.isoformat(),
                              "rule_files": accepted_files, "rules_on": rules_on, "access": snapshot.remembered, "point_id": point_id, "spec": spec})
         final_trajectory = ledger.trajectory()
         final_states = ledger.derive_states(final_trajectory)

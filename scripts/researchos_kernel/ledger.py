@@ -1,22 +1,10 @@
 """Requirement ledger U and trajectory H, stored in the context-impact review ledger.
 
-Refactor v5, D1: the scheduler no longer keeps its own store. Requirements and
-their history live in the single context-impact review ledger family configured by
-``requirement_ledger``. The kernel is its only writer:
-
-* ``<ledger>.json`` keeps its ``researchos-context-impact-review-ledger-v1`` shape.
-  The kernel adds a ``coordination_series`` header and one observation cursor
-  under ``observation_cursors`` (key ``CURSOR_KEY``); every other key is preserved.
-* ``<ledger>.coordination.jsonl`` is the append-only record stream in the
-  ``researchos_coordination_series_v1`` vocabulary (collections ``trajectory``,
-  ``observations``, ``decision_points``, ``episodes``). Trajectory kinds are
-  issue_transition / decision / attempt / effect / check / feedback; issue states
-  are open / deferred / waiting / resolved / cancelled; check results are
-  met / unmet / unknown.
-* ``<ledger>.snapshot-cache.json`` is a rebuildable stat cache, never state.
-* ``.<ledger>.json.lock`` is the advisory lock every reader and writer takes, through
-  ``atomic_files.runtime_state_transaction(lock_path=lock_path_for(ledger))``; files are
-  replaced through ``atomic_files.atomic_write_text``.
+The kernel alone writes the ledger family configured by ``requirement_ledger``.
+The JSON observation cursor checkpoints the completed prefix of the append-only
+coordination JSONL. Extra rows can be legitimate after an interrupted write.
+Older cursors prove only a lower bound, never the identity of the old stream.
+The snapshot cache is disposable. Readers and writers share the ledger lock.
 
 Issue transitions and checks carry the occurrence binding
 ``issue_id + occurrence_id + generation + attempt_id + rule_version +
@@ -27,6 +15,7 @@ replays from the previous complete boundary.
 
 from __future__ import annotations
 
+from itertools import islice
 import hashlib
 import json
 import os
@@ -177,7 +166,10 @@ class Ledger:
         if not self.path.exists():
             return {"schema_id": LEDGER_SCHEMA_ID, "updated_at": "", "events": {}, "notifications": {},
                     "observation_cursors": {}}
-        ledger = json.loads(self.path.read_text(encoding="utf-8"))
+        try:
+            ledger = json.loads(self.path.read_text(encoding="utf-8"))
+        except ValueError as error:
+            raise IncompleteLedger(f"{self.path.name}: invalid JSON. Restore matching ledger files from the same snapshot.") from error
         if (not isinstance(ledger, dict) or ledger.get("schema_id") != LEDGER_SCHEMA_ID
                 or not isinstance(ledger.get("events"), dict) or not isinstance(ledger.get("notifications"), dict)):
             raise ValueError(f"{self.path.name}: not a context-impact review ledger")
@@ -213,7 +205,7 @@ class Ledger:
                 try:
                     rows.append(json.loads(line))
                 except ValueError as error:
-                    raise ValueError(f"{self.records_path.name}:{number}: corrupt record") from error
+                    raise IncompleteLedger(f"{self.records_path.name}:{number}: corrupt record. Restore matching ledger files.") from error
             self._parsed = (version, rows)
         return [row for row in self._parsed[1] if collection is None or row.get("collection") == collection]
 
@@ -268,9 +260,9 @@ class Ledger:
     def transition(self, bound: dict, to: str, reason: str, *, point_id: str = "", requirement: dict | None = None,
                    summary: str = "", read_set: list | None = None, until: str = "", check_ids: list | None = None,
                    previous_transition_id: str = "", reopen_trigger: str = "", cause: str = "",
-                   miss_status: str = "") -> dict:
-        """``cause`` is the one attribution (report D5) of a transition that creates work: a first
-        registration, a new generation or a reopening. Moves made by a decision carry none."""
+                   miss_status: str = "", seen: list | None = None) -> dict:
+        """``cause`` is the one attribution (report D5) of a transition that creates work: a first registration, a new
+        generation or a reopening; a decision's moves carry none. ``seen``: what a put-off item, its subject gone, was last read on."""
         if to not in ISSUE_STATES:
             raise ValueError(f"unknown issue state: {to}")
         if cause and cause not in CAUSES:
@@ -280,10 +272,7 @@ class Ledger:
                    "check_ids": list(check_ids or []), "previous_transition_id": previous_transition_id,
                    "binding": bound, "summary": summary, "reopen_trigger": reopen_trigger,
                    "cause": cause, "miss_status": miss_status if cause else ""}
-        if requirement:
-            payload["requirement"] = requirement
-        if until:
-            payload["until"] = until
+        payload.update({key: value for key, value in (("requirement", requirement), ("until", until), ("seen", seen)) if value})
         return self._trajectory("issue_transition", payload, point_id=point_id)
 
     def relayed_words(self, judgment_id: str) -> str:
@@ -435,11 +424,19 @@ class Ledger:
     def _refuse_lost_rows(self, cursor: dict) -> None:
         """Only completed rows count. Old cursors without a count establish no lower bound."""
         least, held = cursor.get("records", 0), len(self.records())
-        if not isinstance(least, int) or isinstance(least, bool):
+        if type(least) is not int or least < 0:
             raise ValueError(f"{self.path.name}: invalid record count in {CURSOR_KEY}")
         if held < least:
             raise IncompleteLedger(f"{self.records_path.name} holds {held} records, but {self.path.name} was saved when it held {least}. "
                              f"Boundary stopped. Restore the matching {self.records_path.name} beside {self.path.name} before retrying.")
+
+        if "records_sha256" in cursor and cursor["records_sha256"] != self._prefix_digest(least):
+            raise IncompleteLedger(f"{self.records_path.name} does not match {self.path.name}. Boundary stopped. "
+                                   "Restore both files from the same snapshot before retrying.")
+
+    def _prefix_digest(self, count: int) -> str:
+        lines = (line for line in self._lines(self.records_path) if line.strip())
+        return hashlib.sha256(b"\n".join(line.rstrip(b"\r") for line in islice(lines, count))).hexdigest()
 
     def refuse_incomplete(self) -> None:
         """Stop a command before its first record when the ledger has certainly lost some: what it appended would hide it."""
@@ -469,9 +466,11 @@ class Ledger:
                                                  ensure_ascii=False))
         saved = {"digest": cursor["digest"], "at": cursor.get("at", ""), "point_id": cursor.get("point_id", ""),
                  "records": len(self.records()), "rule_files": cursor.get("rule_files", {}),
-                 "rules_on": cursor.get("rules_on", {}), "access": cursor.get("access")}
-        if any(previous.get(k) != saved[k] for k in ("digest", "at", "rule_files", "rules_on", "access")) \
+                 "rules_on": cursor.get("rules_on", {}), "access": cursor.get("access"),
+                 "seen": cursor.get("seen")}  # what each item is about, kept off the cache so that a deferral outlives it
+        if "records_sha256" not in previous or any(previous.get(k) != saved[k] for k in ("records", "digest", "at", "rule_files", "rules_on", "access", "seen")) \
                 or "coordination_series" not in ledger:
+            saved["records_sha256"] = self._prefix_digest(saved["records"])
             ledger["observation_cursors"][CURSOR_KEY] = saved
             self._write_ledger(ledger)
 
@@ -687,7 +686,9 @@ class Ledger:
                 # Only the decision bound to this transition can justify its waiting state.
                 # Consume it once: a later executor transition must not inherit human permission.
                 decision = decisions.pop(payload["issue_id"], {})
-                state["decision"] = decision if decision.get("bindings") == bound else {}
+                held = state.get("put_off") or {key: state.get(key) for key in ("status", "deferred_until", "reopen_trigger", "decision")}
+                state["put_off"] = dict(held, seen=payload["seen"]) if payload.get("seen") else {}  # kept while its subject is gone
+                state["decision"] = held["decision"] if payload.get("reason") == "returned" else decision if decision.get("bindings") == bound else {}
                 state["history"] += 1
                 state["status"], state["reason"] = payload["to"], payload.get("reason", "")
                 state["generation"] = bound.get("generation", state["generation"])
@@ -735,7 +736,7 @@ class Ledger:
                     elif change.get("change") == "judgment_repinned":
                         # a mechanical re-pin to the same content (scripts/migrate_commitment_pins.py): the new
                         # block keeps whatever acceptance its old block had, and gains none of its own
-                        for accepted in (admitted, confirmed, relayed):
+                        for accepted in (admitted, confirmed, relayed, own):
                             if change.get("from_content_id") in accepted.get(change.get("object_id", ""), set()):
                                 accepted[change["object_id"]].add(change.get("content_id", ""))
                     elif change.get("change") == "judgment_admitted":

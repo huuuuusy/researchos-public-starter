@@ -733,7 +733,8 @@ def cmd_close(ctx: Context, args) -> int:
     # Candidates returned since this session started that the researcher has not decided yet, by the same order.
     returned = dict.fromkeys(cid for row in records[start + 1:] if row.get("collection") == "trajectory"
                              and row.get("kind") == "attempt" for cid in row["payload"].get("output_ids", []))
-    pending = [{"candidate_id": cid, "target": candidates[cid]["payload"].get("target", "")} for cid in returned
+    pending = [{"candidate_id": cid, "target": body.get("target", ""), "judgment_id": drafted.get("id", ""), "conclusion": drafted.get("fields", {}).get("conclusion", ""),
+                "basis": [ref for ref, _ in drafted.get("basis", [])]} for cid in returned for body in [candidates.get(cid, {}).get("payload", {})] for drafted in [body.get("judgment", {})]
                if cid in candidates and not landed_or_undone(candidates[cid]["payload"])
                and (candidates[cid]["payload"].get("admission_state") or {}).get("decision_state") != "rejected"]
     # Applied by hand and its block then confirmed at the terminal: settled, though not an admission.
@@ -1301,7 +1302,7 @@ def _pending_candidate(ctx: Context, candidate_id: str) -> dict:
     declined by the researcher (a declined candidate stays declined; admitting it needs a new proposal)."""
     stored = ctx.ledger.candidates().get(candidate_id)
     if not stored:
-        raise SystemExit(f"candidate not found: {candidate_id}")
+        raise SystemExit(f"candidate not found: {candidate_id}; a candidate is kept in the vault that proposed or collected it (--root)")
     done = landed_or_undone(stored.get("payload", {}))
     if done:
         raise SystemExit(f"candidate already admitted ({done}): {candidate_id}" + "; propose it again to write it" * (done == "rolled_back"))
@@ -1854,18 +1855,19 @@ def cmd_state(ctx: Context, args) -> int:
     open_rows, said = reader.screen(open_rows), lambda name, value: value if reader.field(name) else reader.gap
     data = {"commitment_id": commitment.id, "title": commitment.title if reader.field("title") else commitment.id, "Q": said("question", commitment.get("question")),
             "E": evidence, "withheld": withheld,
-            "J": [{"id": j.id, "conclusion": j.conclusion, "path": j.path,
+            "J": reader.screen([{"id": j.id, "conclusion": j.conclusion, "conditions": j.fields.get("conditions", ""), "path": j.path,
                    "admitted": j.block_hash in result.states["admitted_judgments"].get(j.id, set()),
                    "confirmed_post_hoc": j.block_hash in result.states.get("confirmed_judgments", {}).get(j.id, set()),
                    "confirmation": state, "marks": marks, **{name: status == name for name in ("stale", "unresolved", "historical", "premise", "no_basis")}}
-                  for j in judgments for state, status, marks in [mark(j)]],
+                  for j in judgments for state, status, marks in [mark(j)]]),
             "B": [{"id": r["short_id"], "summary": r["summary"]} for r in open_rows], "N": said("next_step", commitment.get("next_step"))}
     L = ctx.lang
     lines = [t(L, "state.header", title=data["title"], id=commitment.id, state=said("state", commitment.state)),
              t(L, "state.q", value=data["Q"] or t(L, "not_written")), t(L, "state.e")]
     lines += [f"  · {ref}" for ref in evidence or [t(L, "none")]]
     lines += [t(L, "state.j")] + [f"  · {j['id']}: {j['conclusion']}" + t(L, "state.confirmed_post_hoc") * (j["confirmed_post_hoc"] and not j["admitted"])
-                               + "".join("  " + mark for mark in j["marks"]) for j in data["J"]] + (["  " + t(L, "none")] if not data["J"] else [])
+                               + "".join("  " + mark for mark in j["marks"])
+                               + ("\n" + t(L, "state.conditions", value=j["conditions"])) * bool(j["conditions"]) for j in data["J"]] + (["  " + t(L, "none")] if not data["J"] else [])
     lines += [t(L, "state.b")] + [f"  · [{b['id']}] {b['summary']}" for b in data["B"]] \
         + (["  " + t(L, "none")] if not data["B"] else [])
     lines += [t(L, "state.n", value=data["N"] or t(L, "not_written"))] + [t(L, "state.withheld", **withheld)] * any(withheld.values())
@@ -2040,9 +2042,9 @@ def cmd_collect(ctx: Context, args) -> int:
     decision = runs.get(args.run_id)
     if not decision:
         kind = "run" if args.abandon else "copy-packet run"
-        raise SystemExit(f"no {kind} {args.run_id} was dispatched here")
+        raise SystemExit(f"no {kind} {args.run_id} was dispatched here; use the vault (--root) whose `ros run` started it")
     if not args.abandon and decision["payload"]["detail"].get("executor") != "copy_packet":
-        raise SystemExit(f"no copy-packet run {args.run_id} was dispatched here")
+        raise SystemExit(f"no copy-packet run {args.run_id} was dispatched here; use the vault (--root) whose `ros run` wrote the packet")
     # Giving up is possible for as long as the run's observation is unknown; collecting an answer
     # only for as long as none has been collected.
     if args.run_id not in (ctx.ledger.unresolved_runs("") if args.abandon else ctx.ledger.open_runs()):

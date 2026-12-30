@@ -222,11 +222,7 @@ def _edge_parts(snapshot, rest: str) -> tuple:
 
 
 def judgment_status(snapshot, judgment, ledger_state=None) -> str:
-    """"historical" (kept as history, not re-checked), "stale" (a basis changed or was never pinned, so it
-    awaits a recheck — the same test ``basis_groups`` uses to open one), "unresolved" (a basis no longer
-    resolves, e.g. its card was deleted: a question for the researcher, R11 Q1-04), "no_basis" (it names none, so
-    nothing can say when it stops holding; it may still be saved) or "". Given the ledger's
-    states, "premise" when a judgment it rests on is not established now, so it does not hold yet either."""
+    """Direct evidence status first, then unsettled premises if the ledger is available."""
     if judgment.historical:
         return "historical"
     if not judgment.basis:
@@ -271,6 +267,8 @@ def open_premises(snapshot, config, rule, judgment, ledger_state, today):
             | ledger_state.get("confirmed_judgments", {}).get(premise_id, set())
         if premise.historical or premise.block_hash not in accepted:
             yield f"premise {premise_id} was not accepted by the researcher", f"premise_open:{premise_id}"
+        elif relayed_only(premise, ledger_state):
+            yield f"premise {premise_id} was accepted only on an agent's relay", f"premise_relayed:{premise_id}"
         elif not premise.basis:  # accepting it does not say what it rests on, so nothing can be checked
             yield f"premise {premise_id} states no basis", f"premise_unfounded:{premise_id}"
         elif _check_basis(snapshot, config, rule, f"judgment:{premise_id}", ledger_state, today)[0] != MET:
@@ -287,7 +285,7 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
             raised = set(ledger_state.get("issues", {}).get(digest([rule["id"], key, PURPOSE_VERSION]), {}).get("scope", [])) - {key}
             if raised and not any(raised <= {ref for _, ref, _, state in _basis_rows(snapshot, other) if state != "unresolved"}
                                   for other in snapshot.judgments.values() if not other.historical):
-                return MET, "the judgment is gone and no live judgment rests on the basis it was raised on", ""
+                return MET, "the judgment is gone and no live judgment rests on the basis it was raised on", "subject_absent"
             return UNKNOWN, "subject_absent", "subject_absent"
         if judgment.historical:
             return MET, "judgment kept as history: its basis is not re-checked", ""
@@ -298,12 +296,13 @@ def _check_basis(snapshot, config, rule, key, ledger_state, today):
                 return UNKNOWN, f"basis {basis.ref} does not resolve", "basis_unresolved"
             if state != "current":
                 return UNMET, f"basis {ref} is not pinned to its current version", ""
-        # A judgment named as a basis is a premise: the later step holds only while the earlier one is
-        # established (accepted by the researcher, its own basis current); unknown is not met. A pin
-        # covers the whole block, basis line included, so judgments naming each other are never all current.
+        # Prefer a reportable failure over a relay, which already has a reminder.
+        relay = None
         for why, code in open_premises(snapshot, config, rule, judgment, ledger_state, today):
-            return UNKNOWN, why, code
-        return MET, "every basis is pinned to its current version", ""
+            if not code.startswith("premise_relayed:"):
+                return UNKNOWN, why, code
+            relay = relay or (UNKNOWN, why, code)
+        return relay or (MET, "every basis is pinned to its current version", "")
     if kind == "edge":
         ref, relation_type, target = _edge_parts(snapshot, rest)
         node = snapshot.nodes.get(ref)
@@ -324,18 +323,18 @@ def basis_recheck(snapshot, config, rule, ledger_state, today: date) -> list:
     findings, lang = [], _lang(config)
     checks = {j.id: _check_basis(snapshot, config, rule, f"judgment:{j.id}", ledger_state, today)
               for j in snapshot.judgments.values() if not j.historical and j.basis}
-    # A later step whose premise is itself waiting is listed on the premise's item, not as a second one.
-    waiting: dict = {}
-    for jid, (_, _, code) in checks.items():
+    # Group dependents under the existing premise item or relay reminder.
+    waiting, on_premise = {}, ("premise_pending:", "premise_relayed:")
+    for jid in checks:
         root, seen = jid, set()
-        while checks.get(root, ("", "", ""))[2].startswith("premise_pending:") and root not in seen:
+        while checks.get(root, ("", "", ""))[2].startswith(on_premise) and root not in seen:
             seen.add(root)
             root = checks[root][2].partition(":")[2]  # a chain waits on the first step that is itself raised
         if root != jid:
             waiting.setdefault(root, []).append(jid)
     for judgment in snapshot.judgments.values():
         # A judgment without a basis has nothing to re-check: its check stays unknown, but it is not raised here.
-        if judgment.id not in checks or checks[judgment.id][0] == MET or checks[judgment.id][2].startswith("premise_pending:"):
+        if judgment.id not in checks or checks[judgment.id][0] == MET or checks[judgment.id][2].startswith(on_premise):
             continue
         commitment_id = snapshot.commitment_for_judgment(judgment)
         commitment = snapshot.commitments.get(commitment_id)

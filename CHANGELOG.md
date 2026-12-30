@@ -34,7 +34,15 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 - Retry an interrupted `ros admit --rollback` with the same transaction ID. A mismatched receipt or a later edit blocks recovery. Replacing a card preserves file permission bits, and rolling back respects any tighter permissions.
 - `plan_context.py --pack` creates a new file with permissions no wider than `0600`. Existing files and links are refused.
 
+- `ros context commitment:<id>` and task packets print a judgment once, inside its card and under the same status lines, instead of repeating the block after it. The judgment still counts as delivered, so an answer may rest on `judgment:<id>`.
+- `ros close` shows the judgment id and conclusion of each undecided candidate. An assistant sees only the candidate id and target when the target or a basis is restricted.
+- The task packet says how to disagree with a judgment and sign the objection. A candidate or run looked up in the wrong vault is refused with a pointer to the right one.
+
 ### Fixed
+
+- A deferral survives a card that goes missing for a while. When the same judgment comes back on the same card, resting on the same version, it stays put off to its date. A changed judgment, basis or card, or a date that has passed, brings it back to you. The identity is kept in the ledger from this version on: if a card was already missing at the upgrade, its item is raised again rather than guessed at.
+- The ledger now checks the saved prefix of its record stream before use. Restore both files together. A legacy ledger gains this check when its cursor is next saved. Missing local confirmation no longer labels a judgment as new.
+- An agent’s relay alone no longer establishes a premise. Re-pinning preserves the original admission channel. `ros state` includes applicable conditions and masks restricted references. Whole cards can point to other accessible judgments without copying their contents.
 
 - A judgment never leaves without its status. `ros context` on a whole card, the source cards it delivers with a commitment, and the paste-ready pack of `plan_context.py --pack` now put the status line of `ros context commitment:<id>` directly above each judgment block; the outline of a card that is too long lists the judgments that have one.
 - `ros admit` checks the basis again after the answer. If a source, a cited section or the judgment itself changed while the question waited, it records and writes nothing, names what changed and asks for a fresh look. An edit elsewhere is kept, as before.

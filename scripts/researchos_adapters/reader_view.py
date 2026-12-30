@@ -138,6 +138,9 @@ class Reader:
         elif {"ref", "change"} <= row.keys():
             row = {**row, "ref": row["ref"] if self.ref(row["ref"]) else self.gap}
             row["title"] = self.title(row["ref"])
+        elif {"candidate_id", "conclusion"} <= row.keys() and row["judgment_id"] and not all(
+                self.open_portfolio if ref.startswith("commitment:") else self.ref(ref) and not self.past(ref.partition("#")[0]) for ref in [row["target"], *row["basis"]]):
+            row = {**row, "judgment_id": self.gap, "conclusion": "", "basis": []}  # a draft may repeat what it was written from
         elif {"object_id", "target"} <= row.keys() and not self.ref(row["target"]):
             row = {**row, "object_id": self.gap}
         elif "judgment_id" in row and "change" in row and not self.judged(row["judgment_id"]):
