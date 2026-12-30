@@ -5,9 +5,7 @@ type: software
 authors:
   - family-names: "Hu"
     given-names: "Shiyu"
-version: "1.9.0"
-date-released: "2026-12-24"
-doi: "10.5281/zenodo.23769799"
+version: "1.9.1-rc.1"
 repository-code: "https://github.com/huuuuusy/researchos-public-starter"
 url: "https://github.com/huuuuusy/researchos-public-starter"
 abstract: "A source-available, file-based reference tool for individual researchers using repository-aware agents, with bounded context, reviewable AI-assisted work, and researcher-controlled writeback."

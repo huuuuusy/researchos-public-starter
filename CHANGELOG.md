@@ -8,6 +8,11 @@ The 1.x series is the first stage of ReSearchOS: one researcher, local files, de
 
 ## [Unreleased]
 
+### 1.9.1-rc.1
+
+- Guard interrupted writes and stale reviews. Keep deferred decisions and distinguish a reported premise from a verified one.
+- Document recovery and the return of signed disagreements. See [upgrade instructions](docs/releases/v1.9.1.md).
+
 ### Added
 
 - `ros state --cards paper|project|person|talk` lists the cards of one kind with the maturity level, importance and version each card states, and the next step of the commitment it belongs to. What a card does not state is shown as not written.

@@ -118,7 +118,7 @@ ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶
 
 ## 状态
 
-这是 V1.9，已于 2026-12-24 以 `v1.9.0` 发布（见 [V1.9 发布说明](docs/releases/v1.9.0.zh.md)与[更新记录](CHANGELOG.md)）。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
+本目录是 [V1.9.1-rc.1](docs/releases/v1.9.1.zh.md)。上一稳定版于 2026-12-24 以 `v1.9.0` 发布（见 [V1.9 发布说明](docs/releases/v1.9.0.zh.md)与[更新记录](CHANGELOG.md)）。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
 
 ## 如何引用
 
