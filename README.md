@@ -118,11 +118,11 @@ The [documentation index](docs/README.md) lists the guides in the order a newcom
 
 ## Status
 
-This checkout is [V1.9.1-rc.2](docs/releases/v1.9.1.md). The previous stable version was released as `v1.9.0` on 2026-12-24 (see the [V1.9 release notes](docs/releases/v1.9.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
+This checkout is [V1.9.1](docs/releases/v1.9.1.md). The previous stable version was released as `v1.9.0` on 2026-12-24 (see the [V1.9 release notes](docs/releases/v1.9.0.md) and the [changelog](CHANGELOG.md)). The 1.x series is the first stage of ReSearchOS: one researcher, local files, decisions at the terminal.
 
 ## How to cite
 
-The [Zenodo series](https://doi.org/10.5281/zenodo.23769799) lists archived software versions. Give the tag or commit used for replication. Cite the report in this candidate as V25. It has not been peer reviewed.
+The [Zenodo series](https://doi.org/10.5281/zenodo.23769799) lists archived software versions. Give the tag or commit used for replication. Cite the report in this release as V25. It has not been peer reviewed.
 
 > Hu, S. (2026). *ReSearchOS: Forming, Reusing, and Revising Research Judgments in Long-Term Human–AI Collaboration*. Technical report V25. [English](docs/technical-report.en.pdf) · [Chinese](docs/technical-report.zh.pdf)
 

@@ -118,11 +118,11 @@ ReSearchOS 是一个持续维护研究状态、本地为主的系统。第一阶
 
 ## 状态
 
-本目录是 [V1.9.1-rc.2](docs/releases/v1.9.1.zh.md)。上一稳定版于 2026-12-24 以 `v1.9.0` 发布（见 [V1.9 发布说明](docs/releases/v1.9.0.zh.md)与[更新记录](CHANGELOG.md)）。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
+本目录是 [V1.9.1](docs/releases/v1.9.1.zh.md)。上一稳定版于 2026-12-24 以 `v1.9.0` 发布（见 [V1.9 发布说明](docs/releases/v1.9.0.zh.md)与[更新记录](CHANGELOG.md)）。1.x 系列是 ReSearchOS 的第一阶段：一位研究者、本机文件、终端上的决定。
 
 ## 如何引用
 
-软件历次存档见 [Zenodo 系列记录](https://doi.org/10.5281/zenodo.23769799)。复现时请注明实际使用的标签或提交。引用本候选版所附的技术报告时，请标明 V25，报告未经同行评审。
+软件历次存档见 [Zenodo 系列记录](https://doi.org/10.5281/zenodo.23769799)。复现时请注明实际使用的标签或提交。引用本版本所附的技术报告时，请标明 V25，报告未经同行评审。
 
 > Hu, S. (2026). *ReSearchOS: Forming, Reusing, and Revising Research Judgments in Long-Term Human–AI Collaboration*. Technical report V25. [English](docs/technical-report.en.pdf) · [中文](docs/technical-report.zh.pdf)
 
