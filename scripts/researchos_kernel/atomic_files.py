@@ -34,7 +34,7 @@ def lock_path_for(path: Path) -> Path:
 
 
 @contextmanager
-def runtime_state_transaction(*, lock_path: Path | None = None) -> Iterator[None]:
+def runtime_state_transaction(*, lock_path: Path | None = None, wait: bool = True) -> Iterator[None]:
     with RUNTIME_STATE_LOCK:
         if lock_path is None:
             yield
@@ -51,7 +51,7 @@ def runtime_state_transaction(*, lock_path: Path | None = None) -> Iterator[None
             metadata = os.fstat(descriptor)
             if not stat.S_ISREG(metadata.st_mode):
                 raise RuntimeError("cross_process_runtime_lock_invalid")
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
+            fcntl.flock(descriptor, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
             try:
                 yield
             finally:
@@ -118,3 +118,29 @@ def append_text(path: Path, text: str, encoding: str = "utf-8") -> None:
         handle.write(text)
         handle.flush()
         os.fsync(handle.fileno())
+
+
+def _drop_torn_tail(path: Path) -> None:
+    """A last line without its newline is an append that was interrupted before it was written
+    (`records` already reads it as absent). Appending after it would bury it mid-file and make
+    the ledger unreadable, so the unwritten fragment is cut before the next record."""
+    try:
+        with open(path, "rb+") as handle:
+            size = handle.seek(0, os.SEEK_END)
+            if size == 0:
+                return
+            handle.seek(size - 1)
+            if handle.read(1) == b"\n":
+                return
+            handle.seek(0)
+            keep = handle.read().rfind(b"\n") + 1
+            handle.truncate(keep)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except FileNotFoundError:
+        return
+
+def append_lines(path: Path, text: str) -> None:
+    """Append complete ledger rows under the caller's lock."""
+    _drop_torn_tail(path)
+    append_text(path, text)

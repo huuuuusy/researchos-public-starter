@@ -108,6 +108,7 @@ class RosKernelTest(unittest.TestCase):
         for relative in ("config/extensions/rules", "09_templates/data_contracts"):
             shutil.copytree(ROOT / relative, self.tmp / relative)
         config = json.loads((ROOT / "config" / "ros.json").read_text(encoding="utf-8"))
+        config.pop("require_history", None)  # new, empty fixture
         config.update({"graph_roots": ["01_knowledge", "06_active_context"], "runtime_scope": "private",
                        "portfolio": "06_active_context/research-portfolio.md"})
         self.write("config/ros.json", json.dumps(config))

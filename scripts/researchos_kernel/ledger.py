@@ -18,12 +18,11 @@ from __future__ import annotations
 from itertools import islice
 import hashlib
 import json
-import os
 import uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from .atomic_files import append_text, atomic_write_text, lock_path_for, runtime_state_transaction
+from .atomic_files import append_lines, atomic_write_text, lock_path_for, runtime_state_transaction
 
 SERIES_SCHEMA = "researchos_coordination_series_v1"
 LEDGER_SCHEMA_ID = "researchos-context-impact-review-ledger-v1"
@@ -109,7 +108,7 @@ class IncompleteLedger(ValueError):
 
 
 class Ledger:
-    def __init__(self, ledger_path: Path):
+    def __init__(self, ledger_path: Path, *, require_history: str = ""):
         self.path = Path(ledger_path)
         stem = self.path.name[:-5] if self.path.name.endswith(".json") else self.path.name
         self.records_path = self.path.with_name(f"{stem}.coordination.jsonl")
@@ -120,6 +119,21 @@ class Ledger:
         self.basis_texts_path = self.path.with_name(f"{stem}.basis-texts.jsonl")
         self.lock_path = lock_path_for(self.path)
         self._parsed = (None, None)  # (size and mtime of the record stream, its rows): see `records`
+
+        self.require_history = require_history
+        if require_history:
+            self.refuse_incomplete()
+
+    def _history_counts(self, cursor: dict) -> dict:
+        if not cursor.get("access"):
+            raise IncompleteLedger("Missing accepted access. Restore the matching private recovery package first.")
+        counts = {}
+        for path in (self.candidates_path, self.basis_texts_path):
+            rows = path.read_bytes().count(b"\n") if path.is_file() else 0
+            if rows < max(1, cursor.get("history_counts", {}).get(path.name, 0)):
+                raise IncompleteLedger(f"{path.name} missing or truncated. Restore the matching recovery package.")
+            counts[path.name] = rows
+        return counts
 
     def family(self) -> set:
         """Every file the kernel may create; used by the no-second-store check."""
@@ -152,8 +166,7 @@ class Ledger:
                 for version, (ref, text) in sorted(texts.items()) if version not in known]
         if rows:
             self.basis_texts_path.parent.mkdir(parents=True, exist_ok=True)
-            self._drop_torn_tail(self.basis_texts_path)
-            append_text(self.basis_texts_path, "\n".join(rows) + "\n")
+            append_lines(self.basis_texts_path, "\n".join(rows) + "\n")
         return len(rows)
 
     def lock(self):
@@ -214,30 +227,9 @@ class Ledger:
 
     def _append(self, rows: list) -> list:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._drop_torn_tail(self.records_path)
-        append_text(self.records_path, "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows))
+        append_lines(self.records_path, "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows))
         self._parsed = (None, None)  # read back what was written, whatever the file system's clock resolution
         return rows
-
-    def _drop_torn_tail(self, path: Path) -> None:
-        """A last line without its newline is an append that was interrupted before it was written
-        (`records` already reads it as absent). Appending after it would bury it mid-file and make
-        the ledger unreadable, so the unwritten fragment is cut before the next record."""
-        try:
-            with open(path, "rb+") as handle:
-                size = handle.seek(0, os.SEEK_END)
-                if size == 0:
-                    return
-                handle.seek(size - 1)
-                if handle.read(1) == b"\n":
-                    return
-                handle.seek(0)
-                keep = handle.read().rfind(b"\n") + 1
-                handle.truncate(keep)
-                handle.flush()
-                os.fsync(handle.fileno())
-        except FileNotFoundError:
-            return
 
     def append(self, collection: str, fields: dict, *, record_id: str = "", at: str = "") -> dict:
         if collection not in COLLECTIONS:
@@ -364,8 +356,7 @@ class Ledger:
         row = {"candidate_id": envelope["candidate_id"], "envelope": envelope, "payload": payload or {},
                "recorded_at": now_iso()}
         self.candidates_path.parent.mkdir(parents=True, exist_ok=True)
-        self._drop_torn_tail(self.candidates_path)  # else the new row is glued to the fragment and lost
-        append_text(self.candidates_path, json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+        append_lines(self.candidates_path, json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
         return row
 
     def candidates(self) -> dict:
@@ -440,7 +431,13 @@ class Ledger:
 
     def refuse_incomplete(self) -> None:
         """Stop a command before its first record when the ledger has certainly lost some: what it appended would hide it."""
-        self._refuse_half_a_ledger(self.read_ledger()["observation_cursors"].get(CURSOR_KEY) or {})
+        data = self.read_ledger()
+        cursor = data["observation_cursors"].get(CURSOR_KEY) or {}
+        if self.require_history and (data.get("coordination_series") or {}).get("series_id") != self.require_history:
+            raise IncompleteLedger("Missing or mismatched ledger series. Restore the matching recovery package.")
+        if self.require_history:
+            self._history_counts(cursor)
+        self._refuse_half_a_ledger(cursor)
 
     def _cursor_was_saved(self) -> bool:
         """Look for a session, delivered context or observation that required an earlier saved cursor."""
@@ -468,7 +465,9 @@ class Ledger:
                  "records": len(self.records()), "rule_files": cursor.get("rule_files", {}),
                  "rules_on": cursor.get("rules_on", {}), "access": cursor.get("access"),
                  "seen": cursor.get("seen")}  # what each item is about, kept off the cache so that a deferral outlives it
-        if "records_sha256" not in previous or any(previous.get(k) != saved[k] for k in ("records", "digest", "at", "rule_files", "rules_on", "access", "seen")) \
+        if self.require_history:
+            saved["history_counts"] = self._history_counts(previous)
+        if saved.get("history_counts") != previous.get("history_counts") or "records_sha256" not in previous or any(previous.get(k) != saved[k] for k in ("records", "digest", "at", "rule_files", "rules_on", "access", "seen")) \
                 or "coordination_series" not in ledger:
             saved["records_sha256"] = self._prefix_digest(saved["records"])
             ledger["observation_cursors"][CURSOR_KEY] = saved

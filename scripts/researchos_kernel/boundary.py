@@ -46,7 +46,7 @@ def diff_versions(before: dict, after: dict) -> dict:
 
 
 def ledger_for(root: Path, config: dict) -> Ledger:
-    return Ledger(root / config["requirement_ledger"])
+    return Ledger(root / config["requirement_ledger"], require_history=config.get("require_history", ""))
 
 
 def run_boundary(root: Path, config: dict, *, snapshot_builder, today: date | None = None,

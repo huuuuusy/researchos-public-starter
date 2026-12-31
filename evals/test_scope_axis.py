@@ -60,6 +60,7 @@ class ScopeAxisTest(unittest.TestCase):
         for relative in ("config/extensions/rules", "09_templates/data_contracts"):
             shutil.copytree(ROOT / relative, self.tmp / relative)
         self.config = json.loads((ROOT / "config" / "ros.json").read_text(encoding="utf-8"))
+        self.config.pop("require_history", None)  # new, empty fixture
         self.config.update({"graph_roots": ["01_knowledge", "06_active_context"], "runtime_scope": "private",
                             "portfolio": "06_active_context/research-portfolio.md"})
         self.write("config/ros.json", json.dumps(self.config))

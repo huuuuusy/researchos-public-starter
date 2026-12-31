@@ -12,7 +12,7 @@ from pathlib import Path
 
 from researchos_kernel import access
 from researchos_kernel.judgments import Judgment, iso_date, parse_judgments, strip_judgments, without_judgments
-from researchos_kernel.ledger import Ledger
+from researchos_kernel.boundary import ledger_for
 from researchos_kernel.messages import t
 
 from .sensitivity import declared_sensitivity, recipients
@@ -446,6 +446,7 @@ def _iter_markdown(root: Path, roots: list, exclude: list):
 
 def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple:
     """Return (snapshot, new_cache). ``cache`` maps path -> cached parse keyed by stat."""
+    book = ledger_for(root, config) if config.get("requirement_ledger") else None
     cache = cache if isinstance(cache, dict) and cache.get("schema_id") == CACHE_SCHEMA else {}
     old_files = cache.get("files", {})
     files, nodes, judgments, problems = {}, {}, {}, []
@@ -514,7 +515,7 @@ def build_snapshot(root: Path, config: dict, cache: dict | None = None) -> tuple
                         problems=problems, portfolio_path=portfolio_path,
                         ambiguous_commitments=ambiguous_ids(text) if portfolio_entry else frozenset())
     declared = str(split_frontmatter(text)[0].get("context_fields") or "") if portfolio_entry else ""
-    access.in_force(snapshot, files, config, declared, Ledger(root / config["requirement_ledger"]).accepted_access() if config.get("requirement_ledger") else None)
+    access.in_force(snapshot, files, config, declared, book.accepted_access() if book else None)
     for entry in files.values():
         entry["portfolio_text"] = None
     return snapshot, {"schema_id": CACHE_SCHEMA, "files": files}
