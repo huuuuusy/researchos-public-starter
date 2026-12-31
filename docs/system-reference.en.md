@@ -42,8 +42,8 @@ ros today: Today and To decide, derived from the research portfolio
 | Data | Fictional and public-safe | Real material under the git-ignored `personal_vault/` | Real local research material |
 | Portfolio and task routing | Yes | Yes | Yes |
 | Immediate result | Copyable execution brief only | Copyable execution brief only | Inline local answer or artifact |
-| Review action | Candidate handoff only; no durable execution | Accept, reconfirm or decline through `ros admit` | The same, plus controlled execution |
-| Local runner and execution settings | No local runner; registered maintenance actions only | No local runner; `ros run` writes a copy packet | Available with workspace-write controls |
+| Review action | Candidate handoff only; no durable execution | Accept, reconfirm or decline through `ros admit` | Same admission and review options |
+| Local runner and execution settings | No local runner; registered maintenance actions only | No local runner; `ros run` writes a copy packet  | Local packets only |
 | Sibling private-system federation | Not included: no discovery, calls or shared runtime state | Not included | Private deployment only, under local authority |
 | Durable write-back (`runtime_scope` in the vault's `config/ros.json`) | No (`public_starter`) | Written once the researcher accepts through `ros admit`; an acceptance relayed by an assistant is also written, and the card marks it as not confirmed until the researcher confirms it (`personal_vault`) | The same (`private`) |
 | Public export | Demo-safe content | Separate safe-export review required | Separate safe-export review required |
@@ -198,7 +198,7 @@ Migrations follow an order. Keep capability slices declared in the manifest rath
 
 ## Code map
 
-`scripts/ros.py` → `scripts/researchos_kernel/` + `scripts/researchos_adapters/` → versioned records and receipts. The kernel owns state-transition rules and the pure protocol contracts (admission state, candidate envelope, context and handoff receipts, task envelope, result and rule evolution); adapters supply source snapshots, staged writes (`filesystem_staging.py`), run state (`run_state.py`), the context pack (`context_pack.py`), provider dispatch (`dispatch.py`), the basis-recheck view of what changed (`change_view.py`) and the launch boundary that dispatch and the Codex runner share (provider registry, configuration and profiles, the execution port and its local CLI adapters, permission profiles and the Policy Gateway); `ros.py` is the command-line client over both. Dependencies point inward: the kernel imports nothing outside itself and the adapters import nothing from `researchos_server/`, which `scripts/validate_agent_architecture.py` enforces. Generated data is a projection, and a view or provider cannot become a source of authority.
+`scripts/ros.py` → `scripts/researchos_kernel/` + `scripts/researchos_adapters/` → versioned records and receipts. The kernel owns state-transition rules and the pure protocol contracts (admission state, candidate envelope, context and handoff receipts, task envelope, result and rule evolution); adapters supply source snapshots, staged writes (`filesystem_staging.py`), run state (`run_state.py`), the context pack (`context_pack.py`), packet dispatch and legacy recovery (dispatch.py); `ros.py` is the command-line client over both. Dependencies point inward: the kernel imports nothing outside itself and the adapters import nothing from `researchos_server/`, which `scripts/validate_agent_architecture.py` enforces. Generated data is a projection, and a view or provider cannot become a source of authority.
 
 To change code, reproduce the problem through a public entrypoint, select the owner from the table below, read that owner and only its direct collaborators, keep generated data and provider output separate from Markdown authority, and run the smallest relevant test before the release gates if the change crosses a public boundary. The default code-reading depth is L1: this map, the entrypoint and one owner module. Use L2 for direct collaborators, and a broad L3 read only for an explicit architecture or release audit.
 
@@ -234,15 +234,13 @@ The builder writes `08_exports/public_starter/generated-public-starter-data.json
 | Research Agenda projection | `scripts/research_agenda_projection.py` | fictional demo agenda or local `06_active_context/research-portfolio.md` |
 | Controlled maintenance planning | `scripts/plan_evolution.py`, `scripts/researchos_server/evolution_planner.py` | `scripts/validate_evolution_control.py`, maintenance manifest |
 | Provider schema and status | `scripts/researchos_adapters/provider_registry.py`, `provider_config.py` | `config/researchos.runtime.example.json` |
-| Cross-client execution contracts | `scripts/researchos_kernel/task_envelope.py`, `scripts/researchos_adapters/policy_gateway.py`, `scripts/researchos_adapters/provider_adapter.py`, `scripts/researchos_adapters/filesystem_staging.py`, `scripts/researchos_adapters/run_state.py`, `scripts/researchos_kernel/result_contract.py` | TaskIntent is untrusted; TaskEnvelope separates request from actual runtime; Policy Gateway alone issues and revalidates short-lived machine grants; Provider Adapter executes bounded provider requests; Filesystem Staging owns the working copy plus promotion, compensation and rollback receipts; Run State durably reserves idempotency before provider dispatch and reconciles only by exact correlation; Result/Error expresses machine outcomes and public-safe recovery; public projections strip private envelopes. None of these contracts owns long-term authority |
+| Local packets and recovery | `scripts/researchos_kernel/task_envelope.py`, `scripts/researchos_kernel/result_contract.py`, `scripts/researchos_adapters/dispatch.py`, `scripts/researchos_adapters/run_state.py`, `scripts/researchos_adapters/provider_adapter.py`, `scripts/researchos_adapters/filesystem_staging.py` | Preserve legacy provenance. Returned results require review. Writes retain staging, verification and rollback. |
 | Conversation capability, typed routing and material boundary | `scripts/researchos_data/conversation_contract.py`, `task_router.py`, `capability_registry.py`, `repository_layout.py`, `public_conversation_catalog.py` | `scripts/plan_context.py` is primary; route receipts never grant execution or write authority |
 | Today and To decide (`ros today`) | `scripts/researchos_kernel/triage.py` | Read-only; derives both lists from `06_active_context/research-portfolio.md` and the open requirements |
 | Markdown metadata profile | `scripts/researchos_data/metadata_profiles.py` | metadata-profile data contract and its eval; read-only projection, never a Markdown writer |
 | Declarative task DIY | `config/extensions/*.json`, `scripts/researchos_data/task_extensions.py` | `scripts/plan_context.py`, task extension schema and validator |
 | Extension governance and documentation | `scripts/researchos_data/extension_governance.py`, `extension_docs.py` | governance schema, `docs/extensions/<extension>/` READMEs, `scripts/validate_task_extensions.py` |
 | Bundled extension lifecycle | `scripts/manage_extensions.py`, `scripts/researchos_data/extension_lifecycle.py` | Git-ignored local descriptors, extension validation |
-| Codex execution and usage reporting | `scripts/researchos_server/codex_runner.py` | `scripts/researchos_adapters/command_runner.py`; kept as a boundary with no top-level caller since v1.7 |
-| Low-redundancy runtime retention | `scripts/researchos_server/runtime_retention.py` | compact rebuildable logs; never delete material |
 | Public safety | `scripts/validate_public_safety.py` | governance and safe-export docs |
 | Agent architecture drift | `scripts/validate_agent_architecture.py` | this map and the affected owner |
 
@@ -262,7 +260,7 @@ Markdown materials, explicit user confirmation and documented rules are authorit
 
 ### Low-redundancy runtime contract
 
-Runner JSONL compacts after 5 MB to the newest 80 merged run states, drops prompts and limits retained outputs. Generated JSON is an overwriteable, rebuildable projection, not an append-only history database. A storage advisory must never delete material or disable adjacent features.
+Generated JSON is an overwriteable, rebuildable projection, not an append-only history database. A storage advisory must never delete material or disable adjacent features.
 
 ## Files and directories
 
@@ -298,7 +296,7 @@ Runner JSONL compacts after 5 MB to the newest 80 merged run states, drops promp
 | `corpus/` | Empty boundary notes for raw materials. | PDFs, email, chat logs, webpage dumps. |
 | `distilled/` | Public-safe short summaries and transferable principles. | Compressed private long-term memory. |
 | `evals/` | Public-safe validation examples and smoke-test formats. | Evaluations built from sensitive real materials. |
-| `scripts/` | Startup, generation, validation and maintenance; `researchos_kernel/` holds the state-transition rules and protocol contracts, `researchos_adapters/` the source snapshots, staged writes, run state, context pack and provider launch boundary, `researchos_server/` the maintenance planner, the update runner and the kept Codex runner, `researchos_data/` the narrow set of reachable owners listed above. | Secrets or machine-specific paths. |
+| `scripts/` | Startup, generation, validation and maintenance; `researchos_kernel/` holds the state-transition rules and protocol contracts, `researchos_adapters/` the source snapshots, staged writes, run state, context pack and packet handling, `researchos_server/` the maintenance planner, the update runner, `researchos_data/` the narrow set of reachable owners listed above. | Secrets or machine-specific paths. |
 | `docs/` | Paired English and Chinese guides, the report and reference policies. | Unpaired reader documents. |
 
 The `08_exports/public_starter/` cases feed the public demo projection by default; maintainers can switch them off as described in [Appendix E of the User Manual](user-manual.en.md#turning-off-the-demo-case), and disabled examples remain as reference-only guides. A new user's own material goes in the git-ignored `personal_vault/`, which uses the same layer layout; `08_exports/public_starter/onboarding-step-by-step.md` is the first-run guide from the demo to a personal vault. Add people, projects, talks and deeper reading only after the first result has been reviewed. A repeated new class such as email, external surveyed papers, peer-review assignments, budget, compute or dataset access that needs its own lifecycle goes through the [extension ladder](governance-guide.en.md#extension-ladder), `05_workflows/research_management/asset-type-extension-workflow.md` and `09_templates/data_contracts/researchos-extension-contract-v1.md` before any directory, template or script is added.

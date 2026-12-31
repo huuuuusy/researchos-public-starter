@@ -26,7 +26,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import ros  # noqa: E402
 from researchos_adapters import context_pack  # noqa: E402
-from researchos_adapters import dispatch  # noqa: E402
 from researchos_adapters.dispatch import RUN_LOG  # noqa: E402
 from researchos_adapters.markdown_repo import build_snapshot  # noqa: E402
 from researchos_kernel.boundary import run_boundary  # noqa: E402
@@ -36,10 +35,6 @@ from researchos_kernel.context_receipt import normalize_context_receipt  # noqa:
 
 TODAY = date(2026, 9, 20)
 
-
-def dispatchable(ctx, provider_id: str):
-    """The adapter `ros run` would dispatch ``provider:<id>`` to under ``ctx``, or None."""
-    return dispatch.provider_for(ctx.config, ctx.runtime_scope, provider_id)
 
 PORTFOLIO = """---
 title: Portfolio
@@ -322,34 +317,10 @@ class RosKernelTest(unittest.TestCase):
                              "--target", "commitment:alpha")["candidates"][0]
         return self.ros("admit", candidate)
 
-    def fake_provider(self, output: str = "", ok: bool = True):
-        from unittest import mock
-        from researchos_adapters.provider_adapter import ProviderExecution
-        seen = []
-
-        class Fake:
-            def execute(self, request):
-                seen.append(request)
-                return ProviderExecution("fake", ok, 0 if ok else 1, 0.1, output, "" if ok else "fake_failed")
-        return mock.patch.object(dispatch, "provider_for", lambda config, runtime_scope, provider_id: Fake()), seen
-
     def repository_files(self) -> dict:
         runtime = ("06_active_context/work_state/", ".researchos/", "draft.md", "answer.md")
         return {str(p.relative_to(self.tmp)): p.read_bytes() for p in self.tmp.rglob("*.md")
                 if p.is_file() and not str(p.relative_to(self.tmp)).startswith(runtime)}
-
-    def local_codex(self, output: str = "", ok: bool = True):
-        """Stand in for the CLI binary and capture how it would have been launched."""
-        from unittest import mock
-        seen = {}
-
-        def run(self, args, timeout=90, input_text=None, env=None):
-            seen.update({"args": list(args), "env": dict(env or {}), "prompt": input_text or "", "cwd": str(self.root)})
-            return {"ok": ok, "returncode": 0 if ok else 1, "seconds": 0.1, "stdout": output}
-        return mock.patch.multiple(
-            "researchos_adapters.provider_adapter",
-            resolve_codex_executable=lambda *a, **k: Path("/nonexistent/codex")), mock.patch(
-            "researchos_adapters.command_runner.CommandRunner.run", run), seen
 
     def propose_beta(self) -> str:
         draft = self.tmp / "draft.md"
@@ -699,8 +670,7 @@ class RosKernelTest(unittest.TestCase):
         self.ros("admit", "--confirm", judgment_id, answer="y")
 
     FROZEN_DISPATCH = ("researchos_adapters.dispatch", "researchos_adapters.provider_registry",
-                       "researchos_adapters.run_state", "researchos_adapters.claude_code_adapter",
-                       "researchos_server.codex_runner")
+                       "researchos_adapters.run_state")
 
     def test_ordinary_commands_run_with_the_frozen_dispatch_chain_removed(self) -> None:
         # S3a fence (12-13): only `ros run` / `ros collect` may load the frozen dispatch chain. The child
@@ -2004,7 +1974,6 @@ class RosKernelTest(unittest.TestCase):
         self.assertIn("[!judgment] j-beta-next", card.read_text(encoding="utf-8"))
         self.assertTrue(self.ros("today")["relayed_unconfirmed"], "a relayed yes is written and still waits for the researcher")
         for provider in ("codex", "claude_code"):
-            self.assertIsNone(dispatchable(ros.Context(self.tmp, TODAY, ""), provider), "declaring it does not turn it on")
             self.assertIn("copy_packet", self.refusal("run", "judgment", "--target", "commitment:alpha", "--executor", f"provider:{provider}"))
 
     def test_a_personal_vault_reviews_a_changed_source_like_the_private_installation(self) -> None:
@@ -2640,139 +2609,37 @@ class RosKernelTest(unittest.TestCase):
         self.assertTrue(closed["note"])
 
     # executors (CR-3 / CR-9 / CA-2 / CA-2b) ------------------------------------------------------
-    def test_cr3_a_real_backend_dispatches_only_when_declared_and_only_inside_the_launch_boundary(self) -> None:
-        ctx = ros.Context(self.tmp, TODAY, "")
-        self.assertIsNone(dispatchable(ctx, "codex"), "没有声明就不可派发：派发会把上下文送出去，默认不做")
-        for value in (False, "false", "true", 1, None):
-            self.edit_config(providers={"codex": {"dispatchable": value}})
-            self.assertIsNone(dispatchable(ros.Context(self.tmp, TODAY, ""), "codex"))
-        self.edit_config(providers={"codex": {"dispatchable": True, "reasoning": "low"}})
-        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
-        self.assertIsNotNone(dispatchable(ros.Context(self.tmp, TODAY, ""), "codex"))
-        self.assertIsNone(dispatchable(ros.Context(self.tmp, TODAY, ""), "other"), "只有本版带的参考适配器")
-        public = ros.Context(self.tmp, TODAY, "")
-        public.runtime_scope = "public_starter"
-        self.assertIsNone(dispatchable(public, "codex"), "公开版只抄不发")
+    def test_provider_refused_without_writes(self):
         self.ros("today")
-        draft = self.RUN_DRAFT.format(id="local", pin=pin)
-        output = "\n".join(json.dumps(event) for event in [
-            {"type": "thread.started", "thread_id": "fixture-thread"},
-            {"type": "item.completed", "item": {"type": "command_execution", "aggregated_output": draft}},
-            {"type": "item.completed", "item": {"type": "agent_message", "text": "Inspecting the evidence."}},
-            {"type": "item.completed", "item": {"type": "agent_message", "text": draft}},
-            {"type": "turn.completed", "usage": {"input_tokens": 10, "output_tokens": 20}},
-        ])
-        before = self.repository_files()
-        resolve, runner, seen = self.local_codex(output)
-        with resolve, runner:
-            run = self.ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:codex")
-        self.assertTrue(run["candidates"], "回来的草稿走的还是候选那条路，不直接写入")
-        self.assertEqual(len(run["candidates"]), 1, "工具输出与中间消息不能被重复提案")
-        self.assertEqual(self.repository_files(), before, "收回结果不等于准入")
-        self.assertNotIn("j-local", self.boundary().snapshot.judgments)
-        self.ros("admit", run["candidates"][0])
-        self.assertIn("j-local", self.boundary().snapshot.judgments, "测试夹具显式确认后才写入")
-        profile = " ".join(seen["args"])
-        self.assertIn('default_permissions="researchos-runner-v1"', profile)
-        self.assertIn("network={enabled=false}", profile, "断网")
-        self.assertIn('":root"="deny"', profile)
-        self.assertIn(f'"{seen["cwd"]}"="read"', profile, "仅允许空临时工作目录")
-        self.assertNotIn(f'"{os.path.realpath(self.tmp)}"="read"', profile, "不能绕过上下文筛选去读仓库")
-        self.assertNotIn(f'"{ROOT.resolve()}"="read"', profile, "安装根也不能成为旁路")
-
-        self.assertFalse(Path(seen["cwd"]).exists(), "完成后清除临时目录")
-        self.assertIn(".aws", profile, "凭据目录明确 deny")
-        self.assertIn("--ignore-user-config", seen["args"])
-        self.assertNotIn(str(Path.home() / ".codex"), seen["env"].get("CODEX_HOME", ""), "用一次性的私有 home")
-        self.assertIn("alpha", seen["prompt"], "执行者只拿到上下文构建器交付的材料")
-
-    def test_cr3_claude_code_backend_dispatches_inside_the_same_boundary_answer_only(self) -> None:
-        """The second local reference adapter: declared the same way, bounded the same way, answers only."""
-        from unittest import mock
-        self.edit_config(providers={"claude_code": {"dispatchable": True, "reasoning": "low"}})
-        self.assertIsNotNone(dispatchable(ros.Context(self.tmp, TODAY, ""), "claude_code"))
-        public = ros.Context(self.tmp, TODAY, "")
-        public.runtime_scope = "public_starter"
-        self.assertIsNone(dispatchable(public, "claude_code"), "公开版只抄不发")
-        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
-        self.ros("today")
-        draft = self.RUN_DRAFT.format(id="claude", pin=pin)
-        output = json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": draft,
-                             "session_id": "fixture", "num_turns": 1})
-        seen = {}
-
-        def run(runner, args, timeout=90, input_text=None, env=None):
-            seen.update({"args": list(args), "env": dict(env or {}), "prompt": input_text or "", "cwd": str(runner.root)})
-            return {"ok": True, "returncode": 0, "seconds": 0.1, "stdout": output}
-        before = self.repository_files()
-        with mock.patch("researchos_adapters.claude_code_adapter.resolve_claude_executable", lambda *a, **k: Path("/nonexistent/claude")), \
-                mock.patch("researchos_adapters.command_runner.CommandRunner.run", run), \
-                mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "secret"}):
-            run_result = self.ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:claude_code")
-        self.assertEqual(len(run_result["candidates"]), 1, "回来的草稿走候选那条路，不直接写入")
-        self.assertEqual(self.repository_files(), before, "收回结果不等于准入")
-        self.assertNotIn("j-claude", self.boundary().snapshot.judgments)
-        self.ros("admit", run_result["candidates"][0])
-        self.assertIn("j-claude", self.boundary().snapshot.judgments, "显式确认后才写入")
-        self.assertIn("--restricted", seen["args"], "不读用户、项目与本地设置文件，因而不加载其中的 hooks 与插件")
-        self.assertNotIn("--bare", seen["args"], "--bare 只认 API key，订阅登录会被当成未登录")
-        self.assertEqual("", seen["args"][seen["args"].index("--tools") + 1], "不开任何工具：上下文已在提示里")
-        self.assertIn("--strict-mcp-config", seen["args"])
-        self.assertNotEqual(os.path.realpath(self.tmp), os.path.realpath(seen["cwd"]), "不能绕过上下文筛选去读仓库")
-        self.assertNotEqual(str(ROOT.resolve()), seen["cwd"], "安装根也不能成为旁路")
-        self.assertNotEqual(str(Path.home() / ".claude"), seen["env"].get("CLAUDE_CONFIG_DIR"), "私有配置目录，不是用户自己的")
-        self.assertNotIn("ANTHROPIC_API_KEY", seen["env"], "不转发任何 API key；登录是研究者自己的")
-        self.assertIn("Occlusion results do not transfer yet", seen["prompt"] + output)
-
-    def test_cr3_cli_without_a_final_judgment_never_proposes_tool_output(self) -> None:
-        self.edit_config(providers={"codex": {"dispatchable": True}})
-        self.ros("today")
-        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
-        draft = self.RUN_DRAFT.format(id="not-an-answer", pin=pin)
-        tool_output = json.dumps({"type": "item.completed", "item": {
-            "type": "command_execution", "aggregated_output": draft}})
-        withdrawn = "\n".join(json.dumps({"type": "agent_message", "text": text}) for text in
-                              (draft, "Withdraw the earlier draft; there is not enough evidence."))
-        outputs = [draft, tool_output, "not json\n[]\nnull\n42\n", withdrawn,
-                   tool_output + "\n" + json.dumps({"type": "agent_message", "text": "No judgment."})]
-        for output in outputs:
-            with self.subTest(output=output):
-                resolve, runner, _ = self.local_codex(output)
-                with resolve, runner:
-                    run = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha",
-                                              "--executor", "provider:codex", expect=1)[1])
-                self.assertEqual((run["result"], run["candidates"]), ("invalid", []))
-                self.assertIn(run["run_id"], self.ledger().unresolved_runs(""))
-        self.assertFalse(self.ledger().candidates())
-
-    def test_cr3_cli_timeout_and_interruption_record_unknown_effects(self) -> None:
-        from unittest import mock
-        from researchos_adapters.run_state import run_state_ledger
-        self.edit_config(providers={"codex": {"dispatchable": True}})
-        self.edit_config(run_timeout=123)
-        self.ros("today")
-        for effect, expected_error in ((subprocess.TimeoutExpired("fixture-codex", 1), "runner_execution_failed"),
-                                       (KeyboardInterrupt(), "provider_interrupted")):
-            with self.subTest(error=expected_error), mock.patch(
-                    "researchos_adapters.provider_adapter.resolve_codex_executable", return_value=Path("/nonexistent/codex")), \
-                    mock.patch("researchos_adapters.command_runner.subprocess.run", side_effect=effect) as launched:
-                failed = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha",
-                                             "--executor", "provider:codex", expect=1)[1])
-                self.assertEqual(launched.call_args.kwargs["timeout"], 123)
-            self.assertEqual((failed["error"], failed["lifecycle"]["side_effects"]), (expected_error, "unknown"))
-            ledger = run_state_ledger(self.tmp / RUN_LOG, "private")
-            self.assertFalse(ledger.recovery(failed["run_id"])["retry_allowed"])
-            self.assertIn(failed["run_id"], self.ledger().unresolved_runs(""))
+        def snapshot():
+            return {p: p.read_bytes() for p in self.tmp.rglob("*") if p.is_file()}
+        before = snapshot()
+        for executor in ("provider:codex", "provider:claude_code", "provider:other"):
+            self.assertIn("copy_packet", self.refusal("run", "judgment", "--target", "commitment:alpha",
+                                                      "--executor", executor))
+        self.assertEqual(before, snapshot())
 
     def test_cc11_provider_unknown_can_be_explicitly_closed_without_fabricating_a_result(self) -> None:
         from researchos_adapters.run_state import run_state_ledger
         self.ros("today")
         before = self.repository_files()
-        for ok in (False, True):
-            patch, _ = self.fake_provider("No usable judgment.", ok=ok)
-            with patch:
-                run = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha",
-                                          "--executor", "provider:fake", expect=1)[1])
+        from researchos_adapters.dispatch import run_record
+        for result in ("submitted", "failed", "invalid"):
+            rid = "ros-run-" + result
+            run = {"run_id": rid}
+            ledger = run_state_ledger(self.tmp / RUN_LOG, "private")
+            ledger.reserve(run_record(rid, "submitted", "task:legacy"))
+            history = self.ledger()
+            with history.lock():
+                decision = history.decision("compose", detail={
+                    "action": "run_dispatched", "executor": "provider:claude_code", "run_id": rid,
+                    "target": "commitment:alpha", "task": "judgment", "task_id": "task:legacy"})
+                if result != "submitted":
+                    ledger.claim_dispatch(rid)
+                    ledger.observe(run_record(rid, "completed" if result == "invalid" else "failed",
+                                              "task:legacy", side_effects="unknown"))
+                    history.attempt(decision["id"], result, [], detail={
+                        "run_id": rid, "side_effects": "unknown", "retryable": False})
             self.assertIn(run["run_id"], self.ledger().unresolved_runs(""))
             self.assertIn("needs --reason", self.refusal("collect", run["run_id"], "--abandon"))
             # A local file cannot replace a provider response or impersonate its provenance.
@@ -2786,114 +2653,6 @@ class RosKernelTest(unittest.TestCase):
         self.assertFalse(self.ledger().candidates())
         self.assertEqual(before, self.repository_files())
         self.assertIn("no run", self.refusal("collect", "foreign-run", "--abandon", "--reason", "not ours"))
-
-    def test_cr3_a_boundary_that_cannot_be_built_launches_nothing(self) -> None:
-        from unittest import mock
-        from researchos_adapters.runner_permissions import RunnerPermissionError
-        self.edit_config(providers={"codex": {"dispatchable": True}})
-        self.ros("today")
-        def refuse(**kwargs):
-            raise RunnerPermissionError("cannot verify")
-        with mock.patch("researchos_adapters.runner_permissions.runner_launch_permissions", refuse):
-            failed = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:codex", expect=1)[1])
-        self.assertEqual(failed["error"], "runner_boundary_unavailable")
-        self.assertEqual(failed["lifecycle"]["side_effects"], "none", "边界建不起来就没发出去，可以重试")
-        self.assertEqual(self.ledger().unresolved_runs(""), [],
-                         "什么都没发生：不是运行观测未知")
-
-    def test_cr3_fake_provider_and_scripted_session_agent_share_one_protocol(self) -> None:
-        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
-        self.ros("today")
-        before = self.repository_files()
-        # The scripted session Agent: context out, drafts in, through ros.
-        pack = self.ros("context", "commitment:alpha")["pack"]
-        draft = self.tmp / "draft.md"
-        draft.write_text(self.RUN_DRAFT.format(id="agent", pin=pin), encoding="utf-8")
-        by_agent = self.ros("propose", "judgment", "--file", str(draft), "--target", "commitment:alpha")["candidates"]
-        # The fake provider: the same context builder, the same candidate path.
-        patch, seen = self.fake_provider(self.RUN_DRAFT.format(id="provider", pin=pin))
-        with patch:
-            run = self.ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:fake")
-        from researchos_adapters.provider_adapter import ExecutionRequest
-        self.assertIsInstance(seen[0], ExecutionRequest)
-        self.assertIsNone(seen[0].extension, "中立请求不携带任何后端私有字段")
-        self.assertIn(pack.split("\n", 1)[0], seen[0].prompt, "执行者只从同一个上下文构建器取材料")
-        candidates = self.ledger().candidates()
-        agent, provider = candidates[by_agent[0]], candidates[run["candidates"][0]]
-        self.assertEqual(set(agent["envelope"]), set(provider["envelope"]), "同一种候选")
-        self.assertEqual((agent["payload"]["executor"], provider["payload"]["executor"]), ("session_agent", "provider:fake"))
-        self.assertEqual(provider["payload"]["run_id"], run["run_id"])
-        for row in (agent, provider):
-            self.assertEqual(row["payload"]["admission_state"]["decision_state"], "proposed", "只是候选，未准入")
-        self.assertEqual(self.repository_files(), before, "越权写入为 0：没有一张卡片被改动")
-        # Five axes: completed run, writeback result, proposed admission -> review; the session stays open.
-        self.assertEqual(run["lifecycle"]["derived"]["state"], "result_ready")
-        self.assertEqual(run["lifecycle"]["derived"]["primary_action"], "open_review")
-        from researchos_adapters.run_state import run_state_ledger
-        record = run_state_ledger(self.tmp / RUN_LOG, "private").reconcile(client_request_id=run["run_id"])
-        self.assertEqual((record["run_state"], record["side_effects"]), ("completed", "unknown"),
-                         "返回了结果不等于证实没有别的影响")
-        attempts = [r["payload"] for r in self.ledger().trajectory() if r.get("kind") == "attempt"
-                    and run["candidates"][0] in r["payload"].get("output_ids", [])]
-        self.assertEqual(len(attempts), 1, "一次运行一条 attempt，挂在它的派发决定下")
-        self.assertTrue(attempts[0]["decision_id"])
-        self.assertEqual(ros._session_state(ros.Context(self.tmp, TODAY, ""), self.ros("today")["session_id"]), "open",
-                         "运行完成不结束会话")
-
-    def test_ca2_failed_or_unparseable_run_is_stated_as_it_is_and_never_resent(self) -> None:
-        self.ros("today")
-        patch, _ = self.fake_provider(ok=False)
-        with patch:
-            failed = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:fake", expect=1)[1])
-        self.assertEqual(failed["error"], "fake_failed")
-        self.assertEqual(failed["lifecycle"]["derived"]["state"], "failed_needs_impact_check",
-                         "失败且影响未知：先核对影响")
-        from researchos_adapters.run_state import run_state_ledger
-        ledger = run_state_ledger(self.tmp / RUN_LOG, "private")
-        recovery = ledger.recovery(failed["run_id"])
-        self.assertEqual((recovery["action"], recovery["retry_allowed"]), ("check_effects", False))
-        self.assertFalse(ledger.claim_dispatch(failed["run_id"]), "unknown 只核对不重发")
-        patch, _ = self.fake_provider("I think the method is fine.")
-        with patch:
-            invalid = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:fake", expect=1)[1])
-        self.assertEqual((invalid["result"], invalid["candidates"]), ("invalid", []), "读不出判断块：结果无效，照实说")
-        self.assertEqual(invalid["lifecycle"]["derived"]["state"], "failed_needs_impact_check")
-        # One good block and one bad one: all or none, never a half-recorded result.
-        pin = self.boundary().snapshot.resolve("01_knowledge/projects/alpha.md")[1][:8]
-        mixed = self.RUN_DRAFT.format(id="good", pin=pin) + "\n" + self.RUN_DRAFT.format(id="bad", pin=pin).replace(
-            "01_knowledge/projects/alpha.md", "01_knowledge/nowhere.md")
-        before = set(self.ledger().candidates())
-        patch, _ = self.fake_provider(mixed)
-        with patch:
-            half = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:fake", expect=1)[1])
-        self.assertEqual(half["result"], "invalid")
-        self.assertEqual(set(self.ledger().candidates()), before, "无效结果不留下可准入的候选")
-
-    def test_ca2_nothing_launched_is_retryable_and_undispatchable_records_nothing(self) -> None:
-        self.ros("today")
-        before = len(self.ledger().trajectory())
-        self.assertIn("not dispatchable", self.refusal("run", "judgment", "--target", "commitment:alpha",
-                                                       "--executor", "provider:codex"))
-        self.assertEqual(len(self.ledger().trajectory()), before, "派不出去：不记外发、不留运行、不留孤立决定")
-        from unittest import mock
-        from researchos_adapters.provider_adapter import ProviderExecution
-
-        class Missing:
-            def execute(self, request):
-                return ProviderExecution("codex", False, "unavailable", 0.0, "", "codex_cli_missing")
-        with mock.patch.object(dispatch, "provider_for", lambda config, scope, pid: Missing()):
-            missing = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:codex", expect=1)[1])
-        self.assertEqual(missing["lifecycle"]["derived"]["state"], "failed_retryable", "启动前就失败：什么都没发出，可重试")
-        from researchos_adapters.run_state import run_state_ledger
-        self.assertTrue(run_state_ledger(self.tmp / RUN_LOG, "private").recovery(missing["run_id"])["retry_allowed"])
-
-        class Crashing:
-            def execute(self, request):
-                raise RuntimeError("backend exploded")
-        with mock.patch.object(dispatch, "provider_for", lambda config, scope, pid: Crashing()):
-            crashed = json.loads(self.run_ros("run", "judgment", "--target", "commitment:alpha", "--executor", "provider:x", expect=1)[1])
-        self.assertEqual(crashed["lifecycle"]["derived"]["state"], "failed_needs_impact_check",
-                         "后端异常也落成失败，不会永远停在 running")
 
     def test_an_answer_without_versions_is_checked_against_what_was_sent(self) -> None:
         ref, answer = "01_knowledge/projects/alpha.md", self.tmp / "answer.md"
@@ -2979,6 +2738,16 @@ class RosKernelTest(unittest.TestCase):
         answer.write_text("not a judgment", encoding="utf-8")
         unreadable = json.loads(self.run_ros("collect", sent["run_id"], "--file", str(answer), expect=1)[1])
         self.assertEqual(unreadable["lifecycle"]["run"], "running", "读不出的回答不终结运行，可再交一次")
+        # Validate the whole batch before recording even the first candidate.
+        good = self.RUN_DRAFT.format(id="good", pin=pin)
+        bad = self.RUN_DRAFT.format(id="bad", pin=pin).replace("01_knowledge/projects/alpha.md", "01_knowledge/missing.md")
+        answer.write_text(good + "\n" + bad, encoding="utf-8")
+        before = self.ledger().candidates()
+        mixed = json.loads(self.run_ros("collect", sent["run_id"], "--file", str(answer), expect=1)[1])
+        self.assertEqual(mixed["result"], "invalid")
+        self.assertIn("basis cannot be resolved", mixed["problem"])
+        self.assertEqual(self.ledger().candidates(), before)
+        self.assertIn(sent["run_id"], self.ledger().open_runs())
         closed = self.ros("close")
         self.assertIn(sent["run_id"], closed["open_runs"], "会话结束不结束运行，收尾时列出仍在追踪的运行")
         answer.write_text(self.RUN_DRAFT.format(id="copied", pin=pin), encoding="utf-8")
@@ -7534,7 +7303,7 @@ class ReaderBoundaryTest(RosKernelTest):
         self.assertTrue(self.delivered(CODEX_THREAD_ID="x"), "原来允许的照旧")
         self.assertNotIn("Run the occlusion comparison", self.run_ros("context", "commitment:alpha")[1])
         ctx = ros.Context(self.tmp, TODAY, "")
-        self.assertEqual((ctx.runtime_scope, dispatchable(ctx, "codex")), ("public_starter", None))
+        self.assertEqual(ctx.runtime_scope, "public_starter")
         for name in self.access_items():
             self.confirm_access(name)
         self.assertEqual(self.access_items(), [])
@@ -7542,7 +7311,7 @@ class ReaderBoundaryTest(RosKernelTest):
         self.assertIn("Run the occlusion comparison", self.run_ros("context", "commitment:alpha")[1])
         ctx = ros.Context(self.tmp, TODAY, "")
         self.assertEqual(ctx.runtime_scope, "private")
-        self.assertIsNotNone(dispatchable(ctx, "codex"))
+        self.assertIn("codex", ctx.config.get("providers", {}))
 
     def test_a_recipient_taken_away_goes_at_once_and_one_added_waits(self) -> None:
         def reads() -> tuple:  # the one that was named before asks first, when nothing has been recorded about the change
@@ -7599,7 +7368,7 @@ class ReaderBoundaryTest(RosKernelTest):
             self.assertNotIn("Run the occlusion comparison", pack)
             self.assertEqual(self.access_items(), ["portfolio-fields", "providers"])
         ctx = ros.Context(self.tmp, TODAY, "")
-        self.assertEqual((dispatchable(ctx, "codex"), dispatchable(ctx, "claude_code")), (None, None))
+        self.assertFalse(ctx.config.get("providers"))
         for name in ("portfolio-fields", "providers"):
             self.confirm_access(name)
         self.assertEqual(self.access_items(), [])
@@ -7607,8 +7376,8 @@ class ReaderBoundaryTest(RosKernelTest):
         self.assertIn("Run the occlusion comparison", pack)
         self.assertNotIn("Does method A transfer under occlusion?", pack)
         ctx = ros.Context(self.tmp, TODAY, "")
-        self.assertIsNone(dispatchable(ctx, "codex"))
-        self.assertIsNotNone(dispatchable(ctx, "claude_code"))
+        self.assertNotIn("codex", ctx.config.get("providers", {}))
+        self.assertIn("claude_code", ctx.config.get("providers", {}))
 
     def test_a_ledger_from_before_this_check_starts_from_what_it_finds(self) -> None:
         self.orchard("internal")

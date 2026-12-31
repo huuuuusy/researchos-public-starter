@@ -40,18 +40,13 @@ EXEMPT = {
     "researchos_adapters/context_pack.py": "covered by test_ros_kernel.py (`ros context` and `ros run`)",
     "researchos_adapters/dispatch.py": "covered by test_provider_registry.py and test_ros_kernel.py (`ros run`)",
     "researchos_adapters/markdown_repo.py": "covered by test_ros_kernel.py and test_scope_axis.py",
-    "researchos_adapters/provider_config.py": "covered by test_public_codex_runner_boundary.py and test_provider_registry.py",
+    "researchos_adapters/provider_config.py": "covered by test_provider_adapter.py and test_provider_registry.py",
     "researchos_adapters/reader_view.py": "covered by test_ros_kernel.py (what an agent or a pipe is shown)",
-    "researchos_adapters/runner_authority.py": "covered by test_policy_gateway.py",
-    "researchos_adapters/runner_permissions.py": "covered by test_codex_runner_usage.py and test_ros_kernel.py",
     "researchos_adapters/time_map.py": "covered by test_ros_kernel.py (`ros map`)",
     "researchos_adapters/work_session_result.py": "no direct test; the private edition exercises it in test_composition_result_recovery.py",
     "researchos_adapters/writeback.py": "covered by test_ros_kernel.py (`ros admit` and `ros close`)",
     "researchos_server/auto_update_runner.py": "covered by test_evolution_control.py and test_maintenance_composition.py",
-    "researchos_server/codex_runner.py": "covered by test_codex_runner_usage.py",
     "researchos_server/evolution_planner.py": "covered by test_evolution_control.py",
-    "researchos_server/runner_prompt_policy.py": "no direct test; read by codex_runner.py and covered only through test_codex_runner_usage.py",
-    "researchos_server/runtime_retention.py": "no direct test; log retention behind the runner",
 }
 
 

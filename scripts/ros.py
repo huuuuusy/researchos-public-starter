@@ -14,7 +14,7 @@
     ros receipt <closure receipt id>  look up one episode closure receipt
     ros answer <question> satisfied|unsatisfied|narrow|cancel --reason R|defer --until D|--trigger E
     ros decide <requirement> defer --until YYYY-MM-DD | cancel --reason R | reopen | confirm   (several ids: confirm)
-    ros run judgment --target T --executor provider:<id>|copy_packet [--instruction I] [--session <id>]
+    ros run judgment --target T --executor copy_packet [--instruction I] [--session <id>]
     ros collect <run> --file <answer> | --abandon --reason R
     ros state <commitment>           Q E J B N of one commitment
     ros state --cards paper|project|person|talk   what the cards of one kind say about themselves
@@ -84,7 +84,7 @@ class Context:
         self.config = load_config(root)
         self.lang = language(lang or self.config.get("language", "zh-CN"))
         self.config["language"] = self.lang
-        # Fail closed (Soul §5): "private" admits and dispatches, "personal_vault" admits and never calls a model;
+        # Fail closed (Soul §5): "private" admits and creates packets, "personal_vault" admits and never calls a model;
         # a missing, misspelled or other scope runs as the copy-only public starter.
         self.ledger = ledger_for(root, self.config)
         self.config = access.within(self.config, self.ledger.accepted_access())  # what was opened by hand waits for her
@@ -781,7 +781,7 @@ def cmd_propose(ctx: Context, args) -> int:
     if not args.file:
         raise SystemExit("propose judgment needs --file")
     if args.executor not in PROPOSE_EXECUTORS:
-        raise SystemExit("a provider or copy-packet result enters through `ros run` / `ros collect`, not propose")
+        raise SystemExit("a copy-packet result enters through `ros run` / `ros collect`, not propose")
     created = _propose_judgments(ctx, Path(args.file).read_text(encoding="utf-8"), args.file, args.target,
                                  executor=args.executor,
                                  session_id=_session_for(ctx, args.target, args.session or "", required=False))
@@ -1923,31 +1923,21 @@ def _session_state(ctx: Context, session_id: str) -> str:
 
 
 def cmd_run(ctx: Context, args) -> int:
-    """Hand one bounded task to a provider or a copy packet. The executor receives context only via
-    the context builder, its output enters only as candidates, and every step lands on the Run and
-    Observation axes of the one run-state owner (Kernel §2.1). Nothing is admitted here."""
-    from researchos_adapters.provider_adapter import ExecutionRequest, ProviderAdapterError, parse_executor_ref
-    from researchos_adapters.dispatch import launched_nothing, provider_for, run_ledger, run_lifecycle, run_record  # frozen: only run/collect load it (S3a)
-    try:
-        kind, provider_id = parse_executor_ref(args.executor)
-    except ProviderAdapterError:
-        raise SystemExit("--executor must be provider:<id> or copy_packet")
-    if kind not in {"provider", "copy_packet"}:
-        raise SystemExit("the session Agent runs `ros context` and `ros propose` itself; `ros run` is for provider:<id> or copy_packet")
-    if kind == "provider" and ctx.runtime_scope != "private":
+    """Create a local packet. Legacy provider records remain readable by collect."""
+    from researchos_adapters.dispatch import run_ledger, run_lifecycle, run_record
+    if args.executor == "session_agent":
+        raise SystemExit("the session Agent runs ros context and ros propose itself")
+    if args.executor != "copy_packet":
         raise SystemExit(t(ctx.lang, "run.copy_only"))
     session = _session_for(ctx, args.target, args.session)  # run_requires_session
     if exhausted(*_session_account(ctx, session)):
         raise SystemExit(t(ctx.lang, "budget.stopped", session=session))  # CC-10: a stopped episode dispatches nothing
-    adapter = provider_for(ctx.config, ctx.runtime_scope, provider_id) if kind == "provider" else None
-    if kind == "provider" and adapter is None:
-        raise SystemExit(f"provider:{provider_id} is not dispatchable from ros in this version")
     run_id = f"ros-run-{uuid.uuid4().hex[:12]}"
     task_id = "task:" + hashlib.sha256(f"ros-run:{args.task}:{args.target}".encode("utf-8")).hexdigest()
     # A copy packet is a local file; where it goes next is unknown, so its egress stays unknown (Soul §4).
-    service = args.executor if kind == "provider" else ""
+    service = ""
     reader = Reader(ctx.boundary(), ctx.lang, whole=False, service=service)
-    context = build_context_pack(ctx.boundary(), ctx.ledger, ctx.root, ctx.config, ctx.runtime_scope, args.target, service=service, service_source="executor" if service else "none",
+    context = build_context_pack(ctx.boundary(), ctx.ledger, ctx.root, ctx.config, ctx.runtime_scope, args.target, service=service, service_source="none",
                                  surface=f"cli:ros run {args.executor}", delivery=f"ros_run:{args.executor}",
                                  destination=args.executor, run_id=run_id, task_id=task_id, episode_id=session, masked=reader.scrub)
     prompt = t(ctx.lang, "run.prompt", target=args.target, instruction=args.instruction or t(ctx.lang, "run.default")) \
@@ -1959,42 +1949,16 @@ def cmd_run(ctx: Context, args) -> int:
         decision = ctx.ledger.decision("compose", read_set=context["delivered"], episode_id=session, detail={
             "action": "run_dispatched", "task": args.task, "target": args.target, "executor": args.executor,
             "run_id": run_id, "task_id": task_id, "context_receipt_id": context["receipt_id"], "sent": context["sent"]})
-    if kind == "copy_packet":
-        packet = ctx.runtime_dir / "packets" / f"{run_id}.md"
-        atomic_write_text(packet, prompt)
-        if ledger is not None:
-            ledger.claim_dispatch(run_id)  # the packet has left this process: running, effects unknown
-        data = {"run_id": run_id, "executor": args.executor, "packet": str(packet), "next": f"ros collect {run_id}",
-                "lifecycle": run_lifecycle("open", "running", "delivery_unknown", "none", "unproposed", "unknown")}
-        return emit(args, data, t(ctx.lang, "run.packet", path=packet, run=run_id) + excluded_notes(ctx.lang, [row for row in context["excluded"] if reader.ref(row["ref"])]))
-    if ledger is not None and not ledger.claim_dispatch(run_id):
-        raise SystemExit(f"{run_id} was already dispatched; it is reconciled, never sent twice")
-    try:
-        execution = adapter.execute(ExecutionRequest(
-            prompt=prompt, timeout=int(ctx.config.get("run_timeout", 600)), work_session_id=session, run_id=run_id))
-        error = "" if execution.ok else (execution.error_type or "provider_failed")
-    except ProviderAdapterError as exc:
-        error = exc.code
-    except KeyboardInterrupt:
-        error = "provider_interrupted"  # launched work may have happened; never silently retry it
-    except Exception as exc:  # noqa: BLE001 - any backend failure is recorded, never left running
-        error = f"provider_exception:{type(exc).__name__}"
-    if error:
-        # A failure before launch sent nothing and may be retried; otherwise what the backend did is unknown.
-        effects = "none" if launched_nothing(error) else "unknown"
-        if ledger is not None:
-            ledger.observe(run_record(run_id, "failed", task_id, side_effects=effects))
-        with ctx.ledger.lock():
-            ctx.ledger.attempt(decision["id"], "failed", [], detail={"executor": args.executor, "run_id": run_id,
-                                                                   "error": error, "side_effects": effects})
-        data = {"run_id": run_id, "executor": args.executor, "error": error,
-                "lifecycle": run_lifecycle("open", "failed", "fresh", "none", "unproposed", effects)}
-        emit(args, data, t(ctx.lang, "run.failed", run=run_id, error=error))
-        return 1
-    return _finish_run(ctx, args, run_id, execution.stdout, decision, ledger, final_if_invalid=True)
+    packet = ctx.runtime_dir / "packets" / f"{run_id}.md"
+    atomic_write_text(packet, prompt)
+    if ledger is not None:
+        ledger.claim_dispatch(run_id)  # the packet has left this process: running, effects unknown
+    data = {"run_id": run_id, "executor": args.executor, "packet": str(packet), "next": f"ros collect {run_id}",
+            "lifecycle": run_lifecycle("open", "running", "delivery_unknown", "none", "unproposed", "unknown")}
+    return emit(args, data, t(ctx.lang, "run.packet", path=packet, run=run_id) + excluded_notes(ctx.lang, [row for row in context["excluded"] if reader.ref(row["ref"])]))
 
 
-def _finish_run(ctx: Context, args, run_id: str, output: str, decision: dict, ledger, *, final_if_invalid: bool) -> int:
+def _finish_run(ctx: Context, args, run_id: str, output: str, decision: dict, ledger) -> int:
     """A returned output is a result, not a change: judgment drafts become candidates through the same
     path as the session Agent's, all or none; anything else is an invalid result, recorded as such."""
     from researchos_adapters.dispatch import run_lifecycle, run_record
@@ -2006,7 +1970,7 @@ def _finish_run(ctx: Context, args, run_id: str, output: str, decision: dict, le
         result, problem = "writeback", ""
     except SystemExit as exc:
         created, result, problem = [], "invalid", str(exc)
-    final = bool(created) or final_if_invalid
+    final = bool(created)
     if ledger is not None and final:
         # Returned is not harmless: what the executor did besides answering is not ours to certify.
         ledger.observe(run_record(run_id, "completed", task_id, side_effects="unknown"))
@@ -2054,7 +2018,7 @@ def cmd_collect(ctx: Context, args) -> int:
         if not args.reason:
             raise SystemExit("--abandon needs --reason: the record must say why no answer will come")
         return _abandon_run(ctx, args, decision, ledger)
-    return _finish_run(ctx, args, args.run_id, Path(args.file).read_text(encoding="utf-8"), decision, ledger, final_if_invalid=False)
+    return _finish_run(ctx, args, args.run_id, Path(args.file).read_text(encoding="utf-8"), decision, ledger)
 
 
 def _abandon_run(ctx: Context, args, decision: dict, ledger) -> int:
@@ -2126,7 +2090,7 @@ def main(argv=None) -> int:
     p = command("run")
     p.add_argument("task", choices=["judgment"])
     p.add_argument("--target", required=True)
-    p.add_argument("--executor", required=True, help="provider:<id> or copy_packet")
+    p.add_argument("--executor", required=True, help="copy_packet")
     p.add_argument("--instruction", default="", help="what the executor should examine")
     p.add_argument("--session", default="", help="the open session this run belongs to")
     p = command("collect")

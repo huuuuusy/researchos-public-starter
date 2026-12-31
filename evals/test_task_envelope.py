@@ -289,14 +289,14 @@ class TaskEnvelopeContractTest(unittest.TestCase):
     def test_server_canonical_digests_are_the_kernel_digest(self) -> None:
         # Envelopes, receipts, plans and staging bind each other by these digests; one algorithm, pinned.
         from researchos_kernel.ledger import digest
-        from researchos_adapters import filesystem_staging, policy_gateway
+        from researchos_adapters import filesystem_staging
         from researchos_kernel import context_receipt, handoff_receipt, result_contract, rule_evolution, task_envelope
         from researchos_server import evolution_planner
         value = {"b": [1, 2.5, True, None], "a": "研究 é", "c": {"z": 1, "y": "x"}}
         expected = "925a92c996b51f2b4e3738d935e0a420f0ce7fe319770fab87937ca38e57e031"
         self.assertEqual(expected, digest(value))
         for helper in (context_receipt._digest, evolution_planner.stable_hash, filesystem_staging._json_digest,
-                       handoff_receipt._digest, policy_gateway._digest, result_contract._digest,
+                       handoff_receipt._digest, result_contract._digest,
                        rule_evolution._stable_hash, task_envelope._digest):
             self.assertEqual(expected, helper(value))
 

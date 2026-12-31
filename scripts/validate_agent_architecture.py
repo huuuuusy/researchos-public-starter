@@ -30,7 +30,6 @@ REQUIRED_MAP_TOKENS = (
     "scripts/plan_evolution.py",
     "scripts/researchos_server/evolution_planner.py",
     "scripts/researchos_kernel/result_contract.py",
-    "scripts/researchos_adapters/policy_gateway.py",
     "scripts/researchos_adapters/provider_adapter.py",
     "scripts/researchos_adapters/filesystem_staging.py",
     "scripts/researchos_adapters/run_state.py",
@@ -51,8 +50,6 @@ def parse_imports(path: Path) -> list[tuple[int, str, tuple[str, ...]]]:
     return imports
 
 
-# v1.7: the Dashboard server was the only top-level caller of the runner; the runner and what it imports stay as a kept boundary.
-RUNNER_BOUNDARY_ROOTS = {("researchos_server", "codex_runner")}
 REACHABILITY_PACKAGES = ("researchos_kernel", "researchos_adapters", "researchos_server")
 
 
@@ -159,7 +156,8 @@ def validate_python_routes(root: Path) -> tuple[list[str], dict[str, int], int]:
         if (package, name) in modules
     }
     roots |= {key for key in modules if key[0] == "researchos_data"}  # each one is documented in the code maps
-    roots |= RUNNER_BOUNDARY_ROOTS
+    # The editions share the offline result parsers for legacy records and fixtures.
+    roots |= modules.keys() & {("researchos_kernel", "result_contract"), ("researchos_adapters", "work_session_result")}
     reachable: set[tuple[str, str]] = set()
     queue = deque(sorted(roots))
     while queue:

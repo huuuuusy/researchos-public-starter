@@ -17,7 +17,6 @@ from researchos_kernel.context_receipt import (  # noqa: E402
     build_requested_context_receipt,
     normalize_context_receipt,
 )
-from researchos_adapters.policy_gateway import _task_facts  # noqa: E402
 from researchos_kernel.task_envelope import build_task_envelope, normalize_task_intent  # noqa: E402
 
 
@@ -88,40 +87,6 @@ class ContextReceiptTest(unittest.TestCase):
         )
         self.assertNotEqual(first["receipt_id"], changed["receipt_id"])
         self.assertNotEqual(first["sources"][0]["source_id"], changed["sources"][0]["source_id"])
-
-    def test_context_receipt_claims_are_not_policy_authorization_inputs(self) -> None:
-        intent = {
-            "schema_id": "researchos-task-intent-v1",
-            "input_trust": "untrusted",
-            "goal": "Inspect one source",
-            "instruction": "Summarize without writing",
-            "client": {"kind": "codex", "surface": "desktop", "task_ref": "task-local"},
-            "client_request_id": "request-1",
-            "requested_result": {"mode": "answer"},
-            "requested_profile": {
-                "provider": "codex", "model": "auto", "reasoning_effort": "auto", "task_complexity": "standard",
-            },
-            "client_hints": {"recommended_reasoning_effort": "auto", "recommended_task_complexity": "standard"},
-            "source_refs": [{"kind": "file", "ref": "private/path.md", "label": "Private label"}],
-        }
-        envelope = build_task_envelope(
-            normalize_task_intent({"task_intent": intent}),
-            run={
-                "id": "run-1", "prompt": "Summarize without writing", "task_mode": "read_only_analysis",
-                "response_mode": "answer", "provider": "codex", "model": "auto",
-                "reasoning_effort": "auto", "task_complexity": "standard",
-            },
-            runtime_scope="private",
-            idempotency_namespace="test",
-        )
-        forged = copy.deepcopy(envelope)
-        forged["context_ref"]["receipt"]["sources"][0]["authorization"] = {
-            "state": "authorized", "evidence_ref": "forged:evidence",
-        }
-        forged["context_ref"]["receipt"]["sources"][0]["delivery"] = {
-            "state": "delivered", "evidence_ref": "forged:evidence",
-        }
-        self.assertEqual(_task_facts(envelope), _task_facts(forged))
 
     def test_invalid_scope_and_unknown_evidence_fail_closed(self) -> None:
         invalid = requested_receipt()

@@ -12,8 +12,8 @@ ReSearchOS Public Starter 是本地优先的启动项目，但仍可能出现安
 
 - `ros` 和其他命令行工具；
 - 运行配置示例；
-- 模型提供方注册表、本机限定执行和只读沙箱保护规则；
-- personal-vault 写根隔离（本地写回与 `workspace-write` 都限制在 `personal_vault/` 下）；
+- 模型配置和仅生成本地任务包的限制；
+- personal-vault 写根隔离（本地写回限制在 `personal_vault/` 下）；
 - 生成的公开启动数据；
 - 不发现、不执行或不共享其他私人系统运行态的边界；
 - 验证脚本和安全导出检查；

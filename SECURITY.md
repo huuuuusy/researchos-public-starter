@@ -12,8 +12,8 @@ Security reports should focus on the current public starter package, including:
 
 - `ros` and the other command-line tools;
 - runtime configuration examples;
-- provider registry, local-only execution, and read-only sandbox guardrails;
-- personal-vault write-root confinement (local writeback and `workspace-write` stay below `personal_vault/`);
+- provider configuration and copy-only task packets;
+- personal-vault write-root confinement (local writeback stays below `personal_vault/`);
 - generated public starter data;
 - the absence of sibling private-system discovery, execution, and shared runtime state;
 - validators and safe-export checks;

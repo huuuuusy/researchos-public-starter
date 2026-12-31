@@ -42,8 +42,8 @@ ros today：今日与待判断，只由研究组合推出
 | 数据 | 虚构、公开安全 | git 忽略的 `personal_vault/` 下的真实材料 | 真实的本地研究材料 |
 | 项目组合和任务路由 | 有 | 有 | 有 |
 | 即时结果 | 只生成可复制任务包 | 只生成可复制任务包 | 本地回答或成果 |
-| 待复核动作 | 只交接候选，不执行持久写回 | 用 `ros admit` 接受、重新确认或拒绝 | 同左，另有受控执行 |
-| 本地 runner 和执行设置 | 不启动本机 runner；仅登记维护动作 | 不启动本机 runner；`ros run` 写出复制任务包 | 支持 workspace-write 的受控执行 |
+| 待复核动作 | 只交接候选，不执行持久写回 | 用 `ros admit` 接受、重新确认或拒绝 | 同左 |
+| 本地 runner 和执行设置 | 不启动本机 runner；仅登记维护动作 | 不启动本机 runner；`ros run` 写出复制任务包  | 仅本地任务包 |
 | 私人系统联动 | 不包含：不发现、不调用、不共享运行态 | 不包含 | 只属于私人部署，并服从本地 authority |
 | 长期写回（库里 `config/ros.json` 的 `runtime_scope`） | 无（`public_starter`） | 研究者用 `ros admit` 接受后写入；由助手转述的接受也会写入，但卡片上标明尚未确认，直到研究者确认（`personal_vault`） | 同左（`private`） |
 | 公开导出 | demo 安全内容 | 必须单独经过 safe-export 复查 | 必须单独经过 safe-export 复查 |
@@ -198,7 +198,7 @@ C2/C3 必须记录 user job、现有 owner、替换或合并决定、依赖方�
 
 ## 代码地图
 
-`scripts/ros.py` → `scripts/researchos_kernel/` + `scripts/researchos_adapters/` → 带版本的记录与回执。内核拥有状态转移规则与纯协议合同（准入状态、候选信封、上下文与交接回执、任务信封、结果与规则演化）；适配器提供来源快照、暂存写入（`filesystem_staging.py`）、运行状态（`run_state.py`）、上下文包（`context_pack.py`）、provider 派发（`dispatch.py`）、依据复核时列出改动的视图（`change_view.py`），以及派发与 Codex runner 共用的启动边界（provider 登记、配置与 profile，执行端口及其本地 CLI 适配器，权限配置与 Policy Gateway）；`ros.py` 是二者之上的命令行客户端。依赖只向内：内核不引用自身以外的模块，适配器不引用 `researchos_server/`，由 `scripts/validate_agent_architecture.py` 校验。生成数据是投影，视图或 provider 不成为来源权威。
+`scripts/ros.py` → `scripts/researchos_kernel/` + `scripts/researchos_adapters/` → 带版本的记录与回执。内核拥有状态转移规则与纯协议合同（准入状态、候选信封、上下文与交接回执、任务信封、结果与规则演化）；适配器提供来源快照、暂存写入（`filesystem_staging.py`）、运行状态（`run_state.py`）、上下文包（`context_pack.py`）、任务包与历史回收（dispatch.py）；`ros.py` 是二者之上的命令行客户端。依赖只向内：内核不引用自身以外的模块，适配器不引用 `researchos_server/`，由 `scripts/validate_agent_architecture.py` 校验。生成数据是投影，视图或 provider 不成为来源权威。
 
 修改代码时，先通过公开入口复现问题，从下表选出 owner，只读该 owner 和它的直接协作者，把生成数据、provider 输出与 Markdown 权威分开，先跑最小相关测试；改动跨越公开边界时再跑发布门禁。默认代码阅读深度为 L1：本地图、入口和一个 owner 模块。需要直接协作者时升到 L2；只有明确的架构审计或发布审计才做 L3 广泛读取。
 
@@ -234,15 +234,13 @@ builder 写入 `08_exports/public_starter/generated-public-starter-data.json`；
 | Research Agenda 投影 | `scripts/research_agenda_projection.py` | 虚构 demo agenda 或本地 `06_active_context/research-portfolio.md` |
 | 受控维护计划 | `scripts/plan_evolution.py`、`scripts/researchos_server/evolution_planner.py` | `scripts/validate_evolution_control.py`、维护 manifest |
 | Provider schema 和状态 | `scripts/researchos_adapters/provider_registry.py`、`provider_config.py` | `config/researchos.runtime.example.json` |
-| 跨客户端执行合同 | `scripts/researchos_kernel/task_envelope.py`、`scripts/researchos_adapters/policy_gateway.py`、`scripts/researchos_adapters/provider_adapter.py`、`scripts/researchos_adapters/filesystem_staging.py`、`scripts/researchos_adapters/run_state.py`、`scripts/researchos_kernel/result_contract.py` | TaskIntent 是不可信请求；TaskEnvelope 分开请求与实际 runtime；只有 Policy Gateway 签发并复验短期机器 grant；Provider Adapter 只执行有界 provider 请求；Filesystem Staging 拥有 working copy、promotion、补偿与 rollback receipt；Run State 在 provider dispatch 前持久保留幂等键，并只按精确 correlation 恢复；Result/Error 只表达机器结果与公开安全的失败恢复；公开投影必须剥离私人 envelope。以上合同都不拥有长期 authority |
+| 本地任务包与回收 | `scripts/researchos_kernel/task_envelope.py`, `scripts/researchos_kernel/result_contract.py`, `scripts/researchos_adapters/dispatch.py`, `scripts/researchos_adapters/run_state.py`, `scripts/researchos_adapters/provider_adapter.py`, `scripts/researchos_adapters/filesystem_staging.py` | 历史来源可查，交回结果须经审核。写回保留暂存、验证和回滚。 |
 | 对话能力、typed routing 与材料边界 | `scripts/researchos_data/conversation_contract.py`、`task_router.py`、`capability_registry.py`、`repository_layout.py`、`public_conversation_catalog.py` | `scripts/plan_context.py` 为主入口；route receipt 不授予执行或写入权 |
 | 今日与待判断（`ros today`） | `scripts/researchos_kernel/triage.py` | 只读；两份清单都由 `06_active_context/research-portfolio.md` 与未关闭的要求推出 |
 | Markdown 元数据 profile | `scripts/researchos_data/metadata_profiles.py` | metadata-profile 数据合同及其 eval；只读投影，不写 Markdown |
 | 声明式任务 DIY | `config/extensions/*.json`、`scripts/researchos_data/task_extensions.py` | `scripts/plan_context.py`、任务扩展 schema 与 validator |
 | 扩展治理与文档 | `scripts/researchos_data/extension_governance.py`、`extension_docs.py` | 治理 schema、`docs/extensions/<extension>/` 下的 README、`scripts/validate_task_extensions.py` |
 | 随附扩展生命周期 | `scripts/manage_extensions.py`、`scripts/researchos_data/extension_lifecycle.py` | Git 忽略的本地 descriptor、扩展校验 |
-| Codex 执行和用量报告 | `scripts/researchos_server/codex_runner.py` | `scripts/researchos_adapters/command_runner.py`；v1.7 起没有顶层调用方，作为边界保留 |
-| 低冗余运行保留 | `scripts/researchos_server/runtime_retention.py` | 压缩可重建的日志；从不删除材料 |
 | 公开安全 | `scripts/validate_public_safety.py` | 治理和安全导出文档 |
 | Agent 架构漂移 | `scripts/validate_agent_architecture.py` | 本地图和受影响 owner |
 
@@ -262,7 +260,7 @@ Markdown 材料、用户明确确认和已记录规则是权威输入；生成 J
 
 ### 低冗余运行契约
 
-runner JSONL 超过 5 MB 后压缩为最近 80 个 run 的合并状态，移除 prompt，并限制保留的输出。生成的 JSON 是覆盖式、可重建的投影，不是不断追加的历史数据库。空间提醒不得删除材料，也不得联动停用其他功能。
+生成的 JSON 是覆盖式、可重建的投影，不是不断追加的历史数据库。空间提醒不得删除材料，也不得联动停用其他功能。
 
 ## 文件与目录
 
@@ -298,7 +296,7 @@ runner JSONL 超过 5 MB 后压缩为最近 80 个 run 的合并状态，移除 
 | `corpus/` | 原始材料边界的空目录说明。 | PDF、邮件、聊天记录、网页抓取。 |
 | `distilled/` | 公开安全的短摘要和可迁移原则。 | 私人长期记忆的压缩包。 |
 | `evals/` | 公开安全的验证样例和冒烟测试格式。 | 用真实敏感材料构造的评估。 |
-| `scripts/` | 启动、生成、验证与维护；`researchos_kernel/` 是状态转换规则与协议合同，`researchos_adapters/` 是来源快照、暂存写入、run state、context pack 与 provider 启动边界，`researchos_server/` 是维护计划、更新 runner 与保留的 Codex runner，`researchos_data/` 是上文列出的收窄 owner 集合。 | 密钥或本机路径。 |
+| `scripts/` | 启动、生成、验证与维护；`researchos_kernel/` 是状态转换规则与协议合同，`researchos_adapters/` 是来源快照、暂存写入、run state、context pack 与任务包，`researchos_server/` 是维护计划、更新工具，`researchos_data/` 是上文列出的收窄 owner 集合。 | 密钥或本机路径。 |
 | `docs/` | 中英成对的指南、报告与参考政策。 | 不成对的读者文档。 |
 
 `08_exports/public_starter/` 案例默认进入公开 demo 投影；维护者可以按[用户手册附录 E](user-manual.zh.md#关闭示例案例)关闭，关闭后示例文件保留为只读对照。新用户自己的材料放进 Git 忽略的 `personal_vault/`，它沿用同样的分层布局；`08_exports/public_starter/onboarding-step-by-step.zh.md` 是从示例走到个人库的首次上手说明。其他人物、项目、报告和深读，等第一批结果复核之后再加。邮件、外部调研论文、审稿任务、预算、算力、数据集权限等重复出现、需要自己生命周期的新类别，先走[扩展阶梯](governance-guide.zh.md#扩展阶梯)，并读 `05_workflows/research_management/asset-type-extension-workflow.zh.md` 和 `09_templates/data_contracts/researchos-extension-contract-v1.zh.md`，再决定是否新增目录、模板或脚本。

@@ -10,7 +10,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from researchos_adapters.command_runner import CommandRunner
 from researchos_adapters.provider_adapter import provider_adapter_status
 from researchos_adapters.provider_config import load_runtime_config, provider_status
 from researchos_adapters.provider_registry import PROVIDERS
@@ -28,8 +27,8 @@ def _print_status(title: str, rows: list[tuple[str, object]]) -> None:
 def check_runtime(provider: str, public_starter: bool = True) -> int:
     if public_starter or provider not in PROVIDERS:
         status = provider_status(provider, public_starter=public_starter)
-    else:  # nothing is dispatched for a personal vault either; only report whether the CLI is installed and logged in
-        status = provider_adapter_status(provider, root=REPO_ROOT, command_runner=CommandRunner(REPO_ROOT),
+    else:  # Personal profiles cannot enable model execution.
+        status = provider_adapter_status(provider,
                                          runtime_scope="personal_vault")
     copy_only = public_starter and status.get("error_type") == "public_starter_copy_only"
     _print_status(
